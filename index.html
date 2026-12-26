@@ -159,48 +159,53 @@
       font-variant-numeric: tabular-nums;
     }
     body {
-      background-color: var(--bg-canvas);
+      background-color: #f6f8fb;
       color: #0f172a;
       margin: 0;
       -webkit-font-smoothing: antialiased;
     }
     .crm-card {
       background: #ffffff;
-      border: 1px solid #e6ebf2;
-      border-radius: 14px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      border: 1px solid #e7ecf3;
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.015);
+    }
+    .crm-kpi-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      transform: translateY(-1px);
     }
     .nav-item {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 12px;
+      padding: 8px 11px;
       border-radius: 10px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
       color: #475569;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background 0.14s ease, color 0.14s ease;
       width: 100%;
       text-align: left;
     }
     .nav-item:hover {
-      background: var(--theme-soft);
-      color: var(--theme-text);
+      background: #f1f5f9;
+      color: #0f172a;
     }
     .nav-item.active {
-      background: var(--primary);
-      color: #ffffff;
-      font-weight: 600;
-      box-shadow: 0 2px 6px var(--theme-ring);
+      background: var(--theme-soft);
+      color: var(--theme-text);
+      font-weight: 700;
+      box-shadow: inset 3px 0 0 var(--primary);
     }
     .nav-group-label {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       color: #94a3b8;
       text-transform: uppercase;
-      padding: 12px 12px 4px;
+      padding: 14px 11px 4px;
     }
     .table-wrap {
       overflow-x: auto;
@@ -209,7 +214,7 @@
       scrollbar-color: #cbd5e1 transparent;
     }
     .table-wrap::-webkit-scrollbar {
-      height: 7px;
+      height: 6px;
     }
     .table-wrap::-webkit-scrollbar-track {
       background: transparent;
@@ -232,29 +237,48 @@
       font-size: 12px;
     }
     main .table-wrap > table.crm-table {
-      min-width: 920px;
+      min-width: 100%;
     }
     table.crm-table thead th {
       background: #f8fafc;
-      color: #475569;
+      color: #64748b;
       font-weight: 700;
       font-size: 10.5px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
-      padding: 10px 12px;
-      border-bottom: 1px solid #cbd5e1;
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
       white-space: nowrap;
       line-height: 1.3;
       text-align: left;
     }
     table.crm-table tbody td {
-      padding: 10px 12px;
+      padding: 9px 10px;
       border-bottom: 1px solid #f1f5f9;
       white-space: normal;
       line-height: 1.42;
       vertical-align: middle;
       word-break: normal;
       overflow-wrap: normal;
+    }
+    /* Crisp unclipped KPI cards inside tight 5-col grids on 1280px laptops */
+    .lg\:grid-cols-5 .crm-kpi-card { padding: 12px 13px; }
+    .lg\:grid-cols-5 .crm-kpi-icon { display: none; }
+    .lg\:grid-cols-5 .crm-kpi-val { font-size: 16.5px; }
+    /* Sleek tab strips without thick grey horizontal scrollbars */
+    .flex.border-b.overflow-x-auto {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .flex.border-b.overflow-x-auto::-webkit-scrollbar {
+      display: none;
+    }
+    @media (max-width: 1400px) {
+      .crm-kpi-icon { width: 32px !important; height: 32px !important; }
+      .crm-kpi-val { font-size: 16px !important; }
+    }
+    table.crm-table tbody tr:last-child td {
+      border-bottom: none;
     }
     table.crm-table .badge, table.crm-table .btn-primary, table.crm-table .btn-secondary {
       white-space: nowrap;
@@ -338,8 +362,8 @@
       white-space: nowrap;
     }
     .tab-btn {
-      padding: 8px 14px;
-      font-size: 13px;
+      padding: 8px 11px;
+      font-size: 12.5px;
       font-weight: 600;
       color: #64748b;
       border-bottom: 2px solid transparent;
@@ -557,17 +581,17 @@
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
 
-  <!-- Top Birthday Banner -->
-  <div id="birthdayBanner" class="bg-slate-900 text-slate-100 border-b border-slate-800 text-xs sm:text-sm py-1.5 px-4 flex items-center justify-between gap-2 z-30">
+  <!-- Top Birthday Banner (soft airy tint) -->
+  <div id="birthdayBanner" class="bg-amber-50/90 text-amber-900 border-b border-amber-200/60 text-xs py-1 px-4 flex items-center justify-between gap-2 z-30">
     <div class="flex items-center gap-2 truncate">
-      <i data-lucide="cake" class="w-4 h-4 shrink-0"></i>
+      <i data-lucide="cake" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
       <span id="birthdayText" class="font-medium truncate">Joyeux anniversaire — ANAS TABAI (14 ans)</span>
-      <span id="birthdayCounter" class="bg-white/20 px-2 py-0.5 rounded-full text-[11px] font-semibold">1 / 6</span>
+      <span id="birthdayCounter" class="bg-amber-200/60 text-amber-900 px-1.5 py-0.5 rounded-full text-[10px] font-bold">1 / 6</span>
     </div>
-    <div class="flex items-center gap-1 shrink-0">
-      <button id="prevBirthdayBtn" class="p-1 rounded hover:bg-white/20" title="Précédent"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
-      <button id="nextBirthdayBtn" class="p-1 rounded hover:bg-white/20" title="Suivant"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
-      <button id="closeBirthdayBtn" class="p-1 rounded hover:bg-white/20 ml-1" title="Masquer"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    <div class="flex items-center gap-0.5 shrink-0">
+      <button id="prevBirthdayBtn" class="p-1 rounded hover:bg-amber-200/60 transition" title="Précédent"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+      <button id="nextBirthdayBtn" class="p-1 rounded hover:bg-amber-200/60 transition" title="Suivant"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+      <button id="closeBirthdayBtn" class="p-1 rounded hover:bg-amber-200/60 ml-1 transition" title="Masquer"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
     </div>
   </div>
 
@@ -578,52 +602,52 @@
     <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
 
     <!-- Left Sidebar -->
-    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-[252px] bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-[244px] bg-white border-r border-slate-200/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
       <!-- Brand -->
       <div class="h-16 px-4 flex items-center justify-between border-b border-slate-100 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">SK</div>
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('dashboard')">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#16325C] to-blue-600 text-white flex items-center justify-center font-black text-base shadow-sm">T</div>
           <div>
-            <div class="font-extrabold text-sm text-slate-900 leading-tight">Smart Agency Keys</div>
-            <div class="text-[11px] text-blue-600 font-semibold">Travelino CRM • Copie</div>
+            <div class="font-extrabold text-[14.5px] text-slate-900 leading-tight tracking-tight">Travelino</div>
+            <div class="text-[10.5px] text-slate-400 font-semibold">Agence &amp; Tour-Opérateur</div>
           </div>
         </div>
         <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
       <!-- Navigation -->
-      <nav id="sidebarNav" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-0.5"></nav>
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto scrollbar-thin px-2.5 py-3 space-y-0.5"></nav>
 
       <!-- Sidebar Footer -->
-      <div class="p-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-        <span>Mode Prototype Interactif</span>
-        <span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">18 modules</span>
+      <div class="px-4 py-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+        <span class="font-medium">Travelino CRM</span>
+        <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[10px]">Pro</span>
       </div>
     </aside>
 
     <!-- Right Content Shell -->
     <div class="flex-1 flex flex-col min-w-0">
 
-      <!-- Top Header (Clean SaaS Layout — Zero Clutter, Zero Duplicates) -->
-      <header class="h-16 bg-white border-b border-slate-200 px-3 lg:px-5 flex items-center justify-between gap-2.5 sticky top-0 z-30">
-        <!-- Left: Sidebar Toggle + Branch + Search -->
-        <div class="flex items-center gap-2 flex-1 min-w-0">
+      <!-- Top Header (Calm, Minimal SaaS Layout) -->
+      <header class="h-[60px] bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-3 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
+        <!-- Left: Sidebar Toggle + Clean Search -->
+        <div class="flex items-center gap-2.5 flex-1 min-w-0">
           <button id="openSidebarBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0"><i data-lucide="menu" class="w-5 h-5"></i></button>
-          <button id="toggleDesktopSidebarBtn" onclick="toggleDesktopSidebar()" title="Masquer/Afficher le menu latéral" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 shrink-0"><i data-lucide="panel-left" class="w-4 h-4"></i><span id="toggleSbLabel" class="hidden xl:inline">Plein écran</span></button>
-          <div class="relative flex-1 max-w-md min-w-[150px]">
+          <button id="toggleDesktopSidebarBtn" onclick="toggleDesktopSidebar()" title="Masquer/Afficher le menu" class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100 text-slate-600 shrink-0 transition"><i data-lucide="panel-left" class="w-4 h-4"></i><span id="toggleSbLabel" class="sr-only">Menu</span></button>
+          <div class="relative flex-1 max-w-md min-w-[140px]">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="globalSearchInput" type="text" placeholder="Rechercher client, pack, dossier..." class="crm-input w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 focus:bg-white" />
+            <input id="globalSearchInput" type="text" placeholder="Rechercher client, dossier, pack..." class="crm-input w-full pl-9 pr-3 py-1.5 text-xs sm:text-[13px] bg-slate-50/80 border-slate-200/80 focus:bg-white rounded-xl" />
           </div>
         </div>
 
-        <!-- Right: Multi-Branch Filter + Unified RBAC Role + Drive Sync + Outils Menu + Single Bell + Avatar -->
+        <!-- Right: Calm Controls (Branch, Role, Assistance/Chat icons, Outils menu, Bell, Avatar) -->
         <div class="flex items-center gap-2 shrink-0">
-          <select id="topbarBranchSelect" onchange="switchActiveBranch(this.value)" title="Filtrer par succursale (Agadir / Casablanca / Consolidé)" class="crm-input text-xs font-extrabold bg-emerald-50 border-emerald-200 text-emerald-900 py-1.5 px-2.5 cursor-pointer max-w-[165px]">
-            <option value="ALL">Toutes Succursales</option>
+          <select id="topbarBranchSelect" onchange="switchActiveBranch(this.value)" title="Filtrer par agence" class="hidden sm:block crm-input text-xs font-semibold bg-slate-50/80 border-slate-200/80 text-slate-700 py-1.5 px-2.5 cursor-pointer rounded-xl whitespace-nowrap">
+            <option value="ALL">Toutes Agences</option>
             <option value="AGA">Agadir (Siège)</option>
             <option value="CMN">Casablanca</option>
           </select>
-          <select id="topbarRoleSelect" onchange="switchCrmRole(this.value)" title="Profil d'accès actif (Permissions RBAC)" class="crm-input text-xs font-extrabold bg-blue-50 border-blue-200 text-blue-900 py-1.5 px-2.5 cursor-pointer max-w-[185px]">
+          <select id="topbarRoleSelect" onchange="switchCrmRole(this.value)" title="Profil d'accès actif (RBAC)" class="hidden md:block crm-input text-xs font-semibold bg-slate-50/80 border-slate-200/80 text-slate-700 py-1.5 px-2.5 cursor-pointer rounded-xl max-w-[175px]">
             <option value="Accès Total (Admin)">Accès Total (Admin)</option>
             <option value="Supervision & Opérations">Supervision & Opérations</option>
             <option value="Finance & Trésorerie">Finance & Trésorerie</option>
@@ -634,59 +658,57 @@
             <option value="Accès Limité / Lecture seule">Accès Limité / Lecture seule</option>
           </select>
 
-          <!-- Taille de police / Lisibilité (Compact / Confort / Grand) -->
-          <div id="uiScaleSwitcher" class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 shrink-0" title="Taille du texte (Compact / Confort / Grand)">
-            <button type="button" data-scale-btn="compact" onclick="setCrmUiScale('compact')" style="font-size:11px" class="ui-scale-btn px-2 py-1 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Affichage Compact">A-</button>
-            <button type="button" data-scale-btn="confort" onclick="setCrmUiScale('confort')" style="font-size:12.5px" class="ui-scale-btn px-2 py-1 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Affichage Confort (Recommandé)">A</button>
-            <button type="button" data-scale-btn="grand" onclick="setCrmUiScale('grand')" style="font-size:14px" class="ui-scale-btn px-2 py-1 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Affichage Grand">A+</button>
-          </div>
-
-          <!-- Sélecteur de Thème Couleur CRM (Persistant) -->
-          <div id="crmThemeSwitcher" class="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 shrink-0" title="Thème couleur du CRM">
-            <button type="button" data-theme-dot="blue" onclick="setCrmTheme('blue')" class="theme-dot-btn active" style="background:#2563eb" title="Bleu Travelino"></button>
-            <button type="button" data-theme-dot="red" onclick="setCrmTheme('red')" class="theme-dot-btn" style="background:#dc2626" title="Rouge Rubis"></button>
-            <button type="button" data-theme-dot="emerald" onclick="setCrmTheme('emerald')" class="theme-dot-btn" style="background:#059669" title="Émeraude"></button>
-            <button type="button" data-theme-dot="indigo" onclick="setCrmTheme('indigo')" class="theme-dot-btn" style="background:#4f46e5" title="Indigo Royal"></button>
-            <button type="button" data-theme-dot="amber" onclick="setCrmTheme('amber')" class="theme-dot-btn" style="background:#d97706" title="Ambre Bronze"></button>
-            <button type="button" data-theme-dot="slate" onclick="setCrmTheme('slate')" class="theme-dot-btn" style="background:#334155" title="Ardoise Pro"></button>
-          </div>
-
-          <!-- Accès rapide Topbar : Smart Assistance & Chat Interne -->
-          <button id="topSmartAssistBtn" onclick="navigateTo('assistance')" title="Smart Assistance (IA Travelino)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition shrink-0">
-            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
-            <span class="hidden xl:inline">Assistance</span>
+          <button id="topSmartAssistBtn" onclick="navigateTo('assistance')" title="Smart Assistance (IA)" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-indigo-50 hover:border-indigo-200 text-indigo-600 transition shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
           </button>
-          <button id="topChatInterneBtn" onclick="navigateTo('chat')" title="Chat Interne Équipe" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold transition shrink-0">
-            <i data-lucide="message-square" class="w-4 h-4 text-slate-600"></i>
-            <span class="hidden xl:inline">Chat</span>
+          <button id="topChatInterneBtn" onclick="navigateTo('chat')" title="Chat Interne Équipe" class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-100 text-slate-600 transition shrink-0">
+            <i data-lucide="message-square" class="w-4 h-4"></i>
           </button>
 
-          <button id="crmDriveSyncBtn" onclick="openDriveSyncModal()" title="Auto-Save Google Drive (05_SYS / AHV / BKP - CRM)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold transition shrink-0">
-            <i data-lucide="cloud" class="w-4 h-4"></i>
-            <span id="crmDriveSyncLabel" class="hidden sm:inline">Drive Sync</span>
-          </button>
-
-          <!-- Compact Tools Dropdown (Groups Videos, Backup, Lock, Approvals, Dev) -->
+          <!-- Unified Outils & Préférences Dropdown -->
           <div class="relative">
-            <button id="topToolsBtn" onclick="document.getElementById('topToolsMenu').classList.toggle('hidden')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
+            <button id="topToolsBtn" onclick="document.getElementById('topToolsMenu').classList.toggle('hidden')" class="inline-flex items-center gap-1.5 px-3 py-1.5 h-9 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-              <span>Outils</span>
+              <span class="hidden sm:inline">Outils</span>
             </button>
-            <div id="topToolsMenu" class="hidden absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-50 space-y-1 text-xs">
-              <div class="px-2 py-1 text-[10px] font-extrabold text-slate-400 uppercase">Sauvegarde &amp; Sécurité</div>
-              <div class="px-2 py-1 flex items-center justify-between text-[11px] bg-emerald-50/70 rounded-lg text-emerald-900 font-bold">
+            <div id="topToolsMenu" class="hidden absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-2.5 z-50 space-y-1.5 text-xs">
+              <div class="px-2 pt-1 pb-0.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Apparence &amp; Lisibilité</div>
+              <div class="px-2 py-1.5 flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="text-[11px] font-semibold text-slate-600">Texte</span>
+                <div id="uiScaleSwitcher" class="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shrink-0" title="Taille du texte">
+                  <button type="button" data-scale-btn="compact" onclick="setCrmUiScale('compact')" style="font-size:11px" class="ui-scale-btn px-2 py-0.5 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Compact">A-</button>
+                  <button type="button" data-scale-btn="confort" onclick="setCrmUiScale('confort')" style="font-size:12px" class="ui-scale-btn px-2 py-0.5 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Confort">A</button>
+                  <button type="button" data-scale-btn="grand" onclick="setCrmUiScale('grand')" style="font-size:13.5px" class="ui-scale-btn px-2 py-0.5 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Grand">A+</button>
+                </div>
+              </div>
+              <div class="px-2 py-1.5 flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="text-[11px] font-semibold text-slate-600">Thème</span>
+                <div id="crmThemeSwitcher" class="inline-flex items-center gap-1.5 shrink-0" title="Thème couleur">
+                  <button type="button" data-theme-dot="blue" onclick="setCrmTheme('blue')" class="theme-dot-btn active" style="background:#2563eb" title="Bleu Travelino"></button>
+                  <button type="button" data-theme-dot="red" onclick="setCrmTheme('red')" class="theme-dot-btn" style="background:#dc2626" title="Rouge Rubis"></button>
+                  <button type="button" data-theme-dot="emerald" onclick="setCrmTheme('emerald')" class="theme-dot-btn" style="background:#059669" title="Émeraude"></button>
+                  <button type="button" data-theme-dot="indigo" onclick="setCrmTheme('indigo')" class="theme-dot-btn" style="background:#4f46e5" title="Indigo Royal"></button>
+                  <button type="button" data-theme-dot="amber" onclick="setCrmTheme('amber')" class="theme-dot-btn" style="background:#d97706" title="Ambre Bronze"></button>
+                  <button type="button" data-theme-dot="slate" onclick="setCrmTheme('slate')" class="theme-dot-btn" style="background:#334155" title="Ardoise Pro"></button>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 my-1"></div>
+              <div class="px-2 pt-0.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sauvegarde &amp; Sécurité</div>
+              <div class="px-2.5 py-1.5 flex items-center justify-between text-[11px] bg-emerald-50/70 rounded-xl text-emerald-900 font-semibold">
                 <span>Auto-Save local</span>
                 <span id="crmAutoSaveBadge">Actif</span>
               </div>
-              <button onclick="document.getElementById('topToolsMenu').classList.add('hidden'); exportCrmBackupJson()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 font-semibold text-slate-800"><i data-lucide="save" class="w-3.5 h-3.5 text-emerald-600"></i> Exporter Backup JSON</button>
-              <button onclick="document.getElementById('topToolsMenu').classList.add('hidden'); importCrmBackupJson()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 font-semibold text-slate-800"><i data-lucide="upload" class="w-3.5 h-3.5 text-blue-600"></i> Charger Backup JSON</button>
-              <button onclick="document.getElementById('topToolsMenu').classList.add('hidden'); lockCrmSession()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 font-semibold text-slate-800"><i data-lucide="lock" class="w-3.5 h-3.5 text-rose-600"></i> Verrouiller écran (PIN)</button>
+              <button id="crmDriveSyncBtn" onclick="document.getElementById('topToolsMenu').classList.add('hidden'); openDriveSyncModal()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-sky-50 flex items-center gap-2 font-semibold text-sky-800"><i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-600"></i> <span id="crmDriveSyncLabel">Drive Sync</span></button>
+              <button onclick="document.getElementById('topToolsMenu').classList.add('hidden'); exportCrmBackupJson()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 font-semibold text-slate-700"><i data-lucide="save" class="w-3.5 h-3.5 text-emerald-600"></i> Exporter Backup JSON</button>
+              <button onclick="document.getElementById('topToolsMenu').classList.add('hidden'); importCrmBackupJson()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 font-semibold text-slate-700"><i data-lucide="upload" class="w-3.5 h-3.5 text-blue-600"></i> Charger Backup JSON</button>
+              <button onclick="document.getElementById('topToolsMenu').classList.add('hidden'); lockCrmSession()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-2 font-semibold text-slate-700"><i data-lucide="lock" class="w-3.5 h-3.5 text-rose-600"></i> Verrouiller écran (PIN)</button>
 
               <div class="border-t border-slate-100 my-1"></div>
-              <div class="px-2 py-1 text-[10px] font-extrabold text-slate-400 uppercase">Direction &amp; Technique</div>
+              <div class="px-2 pt-0.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Direction</div>
               <button id="btnTopApprovals" onclick="document.getElementById('topToolsMenu').classList.add('hidden'); openApprovalsModal()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-50 flex items-center justify-between font-semibold text-amber-900">
                 <span>Approbations Manager</span>
-                <span id="apprCountBadge" class="bg-amber-600 text-white text-[10px] font-extrabold rounded-full px-1.5">4</span>
+                <span id="apprCountBadge" class="bg-amber-600 text-white text-[10px] font-bold rounded-full px-1.5">4</span>
               </button>
               <button id="openNotesDrawerBtn" onclick="document.getElementById('topToolsMenu').classList.add('hidden')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between font-semibold text-slate-700">
                 <span>Notes Dev</span>
@@ -722,9 +744,9 @@
     </div>
   </div>
 
-  <!-- Floating Quick Note Button -->
-  <button id="fabAddNote" class="fixed bottom-5 right-5 z-30 bg-amber-500 hover:bg-amber-600 text-white shadow-lg rounded-full px-4 py-2.5 text-xs font-bold flex items-center gap-2 transition"><i data-lucide="plus-circle" class="w-4 h-4"></i>
-    <span>Note Dev sur cette page</span>
+  <!-- Floating Quick Note Button (subtle & compact) -->
+  <button id="fabAddNote" title="Note Dev sur cette page" class="fixed bottom-4 right-4 z-30 w-10 h-10 bg-slate-800/80 hover:bg-slate-900 text-white shadow-md rounded-full flex items-center justify-center opacity-70 hover:opacity-100 transition"><i data-lucide="message-square-plus" class="w-4 h-4"></i>
+    <span class="sr-only">Note Dev sur cette page</span>
   </button>
 
   <!-- Notes Dev Slide-Over Drawer -->
@@ -1051,23 +1073,23 @@
 
     const MODULES = [
       { id: 'dashboard', group: null, label: 'Tableau de bord', labelAr: 'لوحة القيادة', route: '/dashboard', icon: 'layout-dashboard' },
-      { id: 'leads', group: 'COMMERCIAL & VENTES', label: 'Leads & Devis', labelAr: 'العملاء المحتملين والعروض', route: '/leads', icon: 'inbox' },
-      { id: 'clients', group: 'COMMERCIAL & VENTES', label: 'Clients', labelAr: 'العملاء', route: '/clients', icon: 'users' },
-      { id: 'agences', group: 'COMMERCIAL & VENTES', label: 'Agences (B2B)', labelAr: 'الوكالات (B2B)', route: '/agences', icon: 'building-2' },
-      { id: 'packs', group: 'COMMERCIAL & VENTES', label: 'Packages', labelAr: 'الباقات', route: '/packs', icon: 'package' },
-      { id: 'reservations', group: 'OPÉRATIONS & VOYAGES', label: 'Réservations', labelAr: 'الحجوزات', route: '/reservations', icon: 'calendar-check' },
-      { id: 'billetterie', group: 'OPÉRATIONS & VOYAGES', label: 'Billetterie', labelAr: 'التذاكر', route: '/billetterie', icon: 'plane' },
-      { id: 'departs', group: 'OPÉRATIONS & VOYAGES', label: 'Rooming & Départs', labelAr: 'توزيع الغرف والرحلات', route: '/departs', icon: 'bed-double' },
-      { id: 'visas', group: 'OPÉRATIONS & VOYAGES', label: 'Visas', labelAr: 'التأشيرات', route: '/visas', icon: 'stamp' },
-      { id: 'calendrier', group: 'OPÉRATIONS & VOYAGES', label: 'Calendrier', labelAr: 'التقويم', route: '/calendrier', icon: 'calendar-days' },
-      { id: 'paiements', group: 'FINANCE & COMPTABILITÉ', label: 'Encaissements & Chèques', labelAr: 'المدفوعات والشيكات', route: '/paiements', icon: 'credit-card' },
-      { id: 'factures', group: 'FINANCE & COMPTABILITÉ', label: 'Facturation (FCT / AVO)', labelAr: 'الفواتير والإشعارات', route: '/factures', icon: 'receipt' },
-      { id: 'caisses', group: 'FINANCE & COMPTABILITÉ', label: 'Caisses & Banques', labelAr: 'الصناديق والأبناك', route: '/caisses', icon: 'wallet' },
-      { id: 'rapports', group: 'FINANCE & COMPTABILITÉ', label: 'Comptabilité & Rentabilité', labelAr: 'المحاسبة والمردودية', route: '/rapports', icon: 'bar-chart-3' },
-      { id: 'documents', group: 'SYSTÈME & ARCHIVES', label: 'Documents & Drive', labelAr: 'المستندات والأرشيف', route: '/documents', icon: 'folder-open' },
-      { id: 'referentiels', group: 'SYSTÈME & ARCHIVES', label: 'Base Référentiels (DB)', labelAr: 'قاعدة البيانات المرجعية', route: '/referentiels', icon: 'database' },
-      { id: 'academy', group: 'SYSTÈME & ARCHIVES', label: 'Travelino Academy', labelAr: 'أكاديمية ترافلينو', route: '/academy', icon: 'graduation-cap' },
-      { id: 'parametres', group: 'SYSTÈME & ARCHIVES', label: 'Paramètres', labelAr: 'الإعدادات', route: '/parametres', icon: 'settings' },
+      { id: 'leads', group: 'COMMERCIAL', label: 'Leads & Devis', labelAr: 'الطلبات والعروض', route: '/leads', icon: 'inbox' },
+      { id: 'clients', group: 'COMMERCIAL', label: 'Clients', labelAr: 'العملاء', route: '/clients', icon: 'users' },
+      { id: 'agences', group: 'COMMERCIAL', label: 'Agences B2B', labelAr: 'الوكالات (B2B)', route: '/agences', icon: 'building-2' },
+      { id: 'packs', group: 'COMMERCIAL', label: 'Packages', labelAr: 'الباقات', route: '/packs', icon: 'package' },
+      { id: 'reservations', group: 'OPÉRATIONS', label: 'Réservations', labelAr: 'الحجوزات', route: '/reservations', icon: 'calendar-check' },
+      { id: 'billetterie', group: 'OPÉRATIONS', label: 'Billetterie', labelAr: 'التذاكر', route: '/billetterie', icon: 'plane' },
+      { id: 'departs', group: 'OPÉRATIONS', label: 'Rooming & Départs', labelAr: 'الغرف والرحلات', route: '/departs', icon: 'bed-double' },
+      { id: 'visas', group: 'OPÉRATIONS', label: 'Visas', labelAr: 'التأشيرات', route: '/visas', icon: 'stamp' },
+      { id: 'calendrier', group: 'OPÉRATIONS', label: 'Calendrier', labelAr: 'التقويم', route: '/calendrier', icon: 'calendar-days' },
+      { id: 'paiements', group: 'FINANCE', label: 'Encaissements', labelAr: 'المدفوعات والشيكات', route: '/paiements', icon: 'credit-card' },
+      { id: 'factures', group: 'FINANCE', label: 'Factures & Avoirs', labelAr: 'الفواتير والإشعارات', route: '/factures', icon: 'receipt' },
+      { id: 'caisses', group: 'FINANCE', label: 'Caisses & Banques', labelAr: 'الصناديق والأبناك', route: '/caisses', icon: 'wallet' },
+      { id: 'rapports', group: 'FINANCE', label: 'Comptabilité', labelAr: 'المحاسبة والمردودية', route: '/rapports', icon: 'bar-chart-3' },
+      { id: 'documents', group: 'OUTILS', label: 'Documents', labelAr: 'المستندات والأرشيف', route: '/documents', icon: 'folder-open' },
+      { id: 'referentiels', group: 'OUTILS', label: 'Référentiels', labelAr: 'قاعدة البيانات', route: '/referentiels', icon: 'database' },
+      { id: 'academy', group: 'OUTILS', label: 'Academy', labelAr: 'أكاديمية ترافلينو', route: '/academy', icon: 'graduation-cap' },
+      { id: 'parametres', group: 'OUTILS', label: 'Paramètres', labelAr: 'الإعدادات', route: '/parametres', icon: 'settings' },
     ];
 
     // Birthdays banner is now computed dynamically from state.clients DOB via getDynamicBirthdaysList()
@@ -10998,14 +11020,14 @@
 
     function kpiCard(title, value, icon, colorClass, sub = '') {
       return `
-        <div class="crm-card p-4 flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-xs font-semibold text-slate-500 truncate">${title}</div>
-            <div class="text-xl font-extrabold text-slate-900 mt-1 truncate">${value}</div>
-            ${sub ? `<div class="text-[11px] text-slate-500 mt-0.5 truncate">${sub}</div>` : ''}
+        <div class="crm-card crm-kpi-card p-3.5 sm:p-4 flex items-start justify-between gap-2 transition-all duration-150">
+          <div class="min-w-0 flex-1">
+            <div class="crm-kpi-label text-[10px] font-bold uppercase tracking-wide text-slate-400 leading-snug">${title}</div>
+            <div class="crm-kpi-val text-[17px] xl:text-[19px] font-extrabold text-slate-900 mt-1 tracking-tight font-mono leading-tight whitespace-nowrap">${value}</div>
+            ${sub ? `<div class="text-[11px] text-slate-500 mt-1 leading-snug">${sub}</div>` : ''}
           </div>
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${colorClass}">
-            <i data-lucide="${icon}" class="w-5 h-5"></i>
+          <div class="crm-kpi-icon w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${colorClass} ring-1 ring-inset ring-black/[0.04]">
+            <i data-lucide="${icon}" class="w-4 h-4"></i>
           </div>
         </div>
       `;
@@ -12473,7 +12495,7 @@
         html += `
           <button class="nav-item ${state.activeModule === m.id ? 'active' : ''}" onclick="navigateTo('${m.id}')"><i data-lucide="${m.icon}" class="w-4 h-4 shrink-0"></i>
             <span class="truncate flex-1">${label}</span>
-            ${m.id === 'leads' ? (() => { const nw = (state.leads||[]).filter(l => l.stage === 'Nouveau').length; return nw > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${state.activeModule === 'leads' ? 'bg-white/25 text-white' : 'bg-sky-100 text-sky-800'}">${nw}</span>` : ''; })() : (count > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${state.activeModule === m.id ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800'}">${count}</span>` : '')}
+            ${m.id === 'leads' ? (() => { const nw = (state.leads||[]).filter(l => l.stage === 'Nouveau').length; return nw > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${state.activeModule === 'leads' ? 'bg-sky-600 text-white' : 'bg-sky-100 text-sky-800'}">${nw}</span>` : ''; })() : (count > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${state.activeModule === m.id ? 'bg-amber-500 text-white' : 'bg-amber-100 text-amber-800'}">${count}</span>` : '')}
           </button>
         `;
       });
@@ -13208,48 +13230,67 @@ function doPost(e) {
         return { b, count: resList.length, ca, enc, charges: charges + sharePart, caisseSolde, netEst };
       });
 
-      return `
-        <div class="crm-card p-4 space-y-3 border-emerald-200/80 bg-gradient-to-r from-white via-emerald-50/20 to-blue-50/20">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="text-sm font-extrabold text-[#16325C]">Performance &amp; Rentabilité par Succursale (Agadir / Casablanca)</div>
-              <div class="text-[11px] text-slate-500">Cliquez sur une succursale pour filtrer tout le CRM (Réservations, Caisses, Paiements et Charges).</div>
+      if (state.activeModule === 'dashboard') {
+        return `
+          <div class="crm-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Agence</span>
+              <button type="button" onclick="switchActiveBranch('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${activeF === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'}">Consolidé</button>
+              ${stats.map(st => `
+                <button type="button" onclick="switchActiveBranch('${st.b.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${activeF === st.b.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'}">
+                  ${escapeHtml(st.b.name)} <span class="opacity-75 font-mono ml-1">${st.count}</span>
+                </button>
+              `).join('')}
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="switchActiveBranch('ALL')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${activeF === 'ALL' ? 'bg-[#16325C] text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">Consolidé</button>
-              ${branches.map(b => `<button type="button" onclick="switchActiveBranch('${b.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${activeF === b.id ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}">${escapeHtml(b.name)}</button>`).join('')}
+            <div class="hidden md:flex items-center gap-4 text-[11px] text-slate-500">
+              ${stats.map(st => `<span><b class="text-slate-700">${escapeHtml(st.b.name)}</b> : <span class="font-mono font-semibold text-slate-900">${fmtMad(st.ca)}</span></span>`).join('<span class="text-slate-200">|</span>')}
             </div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        `;
+      }
+
+      return `
+        <div class="crm-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-slate-900">Performance par succursale</div>
+              <div class="text-[11px] text-slate-500">Filtrer tout le CRM par agence (Agadir / Casablanca)</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="switchActiveBranch('ALL')" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition ${activeF === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">Consolidé</button>
+              ${branches.map(b => `<button type="button" onclick="switchActiveBranch('${b.id}')" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition ${activeF === b.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escapeHtml(b.name)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             ${stats.map(st => `
-              <div class="p-3 rounded-xl bg-white border ${activeF === st.b.id ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200'} space-y-2">
+              <div class="p-4 rounded-xl bg-slate-50/70 border ${activeF === st.b.id ? 'border-blue-400 ring-2 ring-blue-100' : 'border-slate-200/80'} space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <div>
-                    <span class="font-extrabold text-sm text-[#16325C]">${escapeHtml(st.b.name)}</span>
-                    <span class="badge bg-slate-100 text-slate-600 text-[10px] ml-1.5">${escapeHtml(st.b.type || 'Succursale')}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-slate-900">${escapeHtml(st.b.name)}</span>
+                    <span class="badge bg-white border border-slate-200 text-slate-500 text-[10px]">${escapeHtml(st.b.type || 'Succursale')}</span>
                   </div>
-                  <span class="badge bg-blue-50 text-blue-800 text-[10px] font-bold">${st.count} dossier(s)</span>
+                  <span class="badge bg-blue-50 text-blue-700 text-[10px]">${st.count} dossiers</span>
                 </div>
                 <div class="grid grid-cols-4 gap-2 text-[11px]">
-                  <div class="p-2 rounded-lg bg-slate-50">
-                    <div class="text-[9px] font-bold text-slate-500 uppercase">CA Dossiers</div>
-                    <div class="font-mono font-extrabold text-slate-900 mt-0.5">${fmtMad(st.ca)}</div>
+                  <div class="p-2 rounded-lg bg-white border border-slate-100">
+                    <div class="text-[9.5px] font-semibold text-slate-400 uppercase">CA</div>
+                    <div class="font-mono font-bold text-slate-900 mt-0.5">${fmtMad(st.ca)}</div>
                   </div>
-                  <div class="p-2 rounded-lg bg-emerald-50/70">
-                    <div class="text-[9px] font-bold text-emerald-700 uppercase">Encaissé</div>
-                    <div class="font-mono font-extrabold text-emerald-800 mt-0.5">${fmtMad(st.enc)}</div>
+                  <div class="p-2 rounded-lg bg-white border border-slate-100">
+                    <div class="text-[9.5px] font-semibold text-emerald-600 uppercase">Encaissé</div>
+                    <div class="font-mono font-bold text-emerald-700 mt-0.5">${fmtMad(st.enc)}</div>
                   </div>
-                  <div class="p-2 rounded-lg bg-amber-50/70">
-                    <div class="text-[9px] font-bold text-amber-800 uppercase">Charges Fixes</div>
-                    <div class="font-mono font-extrabold text-amber-900 mt-0.5">${fmtMad(st.charges)}</div>
+                  <div class="p-2 rounded-lg bg-white border border-slate-100">
+                    <div class="text-[9.5px] font-semibold text-amber-600 uppercase">Charges</div>
+                    <div class="font-mono font-bold text-amber-800 mt-0.5">${fmtMad(st.charges)}</div>
                   </div>
-                  <div class="p-2 rounded-lg ${st.netEst >= 0 ? 'bg-blue-50/70' : 'bg-rose-50/70'}">
-                    <div class="text-[9px] font-bold ${st.netEst >= 0 ? 'text-blue-700' : 'text-rose-700'} uppercase">Net Est.</div>
-                    <div class="font-mono font-extrabold ${st.netEst >= 0 ? 'text-blue-900' : 'text-rose-800'} mt-0.5">${fmtMad(st.netEst)}</div>
+                  <div class="p-2 rounded-lg bg-white border border-slate-100">
+                    <div class="text-[9.5px] font-semibold ${st.netEst >= 0 ? 'text-blue-600' : 'text-rose-600'} uppercase">Net est.</div>
+                    <div class="font-mono font-bold ${st.netEst >= 0 ? 'text-blue-800' : 'text-rose-700'} mt-0.5">${fmtMad(st.netEst)}</div>
                   </div>
                 </div>
-                <div class="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
-                  <span>Solde Caisses ${escapeHtml(st.b.name)} : <strong class="font-mono text-slate-800">${fmtMad(st.caisseSolde)}</strong></span>
+                <div class="flex items-center justify-between text-[10.5px] text-slate-500 pt-1 border-t border-slate-200/60">
+                  <span>Caisses : <strong class="font-mono text-slate-800">${fmtMad(st.caisseSolde)}</strong></span>
                   <span>Resp. : <strong class="text-slate-700">${escapeHtml(st.b.manager || '—')}</strong></span>
                 </div>
               </div>
@@ -13267,7 +13308,7 @@ function doPost(e) {
             const cl = state.clients.find(c => c.name === (rm.principal || r.client));
             const pkObj = state.packs.find(p => p.name === r.pack);
             const dest = pkObj?.dest || (String(r.pack||'').toUpperCase().includes('DUBAI') ? 'Dubaï' : (String(r.pack||'').toUpperCase().includes('OMRA') ? 'Omra' : 'Istanbul'));
-            allHalfDoubles.push({ client: rm.principal || r.client, pack: r.pack, date: r.depart, dest, gender: cl?.sex || 'Femme', hotel: r.hotel || '—' });
+            allHalfDoubles.push({ client: rm.principal || r.client, pack: r.pack, date: r.depart, dest, gender: cl?.gender || cl?.sex || 'Femme', hotel: r.hotel || '—' });
           }
         });
       });
@@ -13280,170 +13321,182 @@ function doPost(e) {
       const halfDoubles = dashCascade.filtered;
       const dashF = dashCascade.facets;
 
+      const activeRes = state.reservations.filter(r => !isResCancelled(r));
+      const fitRows = (state.fitDossiers || []).map(buildUnifiedFitRow);
+      const totResCount = activeRes.length + fitRows.length;
+      const caTotal = activeRes.reduce((a, r) => a + computeResFinances(r).target, 0) + fitRows.reduce((a, f) => a + (f.fitFinances?.prixPublic || 0), 0);
+      const resteTotal = activeRes.reduce((a, r) => a + computeResFinances(r).resteEncaisse, 0) + fitRows.reduce((a, f) => a + (f.fitFinances?.reste || 0), 0);
+      const todayFr = getTodayFr();
+      const resToday = state.reservations.filter(r => r.createdAt === todayFr || r.depart === todayFr).length;
+      const activePacks = state.packs.filter(p => p.status === 'Actif' && !isPackArchived(p)).length;
+      const openVisas = (state.visas || []).filter(v => !['Accordé', 'Refusé', 'Livré'].includes(v.status)).length;
+      const uniqueDeparts = new Set(activeRes.map(r => `${r.pack}__${r.depart}`).filter(Boolean)).size;
+
+      // Alert metrics (compact pulse strip)
+      const paxWarnings = [];
+      let blockedDocsCount = 0;
+      activeRes.forEach(r => {
+        const f = computeResFinances(r);
+        if (f.resteEncaisse > 0 && !r.managerOverride) blockedDocsCount++;
+        const m = String(r.depart || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        const depIso = m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : getTodayIso();
+        (r.travelers || [{ name: r.client }]).forEach(t => {
+          const cl = state.clients.find(c => c.name === t.name);
+          const exp = t.passportExpiry || cl?.expiry;
+          const al = exp ? getPassportAlert(exp, depIso) : null;
+          if (al) paxWarnings.push({ resId: r.id, name: t.name, alert: al });
+        });
+      });
+      const cutoffLots = (state.seatBlocks || []).map(blk => ({ blk, st: getSeatBlockLiveStats(blk) })).filter(x => !x.blk.closed && x.st.daysToDep >= 0 && x.st.daysToDep <= 15);
+
+      // Live upcoming departures computed directly from active reservations
+      const parseFrDate = (s) => {
+        const p = String(s || '').split('/');
+        return p.length === 3 ? new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])).getTime() : Infinity;
+      };
+      const depMap = {};
+      activeRes.forEach(r => {
+        if (!r.depart) return;
+        const k = `${r.depart}__${r.pack}`;
+        if (!depMap[k]) depMap[k] = { pack: r.pack, date: r.depart, ts: parseFrDate(r.depart), pax: 0, dossiers: 0, isPart: r.source === 'B2B Partenaire' };
+        depMap[k].pax += (r.travelers || []).length || 1;
+        depMap[k].dossiers += 1;
+      });
+      const upcomingDeps = Object.values(depMap).sort((a, b) => a.ts - b.ts).slice(0, 6);
+
+      const rCnt = activeRes.length;
+      const vCnt = (state.visas || []).length;
+      const bCnt = (state.billets || []).length;
+      const sTot = Math.max(1, rCnt + vCnt + bCnt);
+
       return `
         ${renderModuleHeader('Tableau de bord', '/dashboard', `
-          <button onclick="openNewClientModal()" class="btn-secondary"><i data-lucide="user-plus" class="w-4 h-4"></i> Ajouter un client</button>
-          <button onclick="openNewPackModal()" class="btn-secondary"><i data-lucide="package-plus" class="w-4 h-4"></i> Créer un pack voyage</button>
+          <button onclick="openNewClientModal()" class="btn-secondary"><i data-lucide="user-plus" class="w-4 h-4"></i> Client</button>
+          <button onclick="openNewPackModal()" class="btn-secondary"><i data-lucide="package-plus" class="w-4 h-4"></i> Pack</button>
           <button onclick="openEditResModal(null)" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouvelle réservation</button>
         `)}
 
         ${renderBranchPerformanceCard()}
 
-        ${(() => {
-          const activeRes = state.reservations.filter(r => !isResCancelled(r));
-          const fitRows = (state.fitDossiers || []).map(buildUnifiedFitRow);
-          const totResCount = activeRes.length + fitRows.length;
-          const caTotal = activeRes.reduce((a, r) => a + computeResFinances(r).target, 0) + fitRows.reduce((a, f) => a + (f.fitFinances?.prixPublic || 0), 0);
-          const resteTotal = activeRes.reduce((a, r) => a + computeResFinances(r).resteEncaisse, 0) + fitRows.reduce((a, f) => a + (f.fitFinances?.reste || 0), 0);
-          const todayFr = getTodayFr();
-          const resToday = state.reservations.filter(r => r.createdAt === todayFr || r.depart === todayFr).length;
-          const activePacks = state.packs.filter(p => p.status === 'Actif').length;
-          const openVisas = (state.visas || []).filter(v => !['Accordé', 'Refusé', 'Livré'].includes(v.status)).length;
-          const uniqueDeparts = new Set(activeRes.map(r => `${r.pack}__${r.depart}`).filter(Boolean)).size;
-          return `
-        <!-- 4 Primary KPIs (100% temps réel) -->
+        <!-- 4 Hero KPIs -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          ${kpiCard('Clients actifs', String(state.clients.length), 'users', 'bg-blue-50 text-blue-600', 'Base clients synchronisée')}
-          ${kpiCard('Total réservations', String(totResCount), 'calendar-check', 'bg-emerald-50 text-emerald-600', `${state.reservations.length} Pack/SP · ${fitRows.length} FIT`)}
-          ${kpiCard('CA total actif', fmtMad(caTotal), 'trending-up', 'bg-purple-50 text-purple-600', 'Calculé en temps réel')}
-          ${kpiCard('Paiements en attente', fmtMad(resteTotal), 'clock', 'bg-rose-50 text-rose-600', 'Reste dû global réel')}
+          ${kpiCard('CA total actif', fmtMad(caTotal), 'trending-up', 'bg-blue-50 text-blue-600', `${uniqueDeparts} départs actifs`)}
+          ${kpiCard('Reste à encaisser', fmtMad(resteTotal), 'clock', 'bg-rose-50 text-rose-600', `${blockedDocsCount} dossier(s) non soldé(s)`)}
+          ${kpiCard('Réservations actives', String(totResCount), 'calendar-check', 'bg-emerald-50 text-emerald-600', `${activeRes.length} Packs · ${fitRows.length} FIT`)}
+          ${kpiCard('Clients enregistrés', String(state.clients.length), 'users', 'bg-indigo-50 text-indigo-600', resToday > 0 ? `${resToday} dossier(s) du jour` : `Catalogue : ${activePacks} packs`)}
         </div>
 
-        <!-- 4 Secondary KPIs (100% temps réel) -->
-        <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          ${kpiCard('Réservations du jour', String(resToday), 'calendar-plus', 'bg-sky-50 text-sky-600', todayFr)}
-          ${kpiCard('Packs actifs', String(activePacks), 'package', 'bg-amber-50 text-amber-600', `Sur ${state.packs.length} au catalogue`)}
-          ${kpiCard('Dossiers visa en cours', String(openVisas), 'stamp', 'bg-indigo-50 text-indigo-600', `${(state.visas||[]).length} total visas`)}
-          ${kpiCard('Départs actifs', String(uniqueDeparts), 'plane-takeoff', 'bg-teal-50 text-teal-600', 'Rooming Lists synchronisées')}
-        </div>`;
-        })()}
+        <!-- Compact Operational Pulse Strip (replaces 4 extra KPI boxes + 3 heavy alert blocks) -->
+        <div class="crm-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Suivi rapide</span>
+            <button type="button" onclick="navigateTo('packs')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold transition">
+              <i data-lucide="package" class="w-3.5 h-3.5 text-amber-600"></i> ${activePacks} packs actifs
+            </button>
+            <button type="button" onclick="navigateTo('visas')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold transition">
+              <i data-lucide="stamp" class="w-3.5 h-3.5 text-indigo-600"></i> ${openVisas} visas en cours
+            </button>
+            <button type="button" onclick="navigateTo('reservations')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${paxWarnings.length ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700'} font-semibold transition">
+              <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> ${paxWarnings.length} passeport(s) &lt; 6m
+            </button>
+            <button type="button" onclick="state.activeModule='billetterie'; state.billetterieTab='Disponibilités & Cut-offs'; renderApp()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${cutoffLots.length ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600'} font-semibold transition">
+              <i data-lucide="plane-takeoff" class="w-3.5 h-3.5"></i> ${cutoffLots.length} cut-off(s) ≤ 15j
+            </button>
+          </div>
+          <button type="button" onclick="navigateTo('rapports')" class="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap">Voir comptabilité →</button>
+        </div>
 
-        <!-- Alertes Opérationnelles Agence (Passeports < 6 mois, Cut-offs J-15 / J-9 / J-3, Soldes bloquants) -->
-        ${(() => {
-          const paxWarnings = [];
-          const blockedDocs = [];
-          state.reservations.filter(r => !isResCancelled(r)).forEach(r => {
-            const f = computeResFinances(r);
-            if (f.resteEncaisse > 0 && !r.managerOverride) blockedDocs.push(r);
-            const m = String(r.depart || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-            const depIso = m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : getTodayIso();
-            (r.travelers || [{ name: r.client }]).forEach(t => {
-              const cl = state.clients.find(c => c.name === t.name);
-              const exp = t.passportExpiry || cl?.expiry;
-              const al = exp ? getPassportAlert(exp, depIso) : null;
-              if (al) paxWarnings.push({ resId: r.id, name: t.name, depart: r.depart, alert: al });
-            });
-          });
-          const cutoffLots = (state.seatBlocks || []).map(blk => ({ blk, st: getSeatBlockLiveStats(blk) })).filter(x => !x.blk.closed && x.st.daysToDep >= 0 && x.st.daysToDep <= 15);
-          return `
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="crm-card p-3.5 border-l-4 ${paxWarnings.length ? 'border-l-rose-500 bg-rose-50/40' : 'border-l-emerald-500 bg-emerald-50/30'}">
-              <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-800">Contrôle Passeports (&lt; 6 mois)</span><span class="badge ${paxWarnings.length ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${paxWarnings.length} alerte(s)</span></div>
-              <div class="text-[11px] text-slate-600 mt-1">${paxWarnings.length ? paxWarnings.slice(0,2).map(w => `<strong>${escapeHtml(w.name)}</strong> (${escapeHtml(w.resId)} · ${escapeHtml(w.alert.short)})`).join(' · ') : 'Tous les passeports renseignés sont conformes (&ge; 6 mois au départ).'}</div>
-            </div>
-            <div class="crm-card p-3.5 border-l-4 ${cutoffLots.length ? 'border-l-amber-500 bg-amber-50/40' : 'border-l-blue-500 bg-blue-50/30'} cursor-pointer" onclick="state.activeModule='billetterie'; state.billetterieTab='Disponibilités & Cut-offs'; renderApp()">
-              <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-800">Deadlines J-15 / J-9 / J-3</span><span class="badge ${cutoffLots.length ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700'}">${cutoffLots.length} départ(s)</span></div>
-              <div class="text-[11px] text-slate-600 mt-1">${cutoffLots.length ? cutoffLots.slice(0,2).map(c => `<strong>${escapeHtml(c.st.dest)} ${escapeHtml(c.blk.depart)}</strong> (${escapeHtml(c.blk.airline)} · ${c.st.seatsLeft} sièges)`).join(' · ') : 'Aucun cut-off critique dans les 15 prochains jours.'}</div>
-            </div>
-            <div class="crm-card p-3.5 border-l-4 ${blockedDocs.length ? 'border-l-indigo-500 bg-indigo-50/40' : 'border-l-emerald-500 bg-emerald-50/30'} cursor-pointer" onclick="navigateTo('reservations')">
-              <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-800">Verrouillage VCH / BLT (Solde &gt; 0)</span><span class="badge ${blockedDocs.length ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-700'}">${blockedDocs.length} dossier(s)</span></div>
-              <div class="text-[11px] text-slate-600 mt-1">Émission VCH/BLT verrouillée automatiquement si solde impayé (Déblocage Manager disponible).</div>
-            </div>
-          </div>`;
-        })()}
-
-        <!-- Charts Row -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Live Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="crm-card p-5 lg:col-span-2">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="font-bold text-sm text-slate-800">Revenus — 7 derniers jours</h2>
-              <span class="text-xs text-slate-400">Encaissements journaliers (MAD)</span>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="font-bold text-sm text-slate-900">Chiffre d'affaires par régime commercial</h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Répartition live des dossiers actifs (MAD)</p>
+              </div>
+              <span class="badge bg-slate-100 text-slate-600">${activeRes.length} dossiers</span>
             </div>
-            <div class="relative h-64"><canvas id="dashRevenueChart"></canvas></div>
+            <div class="relative h-60"><canvas id="dashRevenueChart"></canvas></div>
           </div>
-          <div class="crm-card p-5">
-            ${(() => {
-              const rCnt = state.reservations.length;
-              const vCnt = (state.visas || []).length;
-              const bCnt = (state.billets || []).length;
-              const sTot = Math.max(1, rCnt + vCnt + bCnt);
-              return `
+          <div class="crm-card p-5 flex flex-col">
             <div class="flex items-center justify-between mb-3">
-              <h2 class="font-bold text-sm text-slate-800">Répartition par service</h2>
-              <span class="badge bg-blue-50 text-blue-700">Total : ${rCnt + vCnt + bCnt}</span>
+              <div>
+                <h2 class="font-bold text-sm text-slate-900">Volume par service</h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Dossiers actifs CRM</p>
+              </div>
+              <span class="badge bg-blue-50 text-blue-700">${rCnt + vCnt + bCnt}</span>
             </div>
-            <div class="relative h-52"><canvas id="dashServiceChart"></canvas></div>
-            <div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs">
-              <div class="p-2 rounded-lg bg-slate-50"><div class="font-bold text-blue-600">${rCnt}</div><div class="text-slate-500">Réserv. (${Math.round(rCnt*100/sTot)}%)</div></div>
-              <div class="p-2 rounded-lg bg-slate-50"><div class="font-bold text-amber-600">${vCnt}</div><div class="text-slate-500">Visas (${Math.round(vCnt*100/sTot)}%)</div></div>
-              <div class="p-2 rounded-lg bg-slate-50"><div class="font-bold text-emerald-600">${bCnt}</div><div class="text-slate-500">Billets (${Math.round(bCnt*100/sTot)}%)</div></div>
-            </div>`;
-            })()}
+            <div class="relative h-44 flex-1"><canvas id="dashServiceChart"></canvas></div>
+            <div class="grid grid-cols-3 gap-2 mt-4 text-center text-xs">
+              <div class="p-2 rounded-xl bg-slate-50"><div class="font-extrabold text-blue-600 font-mono">${rCnt}</div><div class="text-[10.5px] text-slate-500">Réserv. (${Math.round(rCnt*100/sTot)}%)</div></div>
+              <div class="p-2 rounded-xl bg-slate-50"><div class="font-extrabold text-amber-600 font-mono">${vCnt}</div><div class="text-[10.5px] text-slate-500">Visas (${Math.round(vCnt*100/sTot)}%)</div></div>
+              <div class="p-2 rounded-xl bg-slate-50"><div class="font-extrabold text-emerald-600 font-mono">${bCnt}</div><div class="text-[10.5px] text-slate-500">Billets (${Math.round(bCnt*100/sTot)}%)</div></div>
+            </div>
           </div>
         </div>
 
-        <!-- Bottom Row: Half-double + Upcoming Departures -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Action Cards Row: Live Upcoming Departures + Half-Double Rooms -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="crm-card p-5 lg:col-span-2 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <h2 class="font-bold text-sm text-slate-800">Chambres demi-double à compléter</h2>
-                <span class="badge bg-amber-100 text-amber-800">${allHalfDoubles.length} en attente</span>
+                <h2 class="font-bold text-sm text-slate-900">Chambres demi-double à compléter</h2>
+                <span class="badge ${allHalfDoubles.length ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-700'}">${allHalfDoubles.length}</span>
               </div>
-              <button onclick="navigateTo('departs')" class="text-xs font-semibold text-blue-600 hover:underline">Voir toutes les chambres en attente</button>
+              <button onclick="navigateTo('departs')" class="text-xs font-semibold text-blue-600 hover:underline">Ouvrir Rooming →</button>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <select onchange="setStrictFilter('dashPack', this.value)" class="crm-input text-xs ${dashActive.pack?'border-blue-500 bg-blue-50/40':''}">
-                <option value="">Tous les packs (${dashF.pack.options.length})</option>
-                ${dashF.pack.options.map(pk => `<option value="${pk}" ${dashActive.pack===pk?'selected':''}>${pk} (${dashF.pack.counts[pk]})</option>`).join('')}
-              </select>
-              <select onchange="setStrictFilter('dashDate', this.value)" class="crm-input text-xs font-bold text-blue-700 ${dashActive.date?'border-blue-500 bg-blue-50/40':''}">
-                <option value="">Toutes les dates (${dashF.date.options.length})</option>
-                ${dashF.date.options.map(dt => `<option value="${dt}" ${dashActive.date===dt?'selected':''}>Départ ${dt} (${dashF.date.counts[dt]})</option>`).join('')}
-              </select>
-              <select onchange="setStrictFilter('dashDest', this.value)" class="crm-input text-xs ${dashActive.dest?'border-blue-500 bg-blue-50/40':''}">
-                <option value="">Toutes destinations (${dashF.dest.options.length})</option>
-                ${dashF.dest.options.map(ds => `<option value="${ds}" ${dashActive.dest===ds?'selected':''}>${ds} (${dashF.dest.counts[ds]})</option>`).join('')}
-              </select>
-            </div>
-            <div class="table-wrap">
-              <table class="crm-table">
-                <thead><tr><th>Client</th><th>Pack</th><th>Départ</th><th>Hôtel</th><th>Genre</th></tr></thead>
-                <tbody>
-                  ${halfDoubles.map(h => `
-                    <tr>
-                      <td class="font-semibold text-slate-800">${h.client}</td>
-                      <td>${h.pack}</td>
-                      <td>${h.date}</td>
-                      <td>${h.hotel}</td>
-                      <td><span class="badge bg-purple-50 text-purple-700">${h.gender}</span></td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
+            ${allHalfDoubles.length > 0 ? `
+              <div class="flex flex-wrap gap-2">
+                <select onchange="setStrictFilter('dashPack', this.value)" class="crm-input text-xs ${dashActive.pack?'border-blue-500 bg-blue-50/40':''}">
+                  <option value="">Tous les packs (${dashF.pack.options.length})</option>
+                  ${dashF.pack.options.map(pk => `<option value="${pk}" ${dashActive.pack===pk?'selected':''}>${pk} (${dashF.pack.counts[pk]})</option>`).join('')}
+                </select>
+                <select onchange="setStrictFilter('dashDate', this.value)" class="crm-input text-xs font-semibold ${dashActive.date?'border-blue-500 bg-blue-50/40':''}">
+                  <option value="">Toutes les dates (${dashF.date.options.length})</option>
+                  ${dashF.date.options.map(dt => `<option value="${dt}" ${dashActive.date===dt?'selected':''}>${dt} (${dashF.date.counts[dt]})</option>`).join('')}
+                </select>
+              </div>
+              <div class="table-wrap border border-slate-100 rounded-xl">
+                <table class="crm-table">
+                  <thead><tr><th>Client</th><th>Pack</th><th>Départ</th><th>Hôtel</th><th>Genre</th></tr></thead>
+                  <tbody>
+                    ${halfDoubles.slice(0, 6).map(h => `
+                      <tr>
+                        <td class="font-semibold text-slate-800">${escapeHtml(h.client)}</td>
+                        <td class="text-slate-600">${escapeHtml(h.pack)}</td>
+                        <td class="font-mono whitespace-nowrap">${escapeHtml(h.date)}</td>
+                        <td class="text-slate-600">${escapeHtml(h.hotel)}</td>
+                        <td><span class="badge bg-purple-50 text-purple-700">${escapeHtml(h.gender)}</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
+                Aucune chambre demi-double en attente de jumelage.
+              </div>
+            `}
           </div>
 
           <div class="crm-card p-5 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="font-bold text-sm text-slate-800">Prochains départs</h2>
+              <h2 class="font-bold text-sm text-slate-900">Prochains départs</h2>
               <button onclick="navigateTo('departs')" class="text-xs font-semibold text-blue-600 hover:underline">Voir tout</button>
             </div>
-            <div class="space-y-2.5">
-              ${[
-                { name: 'ISTANBUL DEC 2026 07N - RAM', date: '28/12/2026', pax: '34 voy.' },
-                { name: 'TUNISIE DEC 2026 06N - RAM', date: '29/12/2026', pax: '18 voy.' },
-                { name: 'DUBAI JAN 2027 07N - RAM', date: '05/01/2027', pax: '22 voy.' },
-                { name: 'OMRA JAN 2027 14N - SAUDIA', date: '12/01/2027', pax: '41 voy.' }
-              ].map(d => `
-                <div onclick="navigateTo('departs')" class="p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 cursor-pointer flex items-center justify-between transition">
+            <div class="space-y-2">
+              ${upcomingDeps.length ? upcomingDeps.map(d => `
+                <div onclick="navigateTo('departs')" class="p-3 rounded-xl bg-slate-50/80 hover:bg-blue-50/70 border border-transparent hover:border-blue-100 cursor-pointer flex items-center justify-between gap-2 transition">
                   <div class="min-w-0">
-                    <div class="text-xs font-bold text-slate-800 truncate">${d.name}</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">${d.date}</div>
+                    <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(d.pack)}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
+                      <span class="font-mono font-semibold text-slate-600">${escapeHtml(d.date)}</span>
+                      ${d.isPart ? `<span class="badge bg-teal-50 text-teal-700 text-[9.5px] py-0 px-1.5">Partenaire</span>` : ''}
+                    </div>
                   </div>
-                  <span class="badge bg-blue-100 text-blue-700 shrink-0">${d.pax}</span>
+                  <span class="badge bg-white border border-slate-200 text-slate-700 font-mono shrink-0">${d.pax} pax</span>
                 </div>
-              `).join('')}
+              `).join('') : `<div class="text-xs text-slate-400 py-6 text-center">Aucun départ planifié.</div>`}
             </div>
           </div>
         </div>
@@ -13453,29 +13506,46 @@ function doPost(e) {
     function initDashboardCharts() {
       const ctx1 = document.getElementById('dashRevenueChart');
       if (ctx1) {
+        const activeRes = (state.reservations || []).filter(r => !isResCancelled(r));
+        const b2c = activeRes.filter(r => r.source === 'B2C Direct').reduce((a, r) => a + (computeResFinances(r).target || 0), 0);
+        const rev = activeRes.filter(r => r.source === 'B2B Revendeur').reduce((a, r) => a + (computeResFinances(r).target || 0), 0);
+        const part = activeRes.filter(r => r.source === 'B2B Partenaire').reduce((a, r) => a + (computeResFinances(r).target || 0), 0);
+        const legacy = activeRes.filter(r => r.source === 'Partenaire B2C').reduce((a, r) => a + (computeResFinances(r).target || 0), 0);
         state.activeCharts.push(new Chart(ctx1, {
           type: 'bar',
           data: {
-            labels: ['16 Déc', '17 Déc', '18 Déc', '19 Déc', '20 Déc', '21 Déc', '22 Déc'],
+            labels: ['B2C Direct', 'B2B Revendeur', 'B2B Partenaire', 'Partenaire B2C'],
             datasets: [{
-              label: 'Revenus (MAD)',
-              data: [42500, 61200, 38900, 54000, 71800, 53920, 0],
-              backgroundColor: '#2563eb',
-              borderRadius: 6
+              label: 'CA (MAD)',
+              data: [b2c, rev, part, legacy],
+              backgroundColor: ['#2563eb', '#7c3aed', '#0d9488', '#94a3b8'],
+              borderRadius: 10,
+              maxBarThickness: 62
             }]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { callback: v => (v / 1000).toFixed(0) + 'k' } },
+              x: { grid: { display: false } }
+            }
+          }
         }));
       }
       const ctx2 = document.getElementById('dashServiceChart');
       if (ctx2) {
+        const rCnt = (state.reservations || []).filter(r => !isResCancelled(r)).length;
+        const vCnt = (state.visas || []).length;
+        const bCnt = (state.billets || []).length;
         state.activeCharts.push(new Chart(ctx2, {
           type: 'doughnut',
           data: {
-            labels: ['Réservations (465)', 'Visas (46)', 'Billetterie (447)'],
-            datasets: [{ data: [465, 46, 447], backgroundColor: ['#2563eb', '#f59e0b', '#10b981'], borderWidth: 0 }]
+            labels: [`Réservations (${rCnt})`, `Visas (${vCnt})`, `Billets (${bCnt})`],
+            datasets: [{ data: [rCnt, vCnt, bCnt], backgroundColor: ['#2563eb', '#f59e0b', '#10b981'], borderWidth: 0, hoverOffset: 6 }]
           },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
+          options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } }
         }));
       }
     }
@@ -17289,8 +17359,8 @@ function doPost(e) {
               <table class="crm-table text-xs w-full">
                 <thead>
                   <tr>
-                    <th class="text-left" style="min-width:220px">PACKAGE &amp; CATÉGORIE</th>
-                    <th class="text-left" style="min-width:165px">SOURCE / FOURNISSEUR</th>
+                    <th class="text-left" style="min-width:185px">PACKAGE &amp; CATÉGORIE</th>
+                    <th class="text-left" style="min-width:135px">SOURCE / FOURNISSEUR</th>
                     <th class="text-right">PRIX PUBLIC (DBL)</th>
                     <th class="text-right">NET FOURNISSEUR</th>
                     <th class="text-center">NOTRE COMM. (MAD)</th>
@@ -17362,14 +17432,14 @@ function doPost(e) {
               <table class="crm-table w-full" style="font-size:13px">
                 <thead>
                   <tr>
-                    <th class="text-left" style="min-width:270px; width:30%; text-align:left">PACKAGE</th>
-                    <th class="text-center" style="min-width:130px; width:14%; text-align:center">PAYS</th>
-                    <th class="text-center" style="min-width:150px; width:16%; text-align:center">VILLES</th>
-                    <th class="text-center" style="width:10%; text-align:center">INSCRIPTIONS</th>
-                    <th class="text-center" style="width:10%; text-align:center">PRIX DÈS</th>
-                    <th class="text-center" style="width:8%; text-align:center">STATUT</th>
-                    <th class="text-center" style="width:8%; text-align:center">SITE WEB</th>
-                    <th class="text-center" style="min-width:136px; width:12%; text-align:center">ACTIONS</th>
+                    <th class="text-left" style="min-width:175px; text-align:left">PACKAGE</th>
+                    <th class="text-center" style="min-width:85px; text-align:center">PAYS</th>
+                    <th class="text-center" style="min-width:95px; text-align:center">VILLES</th>
+                    <th class="text-center" style="text-align:center">INSCRIPTIONS</th>
+                    <th class="text-center" style="text-align:center">PRIX DÈS</th>
+                    <th class="text-center" style="text-align:center">STATUT</th>
+                    <th class="text-center" style="text-align:center">SITE WEB</th>
+                    <th class="text-center" style="min-width:118px; text-align:center">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -22458,7 +22528,7 @@ function doPost(e) {
       const simEst = estimateLeadBudget(state.webLeadDraft.pack, state.webLeadDraft.hotel, state.webLeadDraft.adults, state.webLeadDraft.enf411, state.webLeadDraft.enf24, state.webLeadDraft.bebes);
 
       return `
-        ${renderModuleHeader('Leads & Liaison Site Web (travelino.site)', '/leads', `
+        ${renderModuleHeader('Leads & Devis', '/leads', `
           <button onclick="state.leadsTab='simulator'; renderApp()" class="btn-secondary border-sky-200 text-sky-800 bg-sky-50/70"><i data-lucide="globe" class="w-4 h-4"></i> Tester Capture Site Web</button>
           <button onclick="openNewLeadModal()" class="btn-primary"><i data-lucide="user-plus" class="w-4 h-4"></i> Nouveau Lead</button>
         `)}
@@ -24515,7 +24585,7 @@ function doPost(e) {
 
     function renderFitModule() {
       return `
-        ${renderModuleHeader('À la Carte (FIT — Voyages Sur-Mesure)', '/fit', `
+        ${renderModuleHeader('Voyages à la Carte (FIT)', '/fit', `
           <button onclick="openOfficeChangesModal('dep','')" class="btn-secondary border-sky-200 text-sky-800 bg-sky-50/60">Office des Changes &amp; SWIFT</button>
           <button onclick="openFitBuilderModal(null)" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouveau Dossier À la Carte (FIT)</button>
         `)}
@@ -24834,7 +24904,7 @@ function doPost(e) {
       if (state.departsTab === 'Check-in J-1 & Annexes') return renderCheckinAnnexesTab();
       if (state.departsTab === 'FIT') {
         return `
-          ${renderModuleHeader('Rooming et FIT (Voyages à la Carte)', '/departs', `
+          ${renderModuleHeader('Rooming & Départs', '/departs', `
             <button onclick="openFitBuilderModal(null)" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouveau Dossier FIT</button>
           `)}
           <div class="flex border-b border-slate-200 gap-2">
@@ -25415,7 +25485,7 @@ function doPost(e) {
       }
 
       return `
-        ${renderModuleHeader('Rooming List par Départ (RML / VCH / PLN)', '/departs', `
+        ${renderModuleHeader('Rooming & Départs', '/departs', `
           <button onclick="state.activeModule='rapports'; state.rapportsTab='pnl_depart'; renderApp()" class="btn-secondary"><i data-lucide="bar-chart-3" class="w-4 h-4"></i> P&amp;L / Rentabilité Départ</button>
           <button onclick="openOfficeChangesModal('dep','')" class="btn-primary"><i data-lucide="landmark" class="w-4 h-4"></i> Office des Changes &amp; SWIFT</button>
           <button onclick="exportModuleCsv('rooming')" class="btn-secondary"><i data-lucide="download" class="w-4 h-4"></i> Exporter Rooming CSV</button>
@@ -26800,7 +26870,7 @@ function doPost(e) {
 
       if (state.paiementsTab === 'cheques') {
         return `
-          ${renderModuleHeader('Paiements & Portefeuille Chèques', '/paiements', `
+          ${renderModuleHeader('Encaissements & Chèques', '/paiements', `
             <button onclick="openCashClosureModal()" class="btn-secondary border-emerald-200 text-emerald-700 bg-emerald-50/50"><i data-lucide="lock" class="w-4 h-4"></i> Z de Caisse</button>
             <button onclick="openNewChequeModal()" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouveau chèque</button>
           `)}
@@ -28026,7 +28096,7 @@ function doPost(e) {
       const totReste = liveFactures.reduce((a, b) => a + b.f.reste, 0);
 
       return `
-        ${renderModuleHeader('Factures & Documents Commerciaux (DOC)', '/factures', `
+        ${renderModuleHeader('Factures & Avoirs', '/factures', `
           <button onclick="exportModuleCsv('factures')" class="btn-secondary"><i data-lucide="download" class="w-4 h-4"></i> Exporter</button>
           <button onclick="openEditResModal(null)" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouveau dossier</button>
         `)}
@@ -29071,7 +29141,7 @@ function doPost(e) {
     function renderRapports() {
       if (!canPerm('viewMargins')) {
         return `
-          ${renderModuleHeader('Rapports & Rentabilité', '/rapports', '')}
+          ${renderModuleHeader('Comptabilité', '/rapports', '')}
           <div class="crm-card p-8 text-center space-y-3 max-w-lg mx-auto mt-6">
             <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto font-extrabold">RBAC</div>
             <h3 class="font-extrabold text-slate-900 text-base">Accès Restreint — Direction &amp; Comptabilité</h3>
@@ -29084,7 +29154,7 @@ function doPost(e) {
       if (state.rapportsTab === 'charges_roi') return renderChargesRoiTab();
       if (state.rapportsTab === 'fournisseurs' || state.rapportsTab === 'commissions') {
         return `
-          ${renderModuleHeader('Rapports & Finance', '/rapports', `
+          ${renderModuleHeader('Comptabilité', '/rapports', `
             <button onclick="exportComptableCsv()" class="btn-primary"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Comptable (CSV)</button>
           `)}
           ${renderRapportsTabBar(state.rapportsTab)}
@@ -29095,7 +29165,7 @@ function doPost(e) {
       const { basis: commBasis, marginRatePct, caRatePct, rows: commRows } = computeTeamCommissionRows();
       const activeCommRate = commBasis === 'marge' ? marginRatePct : caRatePct;
       return `
-        ${renderModuleHeader('Rapports', '/rapports', `
+        ${renderModuleHeader('Comptabilité', '/rapports', `
           <div class="flex flex-wrap gap-1 bg-white border border-slate-200 p-1 rounded-xl">
             ${periods.map(p => `<button onclick="state.rapportsPeriod='${p}'; renderApp()" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${state.rapportsPeriod===p?'bg-blue-600 text-white':'text-slate-600 hover:bg-slate-100'}">${p}</button>`).join('')}
           </div>
@@ -29443,7 +29513,7 @@ function doPost(e) {
       const catFilters = ['ALL', 'Départs', 'Solde J-5', 'Convoc J-2', 'Deadline J-9', 'Visas', 'Options', 'Tâches'];
 
       return `
-        ${renderModuleHeader('Calendrier Opérationnel & Deadlines', '/calendrier', `
+        ${renderModuleHeader('Calendrier', '/calendrier', `
           <button onclick="calGoToday()" class="btn-secondary">Aujourd'hui (23 Déc)</button>
           <button onclick="openRelancesConvocationsModal('convocations')" class="btn-secondary border-emerald-200 text-emerald-800 bg-emerald-50/60">Relances J-5 &amp; Convocations J-2</button>
           <button onclick="openNewTaskModal()" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouvelle tâche</button>
@@ -29599,7 +29669,7 @@ function doPost(e) {
         : `<button onclick="${onClick}" class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-[10px]" title="Générer / Archiver">+ Créer</button>`;
 
       return `
-        ${renderModuleHeader('Documents & SUIVI - DOSSIERS (ORG Drive)', '/documents', `
+        ${renderModuleHeader('Documents', '/documents', `
           <button onclick="openPassportImportModal()" class="btn-secondary border-blue-200 text-blue-700 bg-blue-50/60"><i data-lucide="scan-line" class="w-4 h-4"></i> OCR Passeport</button>
           <button onclick="openTicketOcrModal()" class="btn-secondary border-indigo-200 text-indigo-700 bg-indigo-50/60"><i data-lucide="plane" class="w-4 h-4"></i> OCR Billet</button>
         `)}
@@ -31413,7 +31483,7 @@ function doPost(e) {
       const avgPct = totCA > 0 ? ((totMarge / totCA) * 100).toFixed(1) : '0.0';
 
       return `
-        ${renderModuleHeader('Rapports — P&L / Rentabilité Réelle par Départ', '/rapports', `
+        ${renderModuleHeader('P&L par Départ', '/rapports', `
           <button onclick="exportComptableCsv()" class="btn-primary"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export P&amp;L (CSV)</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2 overflow-x-auto">
@@ -36742,7 +36812,7 @@ function doPost(e) {
       filtered.forEach(x => { dateCounts[x.blk.depart] = (dateCounts[x.blk.depart] || 0) + 1; });
 
       return `
-        ${renderModuleHeader('Billetterie — Disponibilités Sièges & Cut-offs (Stock Natif)', '/billetterie', `
+        ${renderModuleHeader('Stock Sièges & Cut-offs', '/billetterie', `
           <button onclick="openSeatBlockModal(null)" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouveau Stock Billets</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2">
@@ -36821,7 +36891,7 @@ function doPost(e) {
 
     function renderWebmailInboxTab() {
       return `
-        ${renderModuleHeader('Inbox Billetterie Webmail (contact@travelino.ma)', '/billetterie', `
+        ${renderModuleHeader('Inbox Billetterie', '/billetterie', `
           <button onclick="showToast('Synchronisation webmail.02system.net terminée : 0 nouveau doublon', 'success')" class="btn-primary"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Actualiser INBOX</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2">
@@ -36916,7 +36986,7 @@ function doPost(e) {
       const arvCount = rows.filter(r => r.etat === 'ARV').length;
 
       return `
-        ${renderModuleHeader('Rooming et FIT — Co-loading Partagé Multi-Agences (0 Prix)', '/departs', `
+        ${renderModuleHeader('Co-loading Multi-Agences', '/departs', `
           <button onclick="openColoadingShareModal()" class="btn-secondary border-blue-300 text-blue-800 bg-blue-50"><i data-lucide="share-2" class="w-4 h-4"></i> Lien Partage Confidentiel (0 Prix)</button>
           <button onclick="openAddColoadingPaxModal()" class="btn-primary"><i data-lucide="user-plus" class="w-4 h-4"></i> + Pax Partenaire</button>
         `)}
@@ -37047,7 +37117,7 @@ function doPost(e) {
 
     function renderB2bCompensationTab(mainTabs) {
       return `
-        ${renderModuleHeader('Agences & Fournisseurs — Rapprochement & Compensation B2B', '/agences', `
+        ${renderModuleHeader('Compensation B2B', '/agences', `
           <button onclick="openAddAliasModal()" class="btn-secondary"><i data-lucide="link" class="w-4 h-4"></i> + Alias Agence</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2 overflow-x-auto">
@@ -37123,7 +37193,7 @@ function doPost(e) {
 
     function renderPhysicalParcelsTab() {
       return `
-        ${renderModuleHeader('Visas — Suivi Colis & Passeports Physiques', '/visas', `
+        ${renderModuleHeader('Visas — Colis & Passeports', '/visas', `
           <button onclick="openNewParcelModal()" class="btn-primary"><i data-lucide="package" class="w-4 h-4"></i> + Nouvel Envoi Passeport / Colis</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2">
@@ -37184,7 +37254,7 @@ function doPost(e) {
 
     function renderWhatsAppHubTab() {
       return `
-        ${renderModuleHeader('Devis — WhatsApp Hub (كليان متحمس) & Broadcast 52 Groupes B2B', '/devis', `
+        ${renderModuleHeader('WhatsApp & Broadcast B2B', '/devis', `
           <button onclick="showToast('Diffusion lancée vers les 52 groupes B2B via 0661-905496', 'success')" class="btn-primary"><i data-lucide="send" class="w-4 h-4"></i> Diffuser aux 52 Groupes B2B</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2">
@@ -37298,7 +37368,7 @@ function doPost(e) {
       const totSpend = state.adsCampaigns.reduce((s,c)=>s+c.spend, 0);
       const totRev = state.adsCampaigns.reduce((s,c)=>s+c.revenue, 0);
       return `
-        ${renderModuleHeader('Rapports & Finance — Charges Fixes & ROI Publicitaire', '/rapports', `
+        ${renderModuleHeader('Charges & ROI Ads', '/rapports', `
           <button onclick="exportComptableCsv()" class="btn-primary"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Comptable (CSV)</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2 overflow-x-auto">
@@ -37381,7 +37451,7 @@ function doPost(e) {
       });
       const combined = [...manualList, ...liveRows];
       return `
-        ${renderModuleHeader('Rooming & Départs — Check-in En Ligne (J-1) & Services Annexes', '/departs', `
+        ${renderModuleHeader('Check-in J-1', '/departs', `
           <button onclick="showToast('Rappel WhatsApp Check-in J-1 prêt pour ${combined.filter(x=>x.status!=='Envoyé WA').length} passager(s)', 'info')" class="btn-primary">Notifier Passagers J-1</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2">
@@ -37627,7 +37697,7 @@ function doPost(e) {
       const isBalanced = Math.abs(totDebit - totCredit) < 1;
       const netCashFlow = rows.reduce((s, r) => s + r.cashFlowMad, 0);
       return `
-        ${renderModuleHeader('Rapports & Finance — Grand Livre CGNC (Partie Double & Taux Figé)', '/rapports', `
+        ${renderModuleHeader('Grand Livre CGNC', '/rapports', `
           <button onclick="exportComptableCsv()" class="btn-primary"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Grand Livre (CSV)</button>
         `)}
         <div class="flex border-b border-slate-200 gap-2 overflow-x-auto">
@@ -37901,7 +37971,7 @@ function doPost(e) {
       const agencyTickets = (state.billets || []).filter(b => agencyResIds.has(b.resId) || (b.agence || '').toUpperCase() === state.b2bPortalAgency.toUpperCase()).slice(0, 6);
 
       return `
-        ${renderModuleHeader('Portail Revendeurs B2B — Espace Agence Partenaire (Temps Réel)', '/agences', `
+        ${renderModuleHeader('Portail Revendeur B2B', '/agences', `
           <select onchange="state.b2bPortalAgency=this.value; renderApp()" class="crm-input text-xs font-bold bg-purple-50 border-purple-200 text-purple-900">
             ${b2bNames.map(a => `<option value="${escapeHtml(a)}" ${state.b2bPortalAgency===a?'selected':''}>Connexion simulée : ${escapeHtml(a)}</option>`).join('')}
           </select>
