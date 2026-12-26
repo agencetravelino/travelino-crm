@@ -12704,10 +12704,137 @@
         _synced: Boolean(ch._synced)
       };
     }
+    function normalizeClientSource(src) {
+      const raw = String(src || '').trim();
+      if (!raw) return 'B2C Direct';
+      if (/^(direct\s*\/\s*b2c|b2c(\s*direct)?|direct|particulier)$/i.test(raw)) return 'B2C Direct';
+      return raw;
+    }
+
+    function maskDocId(val) {
+      const raw = String(val || '').trim();
+      if (!raw || raw === '—' || raw === '-' || /en attente|compl[eé]ter/i.test(raw)) return raw || '—';
+      const parenMatch = raw.match(/^(.*?)\s*(\([^)]*\))\s*$/);
+      const core = (parenMatch ? parenMatch[1] : raw).trim();
+      const suffix = parenMatch ? ' ' + parenMatch[2].trim() : '';
+      if (!core) return raw;
+      if (core.length <= 2) return '••' + suffix;
+      if (core.length <= 4) return core[0] + '••' + core.slice(-1) + suffix;
+      return core.slice(0, 2) + '••••' + core.slice(-2) + suffix;
+    }
+
+    function normalizeNameForDup(name) {
+      return String(name || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function normalizeCinForDup(cin) {
+      return String(cin || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function isSimilarCin(a, b) {
+      const ca = normalizeCinForDup(a);
+      const cb = normalizeCinForDup(b);
+      if (!ca || !cb) return false;
+      if (ca === cb) return true;
+      if (ca.length < 5 || cb.length < 5 || Math.abs(ca.length - cb.length) > 1) return false;
+      // Levenshtein distance <= 1 (catches 1-char typo / O vs 0 / missing digit)
+      let i = 0, j = 0, edits = 0;
+      while (i < ca.length && j < cb.length) {
+        if (ca[i] === cb[j]) { i++; j++; }
+        else {
+          edits++;
+          if (edits > 1) return false;
+          if (ca.length > cb.length) i++;
+          else if (cb.length > ca.length) j++;
+          else { i++; j++; }
+        }
+      }
+      if (i < ca.length || j < cb.length) edits++;
+      return edits <= 1;
+    }
+
+    function findDuplicateClient(fullName, cinVal, excludeId = null) {
+      const normName = normalizeNameForDup(fullName);
+      const normCin = normalizeCinForDup(cinVal);
+      const list = state.clients || [];
+      for (let k = 0; k < list.length; k++) {
+        const ex = list[k];
+        if (!ex) continue;
+        if (excludeId !== null && String(ex.id) === String(excludeId)) continue;
+        const exName = normalizeNameForDup(ex.name);
+        const exCin = normalizeCinForDup(ex.cin);
+        if (normCin && exCin && normCin.length >= 5 && normCin === exCin) {
+          return { blocked: true, match: ex, message: `Doublon refusé : le N° CIN ${cinVal} existe déjà pour ${ex.name}.` };
+        }
+        if (normName && exName && normName === exName && normCin && exCin && isSimilarCin(normCin, exCin)) {
+          return { blocked: true, match: ex, message: `Doublon refusé : "${ex.name}" existe déjà avec un CIN similaire (${maskDocId(ex.cin)}).` };
+        }
+      }
+      return { blocked: false, match: null, message: '' };
+    }
+
+    function getVisaEffectivePricing(v, gender = 'Homme', channel = 'b2c') {
+      const baseBuy = Number(v?.buyPrice) || 0;
+      const baseSale = (channel === 'b2b' && Number(v?.b2b) > 0) ? Number(v.b2b) : (Number(v?.b2c) || 0);
+      const baseDocs = String(v?.docs || 'Passeport (> 6 mois), Photo fond blanc');
+      const gd = v?.genderDiff || 'none';
+      if (!v || gd === 'none') {
+        return { buyPrice: baseBuy, salePrice: baseSale, docs: baseDocs, isGenderCustom: false };
+      }
+      const isFemme = /^(f|femme|f[eé]minin|mlle|mme)/i.test(String(gender || '').trim());
+      const gp = isFemme ? (v.genderPricing?.femme || {}) : (v.genderPricing?.homme || {});
+      const buyPrice = (Number(gp.buyPrice) > 0) ? Number(gp.buyPrice) : baseBuy;
+      const salePrice = channel === 'b2b'
+        ? ((Number(gp.b2b) > 0) ? Number(gp.b2b) : ((Number(gp.b2c) > 0) ? Number(gp.b2c) : baseSale))
+        : ((Number(gp.b2c) > 0) ? Number(gp.b2c) : baseSale);
+      let docs = baseDocs;
+      if (gd === 'price_and_docs') {
+        const gDocs = isFemme ? (v.genderDocs?.femme || (v.genderDocs?.femmeList || []).join(', ')) : (v.genderDocs?.homme || (v.genderDocs?.hommeList || []).join(', '));
+        if (String(gDocs || '').trim()) docs = String(gDocs).trim();
+      }
+      return { buyPrice, salePrice, docs, isGenderCustom: true, isFemme };
+    }
+
+    function isExcursionGifted(traveler, excId) {
+      return Array.isArray(traveler?.giftedExcursions) && traveler.giftedExcursions.includes(excId);
+    }
+
+    function getPackVisaInfo(packObj) {
+      const vc = packObj?.visaConfig || {};
+      const required = Boolean(vc.required);
+      const included = vc.included !== false;
+      const type = String(vc.type || 'E-Visa');
+      let extraPrice = Math.max(0, Number(vc.extraPrice) || 0);
+      if (required && !included && extraPrice === 0) {
+        const match = (state.refVisaCatalog || []).find(v =>
+          (typeof cleanVisaTypeLabel === 'function' ? cleanVisaTypeLabel(v.type) : v.type) === (typeof cleanVisaTypeLabel === 'function' ? cleanVisaTypeLabel(type) : type) || v.id === type
+        );
+        if (match) extraPrice = Math.max(0, Number(match.b2c) || 0);
+      }
+      return { required, included, type, dest: vc.dest || packObj?.dest || '', centre: vc.centre || 'En ligne', duree: vc.duree || '30j', extraPrice, checklist: Array.isArray(vc.checklist) ? vc.checklist : [] };
+    }
+
     function migrateAndNormalizeCrmState() {
       delete state['billetterie' + '26'];
       delete state['bill' + '26Dest'];
       delete state['bill' + '26HideRamJ9'];
+      if (Array.isArray(state.clients)) {
+        state.clients.forEach(c => {
+          if (c && typeof c === 'object') {
+            c.source = normalizeClientSource(c.source);
+            if (!c.type) c.type = c.source.startsWith('B2B') ? 'B2B' : 'B2C';
+          }
+        });
+      }
+      if (Array.isArray(state.packs)) {
+        state.packs.forEach(p => {
+          if (p && p.visaConfig && typeof p.visaConfig === 'object' && p.visaConfig.included === undefined) {
+            p.visaConfig.included = true;
+          }
+        });
+      }
       state.cheques = Array.isArray(state.cheques) ? state.cheques.map((c, i) => normalizeChequeRecord(c, i)) : [];
       if (state.visasTab === 'Suivi des visas') state.visasTab = 'Dossiers Visas';
       if (String(state.billetterieTab || '').includes('Stock Sièges')) state.billetterieTab = 'Disponibilités & Cut-offs';
@@ -13553,15 +13680,27 @@ function doPost(e) {
     // 2. CLIENTS
     function renderClients() {
       const q = (state.filters.clientSearch || state.globalSearch).toLowerCase().trim();
+      const qCompact = q.replace(/[\s\-.]/g, '');
       const clActive = { source: state.filters.clientSource || '', agence: state.filters.clientAgence || '' };
       const clCascade = computeCascadingFacets(state.clients, [
-        { key: 'source', stateKey: 'clientSource', getValues: c => c.source || 'B2C Direct' },
-        { key: 'agence', stateKey: 'clientAgence', getValues: c => c.agence || 'Vente Directe' }
-      ], clActive, c => !q || (c.name||'').toLowerCase().includes(q) || (c.phone||'').toLowerCase().includes(q) || (c.doc||'').toLowerCase().includes(q) || (c.agence||'').toLowerCase().includes(q));
+        { key: 'source', stateKey: 'clientSource', getValues: c => normalizeClientSource(c.source) },
+        { key: 'agence', stateKey: 'clientAgence', getValues: c => c.agence || c.agency || 'Vente Directe' }
+      ], clActive, c => {
+        if (!q) return true;
+        const cinNorm = String(c.cin || '').toLowerCase().replace(/[\s\-.]/g, '');
+        const docNorm = String(c.doc || c.passport || '').toLowerCase().replace(/[\s\-.]/g, '');
+        return (c.name||'').toLowerCase().includes(q)
+          || (c.phone||'').toLowerCase().includes(q)
+          || (c.email||'').toLowerCase().includes(q)
+          || (c.doc||'').toLowerCase().includes(q)
+          || (c.cin||'').toLowerCase().includes(q)
+          || (qCompact.length >= 2 && (cinNorm.includes(qCompact) || docNorm.includes(qCompact)))
+          || (c.agence||c.agency||'').toLowerCase().includes(q);
+      });
       const rows = clCascade.filtered;
       const clF = clCascade.facets;
-      const nbB2c = state.clients.filter(c => String(c.source||'').includes('B2C')).length;
-      const nbB2b = state.clients.filter(c => String(c.source||'').includes('B2B')).length;
+      const nbB2c = state.clients.filter(c => normalizeClientSource(c.source) === 'B2C Direct').length;
+      const nbB2b = state.clients.filter(c => normalizeClientSource(c.source).includes('B2B')).length;
 
       return `
         ${renderModuleHeader('Clients', '/clients', `
@@ -13581,53 +13720,58 @@ function doPost(e) {
 
         <div class="crm-card p-4 space-y-4">
           <div class="flex flex-wrap gap-2 items-center">
-            <input value="${state.filters.clientSearch}" oninput="state.filters.clientSearch=this.value; renderApp()" placeholder="Rechercher (nom, téléphone, email, CIN)..." class="crm-input flex-1 min-w-[220px]" />
+            <input value="${escapeHtml(state.filters.clientSearch || '')}" oninput="state.filters.clientSearch=this.value; renderApp()" placeholder="Rechercher (nom, téléphone, email, CIN complet, passeport)..." class="crm-input flex-1 min-w-[220px]" />
             <select onchange="setStrictFilter('clientSource', this.value)" class="crm-input text-xs font-semibold ${clActive.source?'border-blue-500 bg-blue-50/40':''}">
               <option value="">Toutes les sources (${clF.source.options.length})</option>
-              ${clF.source.options.map(s => `<option value="${s}" ${clActive.source===s?'selected':''}>${s} (${clF.source.counts[s]})</option>`).join('')}
+              ${clF.source.options.map(s => `<option value="${escapeHtml(s)}" ${clActive.source===s?'selected':''}>${escapeHtml(s)} (${clF.source.counts[s]})</option>`).join('')}
             </select>
             <select onchange="setStrictFilter('clientAgence', this.value)" class="crm-input text-xs ${clActive.agence?'border-blue-500 bg-blue-50/40':''}">
               <option value="">Toutes les agences (${clF.agence.options.length})</option>
-              ${clF.agence.options.map(ag => `<option value="${ag}" ${clActive.agence===ag?'selected':''}>${ag} (${clF.agence.counts[ag]})</option>`).join('')}
+              ${clF.agence.options.map(ag => `<option value="${escapeHtml(ag)}" ${clActive.agence===ag?'selected':''}>${escapeHtml(ag)} (${clF.agence.counts[ag]})</option>`).join('')}
             </select>
             ${(q || clActive.source || clActive.agence) ? `<button onclick="state.filters.clientSearch=''; state.filters.clientSource=''; state.filters.clientAgence=''; renderApp()" class="text-xs font-bold text-rose-600 hover:underline">Réinitialiser</button>` : ''}
           </div>
           <div class="table-wrap">
             <table class="crm-table">
-              <thead><tr><th>CLIENT</th><th>CIN / PASSEPORT</th><th>CONTACT</th><th>SOURCE &amp; AGENT</th><th>ACTIONS</th></tr></thead>
+              <thead><tr><th>CLIENT</th><th>CIN / PASSEPORT (MASQUÉ)</th><th>CONTACT</th><th>SOURCE &amp; AGENT</th><th>ACTIONS</th></tr></thead>
               <tbody>
-                ${rows.map(c => `
-                  <tr class="cursor-pointer hover:bg-blue-50/40 transition" onclick="openClientDossierModal(${c.id})">
+                ${rows.map(c => {
+                  const cidAttr = escapeHtml(String(c.id));
+                  const normSrc = normalizeClientSource(c.source);
+                  const maskedDoc = maskDocId(c.doc || c.passport || '—');
+                  const maskedCin = c.cin ? maskDocId(c.cin) : '';
+                  return `
+                  <tr class="cursor-pointer hover:bg-blue-50/40 transition" onclick="openClientDossierModal('${cidAttr}')">
                     <td>
-                      <button onclick="event.stopPropagation(); openClientDossierModal(${c.id})" class="flex items-center gap-2.5 text-left group cursor-pointer">${c.photo
+                      <button type="button" onclick="event.stopPropagation(); openClientDossierModal('${cidAttr}')" class="flex items-center gap-2.5 text-left group cursor-pointer">${c.photo
                           ? `<img src="${c.photo}" class="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0" />`
-                          : `<div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">${c.name.slice(0,2)}</div>`
+                          : `<div class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml((c.name||'??').slice(0,2))}</div>`
                         }
                         <div>
-                          <div class="font-bold text-slate-900 group-hover:text-blue-600 transition">${c.name}</div>
-                          <div class="text-[10px] text-slate-400">${c.nat} · ${c.created}</div>
+                          <div class="font-bold text-slate-900 group-hover:text-blue-600 transition">${escapeHtml(c.name || '—')}</div>
+                          <div class="text-[10px] text-slate-400">${escapeHtml(c.nat || 'MAROCAINE')} · ${escapeHtml(c.created || '—')}</div>
                         </div>
                       </button>
                     </td>
                     <td>
-                      <div class="flex items-center gap-1"><span class="font-mono text-xs">${c.doc}</span>${passportAlertBadge(c.expiry)}</div>
-                      ${c.cin ? `<div class="text-[10px] text-slate-400 font-mono">CIN: ${c.cin}</div>` : ''}
+                      <div class="flex items-center gap-1"><span class="font-mono text-xs text-slate-700" title="N° masqué (recherche par N° complet active)">${escapeHtml(maskedDoc)}</span>${passportAlertBadge(c.expiry)}</div>
+                      ${maskedCin ? `<div class="text-[10px] text-slate-400 font-mono">CIN: ${escapeHtml(maskedCin)}</div>` : ''}
                     </td>
-                    <td><div class="font-medium">${c.phone || '—'}</div>${c.email && c.email !== '—' ? `<div class="text-[10px] text-slate-400">${c.email}</div>` : ''}</td>
+                    <td><div class="font-medium">${escapeHtml(c.phone || '—')}</div>${c.email && c.email !== '—' ? `<div class="text-[10px] text-slate-400">${escapeHtml(c.email)}</div>` : ''}</td>
                     <td>
-                      <div class="flex items-center gap-1 flex-wrap"><span class="badge ${c.source==='B2C Direct'?'bg-blue-50 text-blue-700':'bg-purple-50 text-purple-700'} text-[10px]">${c.source}</span>${c.agency && c.agency !== '-' ? `<span class="text-[10px] font-bold text-slate-700">${c.agency}</span>` : ''}</div>
-                      <div class="text-[11px] text-slate-500 mt-0.5">${c.agent}</div>
+                      <div class="flex items-center gap-1 flex-wrap"><span class="badge ${normSrc==='B2C Direct'?'bg-blue-50 text-blue-700':'bg-purple-50 text-purple-700'} text-[10px]">${escapeHtml(normSrc)}</span>${c.agency && c.agency !== '-' ? `<span class="text-[10px] font-bold text-slate-700">${escapeHtml(c.agency)}</span>` : ''}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(c.agent || '—')}</div>
                     </td>
                     <td>
                       <div class="flex items-center gap-1.5">
-                        <button onclick="openEditClientModal(${c.id})" class="btn-secondary text-xs py-1 px-2 text-blue-700 border-blue-200 hover:bg-blue-50" title="Modifier les informations"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+                        <button type="button" onclick="event.stopPropagation(); openEditClientModal('${cidAttr}')" class="btn-secondary text-xs py-1 px-2 text-blue-700 border-blue-200 hover:bg-blue-50" title="Modifier les informations"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
                         </button>
-                        <button onclick="openDeleteClientModal(${c.id})" class="btn-secondary text-xs py-1 px-2 text-rose-600 border-rose-200 hover:bg-rose-50" title="Supprimer le client"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer
+                        <button type="button" onclick="event.stopPropagation(); openDeleteClientModal('${cidAttr}')" class="btn-secondary text-xs py-1 px-2 text-rose-600 border-rose-200 hover:bg-rose-50" title="Supprimer le client"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer
                         </button>
                       </div>
                     </td>
-                  </tr>
-                `).join('')}
+                  </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -16846,7 +16990,7 @@ function doPost(e) {
             <div class="p-2.5 rounded-xl bg-purple-50/60 border border-purple-200">
               <div class="text-[10px] text-purple-700 font-bold uppercase">Commission B2B</div>
               <div class="text-xs font-extrabold text-purple-900 mt-0.5">${commTxt}</div>
-              <div class="text-[10px] text-purple-700 mt-0.5">${p.visaConfig?.required ? `Visa auto : ${escapeHtml(p.visaConfig.type)}` : 'Sans visa requis'}</div>
+              <div class="text-[10px] text-purple-700 mt-0.5">${(() => { const vi = getPackVisaInfo(p); return !vi.required ? 'Sans visa requis' : (vi.included ? `Visa inclus : ${escapeHtml(vi.type)}` : `Visa non inclus : ${escapeHtml(vi.type)}${vi.extraPrice > 0 ? ' (+' + fmtMad(vi.extraPrice) + '/pax)' : ' (suppl.)'}`); })()}</div>
             </div>
           </div>
 
@@ -17844,7 +17988,7 @@ function doPost(e) {
       (r?.travelers || []).forEach(t => {
         (t.excursions || []).forEach(eid => {
           const eo = packExcs.find(x => x.id === eid);
-          if (eo) excNames.add(eo.name.split('·')[0].trim());
+          if (eo) excNames.add(eo.name.split('·')[0].trim() + (isExcursionGifted(t, eid) ? ' (Offert)' : ''));
         });
       });
 
@@ -18083,7 +18227,11 @@ function doPost(e) {
         baseSum += Number(t.price) || 0;
         (t.excursions || []).forEach(eid => {
           const eo = packExcs.find(x => x.id === eid);
-          if (eo) { excSum += eo.price; excNames.add(eo.name.split('·')[0].trim()); }
+          if (eo) {
+            const isGift = isExcursionGifted(t, eid);
+            if (!isGift) excSum += eo.price;
+            excNames.add(eo.name.split('·')[0].trim() + (isGift ? ' (Offert)' : ''));
+          }
         });
         addonSum += Number(t.addonPrice) || 0;
         fraisSum += Number(t.fraisPrice) || 0;
@@ -19111,8 +19259,11 @@ function doPost(e) {
               <tbody>
                 ${travelers.map(t => {
                   const rm = rooms.find(x => x.id === t.roomId);
-                  const eNames = (t.excursions||[]).map(eid => packExcs.find(e => e.id === eid)).filter(Boolean);
-                  const eTotal = eNames.reduce((a, b) => a + b.price, 0);
+                  const eNames = (t.excursions||[]).map(eid => {
+                    const eo = packExcs.find(e => e.id === eid);
+                    return eo ? { ...eo, isGift: isExcursionGifted(t, eid) } : null;
+                  }).filter(Boolean);
+                  const eTotal = eNames.reduce((a, b) => a + (b.isGift ? 0 : b.price), 0);
                   const sub = (Number(t.price)||0) + eTotal + (Number(t.addonPrice)||0) + (Number(t.fraisPrice)||0);
                   const isBebeInf = t.ageCat === 'bebe' || t.role === 'Bébé (INF)';
                   const linkedAdultName = t.linkedAdult || (travelers.find(x => x.id !== t.id && x.ageCat !== 'bebe' && x.role !== 'Bébé (INF)')?.name || '');
@@ -19134,7 +19285,7 @@ function doPost(e) {
                     <td><span class="badge bg-slate-100 text-slate-700">${t.role}</span></td>
                     <td>${rm ? rm.type : '—'}</td>
                     <td>${tkCell}</td>
-                    <td>${eNames.length ? eNames.map(e => `<div class="text-[10px] text-purple-700 font-semibold">+ ${e.name.split('·')[0]} (${e.price} DH)</div>`).join('') : '<span class="text-slate-400">Inclus</span>'}</td>
+                    <td>${eNames.length ? eNames.map(e => e.isGift ? `<div class="text-[10px] text-emerald-700 font-bold">🎁 ${escapeHtml(e.name.split('·')[0])} <span class="badge bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px]">Offert (0 DH)</span></div>` : `<div class="text-[10px] text-purple-700 font-semibold">+ ${escapeHtml(e.name.split('·')[0])} (${e.price} DH)</div>`).join('') : '<span class="text-slate-400">Inclus</span>'}</td>
                     <td class="font-extrabold">${fmtMad(sub)}</td>
                   </tr>`;
                 }).join('')}
@@ -19173,7 +19324,7 @@ function doPost(e) {
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${(r.travelers || []).map(t => {
-                const eTotal = (t.excursions || []).reduce((acc, eid) => acc + ((packExcs.find(e => e.id === eid)?.price) || 0), 0);
+                const eTotal = (t.excursions || []).reduce((acc, eid) => acc + (isExcursionGifted(t, eid) ? 0 : ((packExcs.find(e => e.id === eid)?.price) || 0)), 0);
                 const sub = (Number(t.price)||0) + eTotal + (Number(t.addonPrice)||0) + (Number(t.fraisPrice)||0);
                 const paidByTrav = resPays.filter(p => p.travelerPayer === t.name).reduce((a, p) => a + (Number(p.montant)||0), 0);
                 const remTrav = Math.max(0, sub - paidByTrav);
@@ -20058,15 +20209,22 @@ function doPost(e) {
                       </div>
                     </div>
                     <div class="pt-1.5 border-t border-slate-200/70">
-                      <div class="text-[10px] font-bold text-purple-700 uppercase mb-1">Excursions payantes (cocher si à payer) :</div>
+                      <div class="text-[10px] font-bold text-purple-700 uppercase mb-1">Activités / Excursions extra (facturées ou offertes en cadeau) :</div>
                       <div class="flex flex-wrap gap-2">
                         ${excs.map(ex => {
                           const checked = (t.excursions || []).includes(ex.id);
+                          const isGift = checked && isExcursionGifted(t, ex.id);
+                          const lblCls = isGift
+                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
+                            : (checked ? 'bg-purple-50 border-purple-300 text-purple-900 font-bold' : 'bg-white border-slate-200 text-slate-600');
                           return `
-                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer text-[11px] ${checked?'bg-purple-50 border-purple-300 text-purple-900 font-bold':'bg-white border-slate-200 text-slate-600'}">
-                              <input type="checkbox" ${checked?'checked':''} onchange="editResToggleExc('${t.id}', '${ex.id}', this.checked)" />
-                              <span>${ex.name.split('·')[0].trim()} <b>(+${ex.price} DH)</b></span>
-                            </label>`;
+                            <div class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] ${lblCls}">
+                              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" ${checked?'checked':''} onchange="editResToggleExc('${t.id}', '${ex.id}', this.checked)" />
+                                <span>${escapeHtml(ex.name.split('·')[0].trim())} ${isGift ? `<b class="text-emerald-700">(Offert · 0 DH)</b> <span class="line-through text-slate-400 font-normal text-[10px]">${ex.price} DH</span>` : `<b>(+${ex.price} DH)</b>`}</span>
+                              </label>
+                              ${checked ? `<button type="button" onclick="editResToggleExcGift('${t.id}', '${ex.id}')" class="ml-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold border transition ${isGift ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-amber-800 border-amber-300 hover:bg-amber-50'}" title="${isGift ? 'Repasser en payant' : 'Offrir en cadeau (0 DH client, coût achat gardé en marge)'}">${isGift ? '🎁 Offert' : 'Offrir'}</button>` : ''}
+                            </div>`;
                         }).join('')}
                       </div>
                     </div>
@@ -20838,7 +20996,23 @@ function doPost(e) {
       if (!t) return;
       t.excursions = t.excursions || [];
       if (checked && !t.excursions.includes(excId)) t.excursions.push(excId);
-      if (!checked) t.excursions = t.excursions.filter(x => x !== excId);
+      if (!checked) {
+        t.excursions = t.excursions.filter(x => x !== excId);
+        if (Array.isArray(t.giftedExcursions)) t.giftedExcursions = t.giftedExcursions.filter(x => x !== excId);
+      }
+      renderEditResModalBody();
+    }
+    function editResToggleExcGift(tid, excId) {
+      const t = editResDraft.travelers.find(x => x.id === tid);
+      if (!t) return;
+      t.excursions = t.excursions || [];
+      if (!t.excursions.includes(excId)) t.excursions.push(excId);
+      t.giftedExcursions = Array.isArray(t.giftedExcursions) ? t.giftedExcursions : [];
+      if (t.giftedExcursions.includes(excId)) {
+        t.giftedExcursions = t.giftedExcursions.filter(x => x !== excId);
+      } else {
+        t.giftedExcursions.push(excId);
+      }
       renderEditResModalBody();
     }
     function editResSetAddon(tid, combined) {
@@ -21248,39 +21422,56 @@ function doPost(e) {
       const packObj = state.packs.find(p => p.name === editResDraft.pack);
       let autoVisas = 0;
       if (packObj && packObj.visaConfig && packObj.visaConfig.required) {
-        const vc = packObj.visaConfig;
+        const vi = getPackVisaInfo(packObj);
+        const catV = (state.refVisaCatalog || []).find(v =>
+          (typeof cleanVisaTypeLabel === 'function' ? cleanVisaTypeLabel(v.type) : v.type) === (typeof cleanVisaTypeLabel === 'function' ? cleanVisaTypeLabel(vi.type) : vi.type) || v.id === vi.type
+        );
+        const isResB2B = String(editResDraft.source || '').startsWith('B2B');
         (editResDraft.travelers || []).forEach(t => {
           const exists = state.visas.some(v => v.client === t.name && v.pack === editResDraft.pack);
           if (!exists) {
             const clObj = state.clients.find(c => c.name === t.name);
+            const gStr = /^(f|femme|f[eé]minin)/i.test(String(clObj?.gender || clObj?.sex || '')) ? 'Femme' : 'Homme';
+            const gp = catV ? getVisaEffectivePricing(catV, gStr, isResB2B ? 'b2b' : 'b2c') : { buyPrice: 0, salePrice: vi.extraPrice || 0, docs: (vi.checklist || []).join(', ') };
+            const ckList = (catV && catV.genderDiff === 'price_and_docs' && gp.docs)
+              ? gp.docs.split(',').map(s => s.trim()).filter(Boolean)
+              : (vi.checklist.length ? vi.checklist : String(gp.docs || 'Passeport (>6 mois), Photo fond blanc').split(',').map(s => s.trim()).filter(Boolean));
+            const saleVal = vi.included ? 0 : (vi.extraPrice > 0 ? vi.extraPrice : gp.salePrice);
             state.visas.unshift({
               ref: 'VIS-26-' + String(100 + state.visas.length),
               demande: getTodayFr(),
               client: t.name,
+              gender: gStr,
               tel: clObj?.phone || editResDraft.phone || '—',
-              agence: editResDraft.agence || 'Direct',
+              agence: editResDraft.agence || 'B2C Direct',
               pack: editResDraft.pack,
-              type: vc.type,
-              dest: vc.dest,
-              format: 'Auto (Pack)',
+              type: vi.type,
+              dest: vi.dest,
+              includedInPack: vi.included,
+              buyPrice: gp.buyPrice,
+              salePrice: saleVal,
+              paid: vi.included ? 0 : (editResDraft.status === 'Payé' ? saleVal : 0),
+              supplierPaid: 0,
+              format: vi.included ? 'Auto (Inclus Pack)' : 'Auto (Hors Pack)',
               entree: editResDraft.depart,
-              duree: vc.duree || '30j',
+              duree: vi.duree || '30j',
               voy: 1,
-              docs: `Manque ${(vc.checklist||[]).length} docs`,
+              docs: `Manque ${ckList.length} docs`,
               status: 'En attente',
-              centre: vc.centre || 'En ligne',
+              centre: vi.centre || 'En ligne',
               depot: '-', rdv: '-', rdvSoon: false, reponse: '-',
               agent: editResDraft.agent || 'HABIBA BOUNAGA',
-              pay: editResDraft.status === 'Payé' ? 'Payé' : 'Partiel',
-              reste: editResDraft.reste,
-              checklist: (vc.checklist || []).map(lbl => ({ label: lbl, ok: lbl.includes('Photo') && !!clObj?.photo }))
+              pay: editResDraft.status === 'Payé' ? 'Payé' : (vi.included ? 'Inclus pack' : 'À encaisser'),
+              reste: vi.included ? '0 MAD' : fmtMad(saleVal),
+              checklist: ckList.map(lbl => ({ label: lbl, ok: lbl.includes('Photo') && !!clObj?.photo }))
             });
             autoVisas++;
           }
         });
       }
       if (autoVisas > 0) {
-        showToast(`Dossier ${editResDraft.id} enregistré + ${autoVisas} dossier(s) ${packObj.visaConfig.type} créé(s) automatiquement !`, 'success');
+        const _viMsg = packObj ? getPackVisaInfo(packObj) : { included: true, type: '' };
+        showToast(`Dossier ${editResDraft.id} enregistré + ${autoVisas} dossier(s) ${_viMsg.type} (${_viMsg.included ? 'inclus pack' : 'en supplément'}) créé(s) !`, 'success');
       } else {
         showToast(isNew ? `Dossier ${editResDraft.id} créé (${editResDraft.travelers.length} pax, ${editResDraft.rooms.length} ch.)` : `Dossier ${editResDraft.id} mis à jour !`, 'success');
       }
@@ -22217,8 +22408,10 @@ function doPost(e) {
       // 1. Ensure Client exists in state.clients
       let clientObj = state.clients.find(c => (c.name || '').toUpperCase() === (l.name || '').toUpperCase());
       if (!clientObj) {
+        const nextNumericId = Math.max(0, ...state.clients.map(c => Number(c.id) || 0)) + 1;
         clientObj = {
-          id: 'CL-' + (state.clients.length + 101),
+          id: nextNumericId,
+          created: typeof getTodayFr === 'function' ? getTodayFr() : '26/12/2026',
           name: l.name,
           phone: l.phone || '—',
           email: l.email || '',
@@ -26003,6 +26196,7 @@ function doPost(e) {
         refundPolicy: 'Non remboursable',
         docsList: ['Passeport (> 6 mois)', 'Photo fond blanc'],
         docs: 'Passeport (> 6 mois), Photo fond blanc',
+        genderDiff: 'none',
         suppliers: [{ name: 'YANATRAVEL', buyPrice: 950 }]
       };
       _vtSuppliersDraft = JSON.parse(JSON.stringify(v.suppliers || [{ name: v.supplier || 'YANATRAVEL', buyPrice: v.buyPrice || 0 }]));
@@ -26198,6 +26392,71 @@ function doPost(e) {
               }).join('')}
             </div>
           </div>
+
+          <!-- Paramètre optionnel (cas rares) : Différence Homme / Femme -->
+          ${(() => {
+            const gd = v.genderDiff || 'none';
+            const gpH = v.genderPricing?.homme || {};
+            const gpF = v.genderPricing?.femme || {};
+            const gDocsH = Array.isArray(v.genderDocs?.hommeList) ? v.genderDocs.hommeList : String(v.genderDocs?.homme || '').split(',').map(x => x.trim()).filter(Boolean);
+            const gDocsF = Array.isArray(v.genderDocs?.femmeList) ? v.genderDocs.femmeList : String(v.genderDocs?.femme || '').split(',').map(x => x.trim()).filter(Boolean);
+            return `
+            <div class="p-3.5 rounded-xl border ${gd==='none'?'bg-slate-50/70 border-slate-200':'bg-indigo-50/40 border-indigo-200'} space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-slate-900">Cas particulier : Différence Homme / Femme (optionnel)</div>
+                  <div class="text-[10.5px] text-slate-500">À activer uniquement pour les visas ayant un tarif ou des pièces justificatives différents selon le sexe.</div>
+                </div>
+                <select id="vtGenderDiff" onchange="renderVisaTypeEditorBody('${existingId}', collectVtDraft('${v.id}'))" class="crm-input bg-white font-bold text-xs">
+                  <option value="none" ${gd==='none'?'selected':''}>Identique (Homme &amp; Femme)</option>
+                  <option value="price_only" ${gd==='price_only'?'selected':''}>Prix différent uniquement (H / F)</option>
+                  <option value="price_and_docs" ${gd==='price_and_docs'?'selected':''}>Prix &amp; documents différents (H / F)</option>
+                </select>
+              </div>
+              ${gd !== 'none' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-3 rounded-lg bg-white border border-sky-200 space-y-2">
+                    <div class="font-extrabold text-sky-900 text-[11px] uppercase">Tarif Homme (MAD)</div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <div><label class="text-[10px] font-bold text-slate-500 block mb-0.5">Achat</label><input id="vtGBuyH" type="number" min="0" value="${gpH.buyPrice ?? bestBuy}" class="crm-input w-full font-mono text-right" /></div>
+                      <div><label class="text-[10px] font-bold text-emerald-700 block mb-0.5">Vente B2C</label><input id="vtGB2cH" type="number" min="0" value="${gpH.b2c ?? (v.b2c||0)}" class="crm-input w-full font-mono text-right font-bold" /></div>
+                      <div><label class="text-[10px] font-bold text-purple-700 block mb-0.5">Vente B2B</label><input id="vtGB2bH" type="number" min="0" value="${gpH.b2b ?? (v.b2b||0)}" class="crm-input w-full font-mono text-right" /></div>
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-lg bg-white border border-pink-200 space-y-2">
+                    <div class="font-extrabold text-pink-900 text-[11px] uppercase">Tarif Femme (MAD)</div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      <div><label class="text-[10px] font-bold text-slate-500 block mb-0.5">Achat</label><input id="vtGBuyF" type="number" min="0" value="${gpF.buyPrice ?? bestBuy}" class="crm-input w-full font-mono text-right" /></div>
+                      <div><label class="text-[10px] font-bold text-emerald-700 block mb-0.5">Vente B2C</label><input id="vtGB2cF" type="number" min="0" value="${gpF.b2c ?? (v.b2c||0)}" class="crm-input w-full font-mono text-right font-bold" /></div>
+                      <div><label class="text-[10px] font-bold text-purple-700 block mb-0.5">Vente B2B</label><input id="vtGB2bF" type="number" min="0" value="${gpF.b2b ?? (v.b2b||0)}" class="crm-input w-full font-mono text-right" /></div>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+              ${gd === 'price_and_docs' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div class="p-3 rounded-lg bg-white border border-sky-200 space-y-1.5">
+                    <div class="font-extrabold text-sky-900 text-[11px]">Documents requis — Homme</div>
+                    <div class="grid grid-cols-1 gap-1 max-h-40 overflow-y-auto">
+                      ${allDocs.map(doc => {
+                        const ch = (gDocsH.length ? gDocsH : selectedDocs).includes(doc);
+                        return `<label class="flex items-center gap-1.5 text-[11px] cursor-pointer"><input type="checkbox" class="vt-gdoc-h w-3.5 h-3.5 accent-sky-600" value="${doc.replace(/"/g,'&quot;')}" ${ch?'checked':''} /><span>${doc}</span></label>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-lg bg-white border border-pink-200 space-y-1.5">
+                    <div class="font-extrabold text-pink-900 text-[11px]">Documents requis — Femme</div>
+                    <div class="grid grid-cols-1 gap-1 max-h-40 overflow-y-auto">
+                      ${allDocs.map(doc => {
+                        const ch = (gDocsF.length ? gDocsF : selectedDocs).includes(doc);
+                        return `<label class="flex items-center gap-1.5 text-[11px] cursor-pointer"><input type="checkbox" class="vt-gdoc-f w-3.5 h-3.5 accent-pink-600" value="${doc.replace(/"/g,'&quot;')}" ${ch?'checked':''} /><span>${doc}</span></label>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>`;
+          })()}
         </div>
       `, `
         <button onclick="${_vtReturnContext === 'db' ? "openReferentialsModal('visas')" : 'closeModal()'}" class="btn-secondary">Annuler</button>
@@ -26263,6 +26522,23 @@ function doPost(e) {
       const slaMax = Number(document.getElementById('vtSlaMax')?.value) || slaMin;
       const slaUnit = document.getElementById('vtSlaUnit')?.value || 'Heures';
       const docsList = getCheckedVtDocs();
+      const genderDiff = document.getElementById('vtGenderDiff')?.value || 'none';
+      const _numOrUndef = id => { const el = document.getElementById(id); return el ? Math.max(0, Number(el.value) || 0) : undefined; };
+      const genderPricing = {
+        homme: {
+          buyPrice: _numOrUndef('vtGBuyH'),
+          b2c: _numOrUndef('vtGB2cH'),
+          b2b: _numOrUndef('vtGB2bH')
+        },
+        femme: {
+          buyPrice: _numOrUndef('vtGBuyF'),
+          b2c: _numOrUndef('vtGB2cF'),
+          b2b: _numOrUndef('vtGB2bF')
+        }
+      };
+      const genderDocsH = Array.from(document.querySelectorAll('.vt-gdoc-h:checked')).map(el => el.value);
+      const genderDocsF = Array.from(document.querySelectorAll('.vt-gdoc-f:checked')).map(el => el.value);
+      const genderDocs = { homme: genderDocsH.join(', '), femme: genderDocsF.join(', '), hommeList: genderDocsH, femmeList: genderDocsF };
       return {
         id: auto.autoId || fallbackId || '',
         dest, category, option, returnGuarantee,
@@ -26277,7 +26553,10 @@ function doPost(e) {
         b2b: Number(document.getElementById('vtB2b')?.value) || 0,
         refundPolicy: document.getElementById('vtRefund')?.value || 'Non remboursable',
         docsList,
-        docs: docsList.join(', ')
+        docs: docsList.join(', '),
+        genderDiff,
+        genderPricing,
+        genderDocs
       };
     }
 
@@ -26325,7 +26604,10 @@ function doPost(e) {
         b2b: draft.b2b,
         refundPolicy: draft.refundPolicy,
         docsList: draft.docsList,
-        docs: draft.docs || 'Passeport (> 6 mois), Photo fond blanc'
+        docs: draft.docs || 'Passeport (> 6 mois), Photo fond blanc',
+        genderDiff: draft.genderDiff || 'none',
+        genderPricing: draft.genderPricing,
+        genderDocs: draft.genderDocs
       };
       if (existingId) {
         const idx = state.refVisaCatalog.findIndex(x => x.id === existingId);
@@ -26534,14 +26816,14 @@ function doPost(e) {
                         <div class="font-mono text-[10px] text-slate-400 mt-0.5">${v.id}</div>
                       </td>
                       <td>
-                        <div class="font-bold text-slate-900">${v.type}</div>
+                        <div class="font-bold text-slate-900">${v.type} ${v.genderDiff==='price_only' ? `<span class="badge bg-indigo-50 text-indigo-800 border border-indigo-200 text-[9px] ml-1">H/F Prix</span>` : (v.genderDiff==='price_and_docs' ? `<span class="badge bg-amber-50 text-amber-800 border border-amber-200 text-[9px] ml-1">H/F Prix+Docs</span>` : '')}</div>
                         <div class="text-[10px] text-slate-500">${v.country}${v.duration ? ' • ' + v.duration : ''}</div>
                       </td>
                       <td>
                         <div class="font-mono font-bold text-emerald-800">${fmtMad(v.buyPrice)} <span class="text-blue-700 font-sans text-[10px]">(${v.supplier})</span></div>
                         ${(v.suppliers||[]).length > 1 ? `<div class="text-[10px] text-slate-500 mt-0.5">${v.suppliers.map(s=>`${s.name}: ${s.buyPrice} DH`).join(' | ')}</div>` : ''}
                       </td>
-                      <td class="font-mono font-extrabold text-emerald-700">${fmtMad(v.b2c)}</td>
+                      <td class="font-mono font-extrabold text-emerald-700">${fmtMad(v.b2c)}${v.genderDiff && v.genderDiff !== 'none' ? `<div class="text-[9.5px] font-bold text-slate-500 mt-0.5 whitespace-nowrap">H: ${fmtMad(v.genderPricing?.homme?.b2c || v.b2c).replace(' MAD','')} · F: ${fmtMad(v.genderPricing?.femme?.b2c || v.b2c).replace(' MAD','')}</div>` : ''}</td>
                       <td class="font-mono font-semibold text-purple-700">${v.b2b ? fmtMad(v.b2b) : '—'}</td>
                       <td class="font-mono font-bold ${(v.b2c - v.buyPrice) >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtMad(v.b2c - v.buyPrice)}</td>
                       <td class="text-[11px] text-slate-600 whitespace-nowrap">${v.delay || '—'}</td>
@@ -28707,15 +28989,25 @@ function doPost(e) {
         if (sb) { ticketCost = Number(sb.buyPricePerSeat) * paxPaying; hasTicketReal = true; }
       }
       const pk = (state.packs || []).find(p => p.name === r.pack);
+      const packExcsCost = (state.packExcursions || {})[r.pack] || [];
+      let giftedExcBuy = 0;
+      activeTravs.forEach(t => {
+        (t.giftedExcursions || []).forEach(eid => {
+          if ((t.excursions || []).includes(eid)) {
+            const eo = packExcsCost.find(x => x.id === eid);
+            if (eo) giftedExcBuy += Math.max(0, Number(eo.buyPrice) || Math.round((Number(eo.price) || 0) * 0.65));
+          }
+        });
+      });
       const hObj = pk && Array.isArray(pk.hotelGrid) ? (pk.hotelGrid.find(h => String(r.hotel || '').toUpperCase().includes(String(h.name || '').toUpperCase())) || pk.hotelGrid[0]) : null;
       const hotelCost = hObj && Number(hObj.costHotel) > 0 ? Number(hObj.costHotel) * paxPaying : 0;
       if (hasTicketReal && hotelCost > 0) {
-        return { cost: Math.round(ticketCost + hotelCost), isReal: true, source: 'Billets + Hôtel' };
+        return { cost: Math.round(ticketCost + hotelCost + giftedExcBuy), isReal: true, source: giftedExcBuy > 0 ? 'Billets + Hôtel + Cadeaux' : 'Billets + Hôtel' };
       }
       if (pk && Number(pk.costPerPax) > 0) {
-        return { cost: Math.round(Number(pk.costPerPax) * paxPaying), isReal: true, source: 'Coût Pack' };
+        return { cost: Math.round(Number(pk.costPerPax) * paxPaying + giftedExcBuy), isReal: true, source: giftedExcBuy > 0 ? 'Coût Pack + Cadeaux' : 'Coût Pack' };
       }
-      return { cost: Math.round((fin ? fin.target : 0) * 0.82), isReal: false, source: 'Est. 82%' };
+      return { cost: Math.round((fin ? fin.target : 0) * 0.82 + giftedExcBuy), isReal: false, source: giftedExcBuy > 0 ? 'Est. 82% + Cadeaux' : 'Est. 82%' };
     }
 
     function computeFiscalCompliance() {
@@ -31949,9 +32241,20 @@ function doPost(e) {
       showToast(`Pack Office des Changes généré (${paxCount} pax — ${pct}% prêt)`, 'success');
     }
 
+    function toggleClientDocReveal(id, tab = 'Profil') {
+      const sid = String(id);
+      window.__clientRevealDocsId = (window.__clientRevealDocsId === sid) ? '' : sid;
+      openClientDossierModal(id, tab);
+    }
+
     function openClientDossierModal(id, activeTab = 'Profil') {
-      const c = state.clients.find(x => x.id === id);
+      const c = state.clients.find(x => String(x.id) === String(id));
       if (!c) return;
+      const isRevealed = window.__clientRevealDocsId === String(c.id);
+      const cidAttr = escapeHtml(String(c.id));
+      const dispDoc = isRevealed ? (c.doc || '—') : maskDocId(c.doc || '—');
+      const dispCin = isRevealed ? (c.cin || '—') : (c.cin ? maskDocId(c.cin) : '—');
+      const normSrc = normalizeClientSource(c.source);
       const clientRes = state.reservations.filter(r => r.client === c.name || (r.travelers || []).some(t => t.name === c.name));
       const clientDocs = state.documents.filter(d => d.client === c.name);
       const clientPays = state.paiements.filter(p => p.client === c.name);
@@ -31963,10 +32266,13 @@ function doPost(e) {
         tabBody = `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
-              <div class="font-extrabold text-[#16325C] text-xs uppercase tracking-wider mb-1">Identité &amp; Passeport</div>
+              <div class="flex items-center justify-between mb-1">
+                <div class="font-extrabold text-[#16325C] text-xs uppercase tracking-wider">Identité &amp; Passeport</div>
+                <button type="button" onclick="toggleClientDocReveal('${cidAttr}', 'Profil')" class="text-[10.5px] font-bold text-blue-700 hover:underline inline-flex items-center gap-1">${isRevealed ? 'Masquer' : 'Afficher N°'}</button>
+              </div>
               <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Nom complet</span><span class="font-bold text-slate-900">${c.name}</span></div>
-              <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Passeport</span><span class="font-mono font-semibold">${c.doc || '—'} ${passportAlertBadge(c.expiry)}</span></div>
-              <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">CIN</span><span class="font-mono font-semibold">${c.cin || '—'}</span></div>
+              <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Passeport</span><span class="font-mono font-semibold">${escapeHtml(dispDoc)} ${passportAlertBadge(c.expiry)}</span></div>
+              <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">CIN</span><span class="font-mono font-semibold">${escapeHtml(dispCin)}</span></div>
               <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Naissance / Nat.</span><span class="font-semibold">${c.dob || '—'} · ${c.nat || 'Marocaine'}</span></div>
               <div class="flex justify-between py-1"><span class="text-slate-400">Type / Genre</span><span class="font-semibold">${(c.paxType || 'ADL').split(' ')[0]} · ${c.gender || '—'}</span></div>
             </div>
@@ -31975,7 +32281,7 @@ function doPost(e) {
               <div class="font-extrabold text-[#16325C] text-xs uppercase tracking-wider mb-1">Contact &amp; Suivi Commercial</div>
               <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Téléphone</span><span class="font-bold text-slate-900">${c.phone || '—'}</span></div>
               <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Email / Ville</span><span class="font-semibold">${c.email || '—'} · ${c.city || 'MAROC'}</span></div>
-              <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Source</span><span class="font-bold text-blue-700">${c.source}${c.agency ? ' — ' + c.agency : ''}</span></div>
+              <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Source</span><span class="font-bold text-blue-700">${escapeHtml(normSrc)}${c.agency ? ' — ' + escapeHtml(c.agency) : ''}</span></div>
               <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Agent assigné</span><span class="font-semibold">${c.agent || '—'}</span></div>
               <div class="flex justify-between py-1"><span class="text-slate-400">Avoir / Crédit</span><span class="font-extrabold ${c.avoir>0?'text-emerald-700':'text-slate-400'}">${c.avoir>0?fmtMad(c.avoir):'0 MAD'}</span></div>
             </div>
@@ -32005,9 +32311,10 @@ function doPost(e) {
             }).join('')}</div>`
           : `<div class="text-center py-6 text-xs text-slate-400">Aucune réservation enregistrée pour ce client.</div>`;
       } else if (activeTab === 'Documents') {
+        const _revDocs = window.__clientRevealDocsId === String(c.id);
         const stdDocs = [
-          { code: 'PST', label: 'Passeport (Copie couleur)', ok: Boolean(c.doc && c.doc !== '—'), detail: c.doc || 'Non scanné' },
-          { code: 'CIN', label: 'Carte Nationale (CIN)', ok: Boolean(c.cin), detail: c.cin || 'Non scanné' },
+          { code: 'PST', label: 'Passeport (Copie couleur)', ok: Boolean(c.doc && c.doc !== '—'), detail: _revDocs ? (c.doc || 'Non scanné') : (c.doc ? maskDocId(c.doc) : 'Non scanné') },
+          { code: 'CIN', label: 'Carte Nationale (CIN)', ok: Boolean(c.cin), detail: _revDocs ? (c.cin || 'Non scanné') : (c.cin ? maskDocId(c.cin) : 'Non scanné') },
           { code: 'PHT', label: 'Photo d’identité', ok: Boolean(c.photo), detail: c.photo ? 'Uploadée' : 'À uploader si Visa' }
         ];
         tabBody = `
@@ -32057,25 +32364,25 @@ function doPost(e) {
                 <div class="font-extrabold text-base text-slate-900">${c.name}</div>
                 <div class="flex items-center gap-1.5 mt-1 flex-wrap">
                   <span class="badge ${c.source==='B2C Direct'?'bg-blue-600 text-white':'bg-purple-600 text-white'}">${c.source}</span>
-                  <span class="badge bg-white border border-slate-200 text-slate-600">${c.nat}</span>
+                  <span class="badge bg-white border border-slate-200 text-slate-600">${escapeHtml(c.nat || 'MAROCAINE')}</span>
                   ${c.photo ? `<span class="badge bg-emerald-50 text-emerald-700">Photo Visa OK</span>` : `<span class="badge bg-amber-50 text-amber-700">Sans photo Visa</span>`}
                 </div>
               </div>
             </div>
             <div class="flex items-center gap-2">
               <button onclick="openNewResModal(false)" class="btn-primary text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Nouvelle réservation</button>
-              <button onclick="openEditClientModal(${c.id})" class="btn-secondary text-xs"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier</button>
+              <button onclick="openEditClientModal('${escapeHtml(String(c.id))}')" class="btn-secondary text-xs"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier</button>
             </div>
           </div>
 
           <div class="flex border-b border-slate-200 gap-1 overflow-x-auto">
-            ${tabs.map(t => `<button onclick="openClientDossierModal(${c.id}, '${t}')" class="tab-btn text-xs ${activeTab===t?'active':''}">${t}</button>`).join('')}
+            ${tabs.map(t => `<button onclick="openClientDossierModal('${escapeHtml(String(c.id))}', '${t}')" class="tab-btn text-xs ${activeTab===t?'active':''}">${t}</button>`).join('')}
           </div>
 
           ${tabBody}
         </div>
       `, `
-        <button onclick="openDeleteClientModal(${c.id})" class="btn-secondary text-rose-600 border-rose-200 hover:bg-rose-50 mr-auto text-xs"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer</button>
+        <button onclick="openDeleteClientModal('${escapeHtml(String(c.id))}')" class="btn-secondary text-rose-600 border-rose-200 hover:bg-rose-50 mr-auto text-xs"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer</button>
         <button onclick="closeModal()" class="btn-secondary text-xs">Fermer</button>
       `);
     }
@@ -32104,7 +32411,7 @@ function doPost(e) {
     }
 
     function openEditClientModal(id) {
-      const c = state.clients.find(x => x.id === id);
+      const c = state.clients.find(x => String(x.id) === String(id));
       if (!c) return;
       // Dynamically pull agencies from the Agences module (state.agences)
       const agencyOptions = state.agences
@@ -32218,11 +32525,11 @@ function doPost(e) {
               <div>
                 <label class="font-bold text-slate-600 block mb-1">Type de source</label>
                 <select id="ecSource" onchange="toggleClientAgencyField()" class="crm-input w-full">
-                  <option value="B2C Direct" ${c.source==='B2C Direct'?'selected':''}>B2C — Client direct</option>
-                  <option value="B2B (Revendeur)" ${c.source==='B2B (Revendeur)'?'selected':''}>B2B — Agence revendeur</option>
+                  <option value="B2C Direct" ${normalizeClientSource(c.source)==='B2C Direct'?'selected':''}>B2C — Client direct</option>
+                  <option value="B2B (Revendeur)" ${String(c.source||'').startsWith('B2B')?'selected':''}>B2B — Agence revendeur</option>
                 </select>
               </div>
-              <div id="ecAgencyWrap" class="${c.source==='B2B (Revendeur)'?'':'hidden'}">
+              <div id="ecAgencyWrap" class="${String(c.source||'').startsWith('B2B')?'':'hidden'}">
                 <label class="font-bold text-slate-600 block mb-1">Agence (liste liée au module Agences) *</label>
                 <select id="ecAgency" class="crm-input w-full">
                   <option value="">-- Sélectionner une agence --</option>
@@ -32238,20 +32545,27 @@ function doPost(e) {
           </div>
         </div>
       `, `
-        <button onclick="openDeleteClientModal(${c.id})" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs inline-flex items-center gap-1.5 mr-auto cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i> Supprimer</button>
+        <button onclick="openDeleteClientModal('${escapeHtml(String(c.id))}')" class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs inline-flex items-center gap-1.5 mr-auto cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i> Supprimer</button>
         <button onclick="closeModal()" class="btn-secondary">Annuler</button>
-        <button onclick="saveEditedClient(${c.id})" class="btn-primary"><i data-lucide="save" class="w-4 h-4"></i> Enregistrer</button>
+        <button onclick="saveEditedClient('${escapeHtml(String(c.id))}')" class="btn-primary"><i data-lucide="save" class="w-4 h-4"></i> Enregistrer</button>
       `);
     }
 
     function saveEditedClient(id) {
-      const c = state.clients.find(x => x.id === id);
+      const c = state.clients.find(x => String(x.id) === String(id));
       if (!c) return;
-      c.name = document.getElementById('ecName').value.trim().toUpperCase() || c.name;
+      const newName = document.getElementById('ecName').value.trim().toUpperCase() || c.name;
+      const newCin = document.getElementById('ecCin').value.trim().toUpperCase();
+      const dupCheck = findDuplicateClient(newName, newCin, c.id);
+      if (dupCheck.blocked) {
+        showToast(dupCheck.message, 'error');
+        return;
+      }
+      c.name = newName;
       c.phone = document.getElementById('ecPhone').value.trim() || '—';
       c.dob = document.getElementById('ecDob').value;
       c.email = document.getElementById('ecEmail').value.trim().toLowerCase() || '—';
-      c.cin = document.getElementById('ecCin').value.trim().toUpperCase();
+      c.cin = newCin;
       c.cinExp = document.getElementById('ecCinExp').value;
       c.doc = document.getElementById('ecDoc').value.trim().toUpperCase() || c.doc;
       c.expiry = document.getElementById('ecExp').value || c.expiry;
@@ -32261,8 +32575,9 @@ function doPost(e) {
       c.agent = document.getElementById('ecAgent').value;
       c.address = document.getElementById('ecAddress').value.trim();
       c.city = document.getElementById('ecCity').value.trim().toUpperCase();
-      c.source = document.getElementById('ecSource').value;
-      c.agency = c.source === 'B2B (Revendeur)' ? (document.getElementById('ecAgency').value || '') : '';
+      c.source = normalizeClientSource(document.getElementById('ecSource').value);
+      c.type = c.source.startsWith('B2B') ? 'B2B' : 'B2C';
+      c.agency = c.source.startsWith('B2B') ? (document.getElementById('ecAgency').value || '') : '';
       c.notes = document.getElementById('ecNotes').value.trim();
       c.photo = document.getElementById('ecPhotoData').value || '';
       if (window.__clientDocUploads?.edit?.cin) {
@@ -32282,23 +32597,24 @@ function doPost(e) {
     }
 
     function openDeleteClientModal(id) {
-      const c = state.clients.find(x => x.id === id);
+      const c = state.clients.find(x => String(x.id) === String(id));
       if (!c) return;
+      const cidAttr = escapeHtml(String(c.id));
       openModal('Supprimer ce client ?', `
         <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1.5">
           <div class="font-extrabold text-sm">Confirmer la suppression de ${c.name} ?</div>
-          <p>N° Passeport / CIN : <span class="font-mono font-bold">${c.doc}</span> • Téléphone : ${c.phone}</p>
+          <p>N° Passeport / CIN : <span class="font-mono font-bold">${maskDocId(c.doc)}</span> • Téléphone : ${c.phone}</p>
           <p class="text-rose-700">Le client sera déplacé vers la Corbeille dans Paramètres (récupérable).</p>
         </div>
       `, `
         <button onclick="closeModal()" class="btn-secondary">Annuler</button>
-        <button onclick="confirmDeleteClient(${c.id})" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i> Confirmer la suppression</button>
+        <button onclick="confirmDeleteClient('${cidAttr}')" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i> Confirmer la suppression</button>
       `);
     }
 
     function confirmDeleteClient(id) {
-      const c = state.clients.find(x => x.id === id);
-      state.clients = state.clients.filter(x => x.id !== id);
+      const c = state.clients.find(x => String(x.id) === String(id));
+      state.clients = state.clients.filter(x => String(x.id) !== String(id));
       closeModal();
       showToast(`Client ${c ? c.name : ''} supprimé !`, 'warn');
       renderApp();
@@ -32772,6 +33088,12 @@ function doPost(e) {
         showToast('Veuillez saisir le Nom et Prénom du client', 'error');
         return;
       }
+      const cinVal = (document.getElementById('mcCin')?.value || '').trim().toUpperCase();
+      const dupCheck = findDuplicateClient(fullName, cinVal, null);
+      if (dupCheck.blocked) {
+        showToast(dupCheck.message, 'error');
+        return;
+      }
       const expIso = document.getElementById('mcExp')?.value || '';
       let warn = '';
       if (expIso) {
@@ -32779,7 +33101,7 @@ function doPost(e) {
         if (diffDays < 0) warn = 'Expiré';
         else if (diffDays < 180) warn = '<6 mois';
       }
-      const src = document.getElementById('mcSrc')?.value || 'B2C Direct';
+      const src = normalizeClientSource(document.getElementById('mcSrc')?.value || 'B2C Direct');
       const now = new Date();
       const created = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
       const cinUp = window.__clientDocUploads?.new?.cin || null;
@@ -32805,7 +33127,7 @@ function doPost(e) {
         paxType: document.getElementById('mcPaxType')?.value || 'Adulte',
         maritalStatus: document.getElementById('mcMarital')?.value || '',
         profession: (document.getElementById('mcProfession')?.value || '').trim(),
-        cin: (document.getElementById('mcCin')?.value || '').trim().toUpperCase(),
+        cin: cinVal,
         cinIssue: document.getElementById('mcCinIssue')?.value || '',
         cinExp: document.getElementById('mcCinExp')?.value || '',
         cinPlace: (document.getElementById('mcCinPlace')?.value || '').trim().toUpperCase(),
@@ -32829,7 +33151,7 @@ function doPost(e) {
         email: (document.getElementById('mcEmail')?.value || '').trim().toLowerCase() || '—',
         type: src.startsWith('B2B') ? 'B2B' : 'B2C',
         source: src,
-        agency: src === 'B2B (Revendeur)' ? (document.getElementById('mcAgency')?.value || '') : '',
+        agency: src.startsWith('B2B') ? (document.getElementById('mcAgency')?.value || '') : '',
         agent: document.getElementById('mcAgent')?.value || 'AMINA NADOUI',
         notes: (document.getElementById('mcNotes')?.value || '').trim()
       });
@@ -33399,7 +33721,7 @@ function doPost(e) {
           itinerary: [{ day: 'J1', title: 'Départ & Installation', desc: 'Accueil aéroport et transfert hôtel.' }],
           waitlist: [],
           b2b: { openB2B: true, commType: 'fixed', commAdult: 700, commVip: 900, commChild: 500, commInfant: 0 },
-          visaConfig: { required: false, type: 'E-Visa', dest: '', centre: 'En ligne', duree: '30j', checklist: ['Passeport (>6 mois)', 'Photo d’identité'] }
+          visaConfig: { required: false, included: true, extraPrice: 0, type: 'E-Visa', dest: '', centre: 'En ligne', duree: '30j', checklist: ['Passeport (>6 mois)', 'Photo d’identité'] }
         };
       }
       if (typeof ensurePackDmcItems === 'function') ensurePackDmcItems(_packDraft);
@@ -34662,38 +34984,59 @@ function doPost(e) {
               </div>
               <div class="sm:col-span-2">
                 <label class="text-[10px] font-bold text-slate-500 block mb-1">Visa</label>
-                <select onchange="_packDraft.visaConfig={...(_packDraft.visaConfig||{}), required:this.value==='oui', type:_packDraft.visaConfig?.type||'E-Visa', dest:_packDraft.visaConfig?.dest||p.dest, centre:_packDraft.visaConfig?.centre||'En ligne (Portail Officiel)'}; renderPackEditorModal()" class="crm-input w-full bg-white font-semibold">
+                <select onchange="_packDraft.visaConfig={...(_packDraft.visaConfig||{}), required:this.value==='oui', included:_packDraft.visaConfig?.included!==false, extraPrice:Number(_packDraft.visaConfig?.extraPrice)||0, type:_packDraft.visaConfig?.type||'E-Visa', dest:_packDraft.visaConfig?.dest||p.dest, centre:_packDraft.visaConfig?.centre||'En ligne (Portail Officiel)'}; renderPackEditorModal()" class="crm-input w-full bg-white font-semibold">
                   <option value="non" ${!vc.required?'selected':''}>Sans Visa</option>
                   <option value="oui" ${vc.required?'selected':''}>Avec Visa</option>
                 </select>
               </div>
 
+              ${vc.required ? `
+                <div class="sm:col-span-12 p-3 rounded-xl bg-amber-50/50 border border-amber-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                  <div class="sm:col-span-4">
+                    <label class="text-[10px] font-bold text-amber-900 block mb-1">Type Visa Officiel (DB)</label>
+                    <select onchange="_packDraft.visaConfig.type=this.value; const _mv=(state.refVisaCatalog||[]).find(v=>cleanVisaTypeLabel(v.type)===this.value||v.id===this.value); if(_mv && !_packDraft.visaConfig.extraPrice) _packDraft.visaConfig.extraPrice=Number(_mv.b2c)||0; renderPackEditorModal()" class="crm-input w-full bg-white border-amber-200 text-[11.5px] font-semibold">
+                      ${(() => {
+                        const dObj = (state.refDestinations || []).find(d => canonicalGeoKey(d.code) === canonicalGeoKey(p.dest));
+                        const dCos = dObj ? getDestCountries(dObj) : [];
+                        const scoped = dCos.length ? getVisasForCountries(dCos) : [];
+                        const list = scoped.length ? scoped : (state.refVisaCatalog || []);
+                        return list.map(v => {
+                          const cleanLbl = cleanVisaTypeLabel(v.type);
+                          const isSel = cleanVisaTypeLabel(vc.type) === cleanLbl || vc.type === v.id;
+                          return `<option value="${escapeHtml(cleanLbl)}" ${isSel?'selected':''}>${escapeHtml(cleanLbl)}${v.b2c ? ' — ' + fmtMad(v.b2c) : ''}</option>`;
+                        }).join('');
+                      })()}
+                    </select>
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="text-[10px] font-bold text-amber-900 block mb-1">Centre Visa (DB)</label>
+                    <select onchange="_packDraft.visaConfig.centre=this.value" class="crm-input w-full bg-white border-amber-200">${state.refVisaCentres.map(c => `<option value="${c}" ${vc.centre===c?'selected':''}>${c}</option>`).join('')}</select>
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="text-[10px] font-bold text-amber-900 block mb-1">Visa inclus dans le prix du pack ?</label>
+                    <select onchange="_packDraft.visaConfig.included=(this.value==='inclus'); renderPackEditorModal()" class="crm-input w-full bg-white border-amber-200 font-bold text-slate-900">
+                      <option value="inclus" ${vc.included!==false?'selected':''}>Inclus dans le pack</option>
+                      <option value="extra" ${vc.included===false?'selected':''}>Non inclus (en supplément)</option>
+                    </select>
+                  </div>
+                  ${vc.included === false ? `
+                    <div class="sm:col-span-2">
+                      <label class="text-[10px] font-bold text-rose-800 block mb-1">Supplément / pers</label>
+                      <input type="number" min="0" value="${Number(vc.extraPrice)||0}" oninput="_packDraft.visaConfig.extraPrice=Math.max(0,Number(this.value)||0)" class="crm-input w-full bg-white border-rose-200 font-mono font-bold text-right" placeholder="MAD" />
+                    </div>
+                  ` : `
+                    <div class="sm:col-span-2 flex items-end pb-1.5">
+                      <span class="px-2 py-1 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">Compris au tarif</span>
+                    </div>
+                  `}
+                </div>
+              ` : ''}
+
               <!-- Réceptif(s) / DMC & Devis Fournisseurs (1 DMC ou Multi-DMC par ville / prestation) -->
               <div class="sm:col-span-12">
                 ${renderPackDmcEditorHtml(p)}
               </div>
-              ${vc.required ? `
-                <div class="sm:col-span-6">
-                  <label class="text-[10px] font-bold text-amber-800 block mb-1">Type Visa Officiel (DB)</label>
-                  <select onchange="_packDraft.visaConfig.type=this.value" class="crm-input w-full bg-amber-50/40 border-amber-200 text-[11.5px] font-semibold">
-                    ${(() => {
-                      const dObj = (state.refDestinations || []).find(d => canonicalGeoKey(d.code) === canonicalGeoKey(p.dest));
-                      const dCos = dObj ? getDestCountries(dObj) : [];
-                      const scoped = dCos.length ? getVisasForCountries(dCos) : [];
-                      const list = scoped.length ? scoped : (state.refVisaCatalog || []);
-                      return list.map(v => {
-                        const cleanLbl = cleanVisaTypeLabel(v.type);
-                        const isSel = cleanVisaTypeLabel(vc.type) === cleanLbl || vc.type === v.id;
-                        return `<option value="${escapeHtml(cleanLbl)}" ${isSel?'selected':''}>${escapeHtml(cleanLbl)}${v.b2c ? ' — ' + fmtMad(v.b2c) : ''}</option>`;
-                      }).join('');
-                    })()}
-                  </select>
-                </div>
-                <div class="sm:col-span-3">
-                  <label class="text-[10px] font-bold text-amber-800 block mb-1">Centre Visa (DB)</label>
-                  <select onchange="_packDraft.visaConfig.centre=this.value" class="crm-input w-full bg-amber-50/40 border-amber-200">${state.refVisaCentres.map(c => `<option value="${c}" ${vc.centre===c?'selected':''}>${c}</option>`).join('')}</select>
-                </div>
-              ` : `
+              ${!vc.required ? `
                 <div class="sm:col-span-12">
                   <div class="flex items-center justify-between gap-2 mb-1">
                     <label class="text-[10px] font-bold text-slate-500">Villes / Étapes par ordre (uniquement les villes de ${escapeHtml(p.dest || 'la destination')} — répétition autorisée)</label>
@@ -34727,7 +35070,7 @@ function doPost(e) {
                     })()}
                   </div>
                 </div>
-              `}
+              ` : ''}
             </div>
           </div>
 
@@ -35480,16 +35823,20 @@ function doPost(e) {
     function openNewVisaModal() {
       const defCl = state.clients[0];
       const defV = state.refVisaCatalog[0];
-      _nvTravelersDraft = [{ clientId: defCl?.id || 1, visaId: defV?.id || 'UAE-30J-GAR-AD' }];
+      const defG = /^(f|femme|f[eé]minin)/i.test(String(defCl?.gender || defCl?.sex || '')) ? 'Femme' : 'Homme';
+      _nvTravelersDraft = [{ clientId: defCl?.id || 1, visaId: defV?.id || 'UAE-30J-GAR-AD', gender: defG }];
       renderNewVisaModalBody();
     }
 
     function renderNewVisaModalBody(channel = 'b2c', entree = '15/01/2027') {
       const rows = _nvTravelersDraft.map(row => {
+        const cl = state.clients.find(x => String(x.id) === String(row.clientId)) || state.clients[0];
         const v = state.refVisaCatalog.find(x => x.id === row.visaId) || state.refVisaCatalog[0];
         ensureVisaCatalogSuppliers(v);
-        const sale = (channel === 'b2b' && v.b2b) ? v.b2b : v.b2c;
-        return { ...row, v, buy: v.buyPrice, sale };
+        const effGender = row.gender || (/^(f|femme|f[eé]minin)/i.test(String(cl?.gender || cl?.sex || '')) ? 'Femme' : 'Homme');
+        row.gender = effGender;
+        const gp = getVisaEffectivePricing(v, effGender, channel);
+        return { ...row, cl, v, gender: effGender, buy: gp.buyPrice, sale: gp.salePrice, docs: gp.docs, hasGenderDiff: v.genderDiff && v.genderDiff !== 'none', isGenderCustom: gp.isGenderCustom };
       });
       const totBuy = rows.reduce((s, r) => s + r.buy, 0);
       const totSale = rows.reduce((s, r) => s + r.sale, 0);
@@ -35522,25 +35869,34 @@ function doPost(e) {
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
             <div class="flex items-center justify-between">
               <span class="font-extrabold text-slate-900">Voyageurs du dossier (${rows.length}) — Passeport &amp; Photo tirés de la DB Client</span>
-              <button type="button" onclick="_nvTravelersDraft.push({clientId: state.clients[Math.min(_nvTravelersDraft.length, state.clients.length-1)]?.id||1, visaId: _nvTravelersDraft[0]?.visaId||'UAE-30J-GAR-AD'}); renderNewVisaModalBody(document.getElementById('nvChannel')?.value||'b2c', document.getElementById('nvEntry')?.value||'15/01/2027')" class="btn-secondary text-[10px] py-1 px-2 bg-white text-blue-700 border-blue-200">+ Ajouter un voyageur (Famille/Groupe)</button>
+              <button type="button" onclick="const _nc=state.clients[Math.min(_nvTravelersDraft.length, state.clients.length-1)]; _nvTravelersDraft.push({clientId: _nc?.id||1, visaId: _nvTravelersDraft[0]?.visaId||'UAE-30J-GAR-AD', gender: /^(f|femme|f[eé]minin)/i.test(String(_nc?.gender||_nc?.sex||''))?'Femme':'Homme'}); renderNewVisaModalBody(document.getElementById('nvChannel')?.value||'b2c', document.getElementById('nvEntry')?.value||'15/01/2027')" class="btn-secondary text-[10px] py-1 px-2 bg-white text-blue-700 border-blue-200">+ Ajouter un voyageur (Famille/Groupe)</button>
             </div>
             <div class="space-y-1.5">
               ${rows.map((r, ri) => `
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center bg-white p-2 rounded-lg border border-slate-200">
-                  <div class="sm:col-span-5">
-                    <select onchange="_nvTravelersDraft[${ri}].clientId=Number(this.value)" class="crm-input w-full py-1 text-[11px] font-bold">
-                      ${state.clients.map(c => `<option value="${c.id}" ${c.id===r.clientId?'selected':''}>${c.name} (${c.passport||'—'})</option>`).join('')}
+                  <div class="${r.hasGenderDiff ? 'sm:col-span-4' : 'sm:col-span-5'}">
+                    <select onchange="const _cl=state.clients.find(x=>String(x.id)===String(this.value)); _nvTravelersDraft[${ri}].clientId=_cl?_cl.id:this.value; if(_cl){_nvTravelersDraft[${ri}].gender=/^(f|femme|f[eé]minin)/i.test(String(_cl.gender||_cl.sex||''))?'Femme':'Homme';} renderNewVisaModalBody(document.getElementById('nvChannel')?.value||'b2c', document.getElementById('nvEntry')?.value||'15/01/2027')" class="crm-input w-full py-1 text-[11px] font-bold">
+                      ${state.clients.map(c => `<option value="${escapeHtml(String(c.id))}" ${String(c.id)===String(r.clientId)?'selected':''}>${escapeHtml(c.name)} (${maskDocId(c.doc || c.passport || '—')})</option>`).join('')}
                     </select>
                   </div>
-                  <div class="sm:col-span-5">
+                  <div class="${r.hasGenderDiff ? 'sm:col-span-4' : 'sm:col-span-5'}">
                     <select onchange="_nvTravelersDraft[${ri}].visaId=this.value; renderNewVisaModalBody(document.getElementById('nvChannel')?.value||'b2c', document.getElementById('nvEntry')?.value||'15/01/2027')" class="crm-input w-full py-1 text-[11px]">
-                      ${state.refVisaCatalog.map(v => `<option value="${v.id}" ${v.id===r.visaId?'selected':''}>[${v.dest}] ${v.type} (${fmtMad(channel==='b2b'&&v.b2b?v.b2b:v.b2c)})</option>`).join('')}
+                      ${state.refVisaCatalog.map(v => `<option value="${v.id}" ${v.id===r.visaId?'selected':''}>[${v.dest}] ${v.type}${v.genderDiff&&v.genderDiff!=='none'?' [H/F]':''} (${fmtMad(channel==='b2b'&&v.b2b?v.b2b:v.b2c)})</option>`).join('')}
                     </select>
                   </div>
+                  ${r.hasGenderDiff ? `
+                    <div class="sm:col-span-2">
+                      <select onchange="_nvTravelersDraft[${ri}].gender=this.value; renderNewVisaModalBody(document.getElementById('nvChannel')?.value||'b2c', document.getElementById('nvEntry')?.value||'15/01/2027')" class="crm-input w-full py-1 text-[10.5px] font-bold bg-indigo-50/70 border-indigo-200 text-indigo-900">
+                        <option value="Homme" ${r.gender==='Homme'?'selected':''}>Homme</option>
+                        <option value="Femme" ${r.gender==='Femme'?'selected':''}>Femme</option>
+                      </select>
+                    </div>
+                  ` : ''}
                   <div class="sm:col-span-2 flex items-center justify-end gap-1">
                     <span class="font-mono font-bold text-emerald-700 text-[11px]">${fmtMad(r.sale)}</span>
                     ${rows.length > 1 ? `<button type="button" onclick="_nvTravelersDraft.splice(${ri},1); renderNewVisaModalBody(document.getElementById('nvChannel')?.value||'b2c', document.getElementById('nvEntry')?.value||'15/01/2027')" class="text-rose-500 font-bold px-1">×</button>` : ''}
                   </div>
+                  ${r.hasGenderDiff && r.v.genderDiff === 'price_and_docs' ? `<div class="sm:col-span-12 text-[10px] text-indigo-800 bg-indigo-50/60 px-2 py-1 rounded">Docs (${r.gender}) : ${escapeHtml(r.docs || r.v.docs || '—')}</div>` : ''}
                 </div>
               `).join('')}
             </div>
@@ -35558,7 +35914,7 @@ function doPost(e) {
     function saveNewVisaDossier() {
       const channel = document.getElementById('nvChannel')?.value || 'b2c';
       const firstRow = _nvTravelersDraft[0];
-      const mainCl = state.clients.find(x => x.id === firstRow?.clientId) || state.clients[0];
+      const mainCl = state.clients.find(x => String(x.id) === String(firstRow?.clientId)) || state.clients[0];
       const mainV = state.refVisaCatalog.find(x => x.id === firstRow?.visaId) || state.refVisaCatalog[0];
       const buy = Number(document.getElementById('nvBuy')?.value) || mainV.buyPrice;
       const sale = Number(document.getElementById('nvSale')?.value) || mainV.b2c;
@@ -35566,15 +35922,18 @@ function doPost(e) {
       const sup = document.getElementById('nvSupplier')?.value || mainV.supplier;
       const ref = 'VIS-26-' + (93 + state.visas.length);
 
+      const docSet = new Set();
       const travelers = _nvTravelersDraft.map(r => {
-        const cl = state.clients.find(x => x.id === r.clientId) || mainCl;
+        const cl = state.clients.find(x => String(x.id) === String(r.clientId)) || mainCl;
         const v = state.refVisaCatalog.find(x => x.id === r.visaId) || mainV;
-        return { name: cl.name, visaId: v.id, type: v.type, buyPrice: v.buyPrice, salePrice: (channel === 'b2b' && v.b2b) ? v.b2b : v.b2c };
+        const g = r.gender || (/^(f|femme|f[eé]minin)/i.test(String(cl?.gender || cl?.sex || '')) ? 'Femme' : 'Homme');
+        const gp = getVisaEffectivePricing(v, g, channel);
+        String(gp.docs || v.docs || 'Passeport (> 6 mois), Photo fond blanc').split(',').map(s => s.trim()).filter(Boolean).forEach(s => docSet.add(s));
+        return { name: cl.name, gender: g, visaId: v.id, type: v.type, buyPrice: gp.buyPrice, salePrice: gp.salePrice };
       });
-      const checklist = (mainV.docs || 'Passeport (> 6 mois), Photo fond blanc').split(',').map(d => {
-        const lbl = d.trim();
+      const checklist = Array.from(docSet).map(lbl => {
         const isDb = lbl.toLowerCase().includes('passeport') || lbl.toLowerCase().includes('photo');
-        return { label: lbl, ok: isDb && Boolean(mainCl?.passport), fromDb: isDb };
+        return { label: lbl, ok: isDb && Boolean(mainCl?.doc || mainCl?.passport), fromDb: isDb };
       });
       const missing = checklist.filter(i => !i.ok).length;
 
