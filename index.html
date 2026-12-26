@@ -832,7 +832,10 @@
   <div id="modalOverlay" class="fixed inset-0 bg-slate-900/55 z-50 hidden flex items-center justify-center p-2 lg:p-3">
     <div id="modalPanel" class="bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
       <div class="px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
-        <h3 id="modalTitle" class="font-extrabold text-base lg:text-lg text-slate-900">Espace Formulaire</h3>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="modalBackBtn" type="button" onclick="goBackModal()" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold shrink-0" title="Revenir à l'écran précédent">← Retour</button>
+          <h3 id="modalTitle" class="font-extrabold text-base lg:text-lg text-slate-900 truncate">Espace Formulaire</h3>
+        </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="toggleModalFullscreen()" class="btn-secondary text-xs py-1.5 px-3"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> <span id="modalFsLabel">Plein écran 100%</span></button>
           <button id="closeModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -10078,7 +10081,7 @@
         { id: 10, name: 'REDOTPAY - AN', type: 'Mobile Money', balanceNum: 0, balance: '0 MAD', currency: 'MAD', rib: 'REDOTPAY', share: '0.0%', archived: false },
         { id: 11, name: 'COMMISSION', type: 'Autre', balanceNum: 2800, balance: '2.800 MAD', currency: 'MAD', rib: 'Compte Commissions', share: '0.1%', archived: false }
       ],
-      refCaisseTypes: ['Espèces', 'Banque', 'Mobile Money', 'Paiement en ligne', 'Autre'],
+      refCaisseTypes: ['Espèces', 'Banque', 'Banque en ligne', 'Mobile Money', 'Paiement en ligne', 'Autre'],
       refExpenseCategories: ['Dépense', 'Achat', 'Retrait bancaire', 'Paiement fournisseur', 'Charges Hôtel', 'Activités', 'Autre sortie'],
       refPaymentMethods: ['Espèces', 'Virement bancaire', 'Versement', 'Chèque', 'TPE / Carte', 'Wafacash', 'Cashplus', 'Western Union'],
       refCurrencies: ['MAD', 'EUR', 'USD', 'GBP', 'AED', 'USDT'],
@@ -10461,22 +10464,91 @@
       });
     }
 
-    function openModal(title, bodyHtml, footerHtml = '') {
+    window._modalHistory = [];
+    window._modalCurrent = null;
+
+    function inferModalKey(title) {
+      const t = String(title || '').toLowerCase();
+      if (/éditeur de pack|édition pack|nouveau pack|nouveau package|modifier.*pack/.test(t)) return 'pack_editor';
+      if (/modifier.*réservation|nouvelle réservation|édition réservation|dossier res-/.test(t)) return 'res_edit';
+      if (/builder|à la carte.*nouveau|modifier.*fit|construire.*fit/.test(t)) return 'fit_builder';
+      if (/base de données|référentiels/.test(t)) return 'referentials';
+      if (/office des changes|igoc|swift/.test(t)) return 'office_changes';
+      if (/voucher hôtel|vch/.test(t)) return 'voucher';
+      if (/portail client/.test(t)) return 'portal';
+      if (/embarquement/.test(t)) return 'boarding';
+      if (/bon de voyage|facture|proforma|devis|attestation|reçu de paiement|avoir|bon de service/.test(t)) return 'doc_preview';
+      if (/fiche dossier à la carte/.test(t)) return 'fit_dossier';
+      if (/fiche client|dossier client/.test(t)) return 'client_dossier';
+      if (/détail dossier|résumé dossier/.test(t)) return 'res_detail';
+      if (/vérification requise|cndp/.test(t)) return 'pin_prompt';
+      if (/nouvelle caisse|compte bancaire/.test(t)) return 'new_caisse';
+      if (/charge|amortissement|immobilisation|campagne ads/.test(t)) return 'compta_modal';
+      return 'generic_' + t.slice(0, 32);
+    }
+
+    function updateModalBackBtn() {
+      const btn = document.getElementById('modalBackBtn');
+      if (!btn) return;
+      const hist = window._modalHistory || [];
+      if (hist.length > 0) {
+        const prev = hist[hist.length - 1];
+        btn.classList.remove('hidden');
+        btn.title = 'Retour : ' + (prev.title || 'écran précédent');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function openModal(title, bodyHtml, footerHtml = '', opts = {}) {
       closeAllSearchableSelects();
+      const overlay = document.getElementById('modalOverlay');
+      const bodyEl = document.getElementById('modalBody');
+      const isOpen = overlay && !overlay.classList.contains('hidden');
+      const modalKey = (opts && opts.modalKey) ? opts.modalKey : inferModalKey(title);
+      if (isOpen && window._modalCurrent && !opts.replace && !opts.resetHistory && window._modalCurrent.modalKey !== modalKey) {
+        window._modalHistory.push({ ...window._modalCurrent, scrollTop: bodyEl ? bodyEl.scrollTop : 0 });
+        if (window._modalHistory.length > 15) window._modalHistory.shift();
+      } else if (opts.resetHistory) {
+        window._modalHistory = [];
+      }
+      window._modalCurrent = { title, bodyHtml, footerHtml: footerHtml || `<button onclick="closeModal()" class="btn-secondary">Fermer</button>`, modalKey, scrollTop: 0 };
       document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalBody').innerHTML = bodyHtml;
-      document.getElementById('modalFooter').innerHTML = footerHtml || `<button onclick="closeModal()" class="btn-secondary">Fermer</button>`;
-      document.getElementById('modalOverlay').classList.remove('hidden');
+      bodyEl.innerHTML = bodyHtml;
+      document.getElementById('modalFooter').innerHTML = window._modalCurrent.footerHtml;
+      overlay.classList.remove('hidden');
+      bodyEl.scrollTop = 0;
+      updateModalBackBtn();
       if (typeof syncTopbarBranchSelector === 'function') syncTopbarBranchSelector();
       const rsEl = document.getElementById('topbarRoleSelect'); if (rsEl) rsEl.value = state.currentRole || 'Accès Total (Admin)';
       const nb = document.getElementById('notifCountBadge'); if (nb) { const cnt = state.notificationsCenter.filter(n=>!n.read).length; nb.textContent = cnt; nb.classList.toggle('hidden', cnt===0); }
       const ab = document.getElementById('apprCountBadge'); if (ab) { const cnt = state.managerApprovals.filter(a=>a.status==='En attente').length; ab.textContent = cnt; ab.classList.toggle('hidden', cnt===0); }
       lucide.createIcons();
-      enhanceSearchableSelects(document.getElementById('modalBody'));
+      enhanceSearchableSelects(bodyEl);
+    }
+
+    function goBackModal() {
+      const hist = window._modalHistory || [];
+      if (!hist.length) { closeModal(); return; }
+      closeAllSearchableSelects();
+      const prev = hist.pop();
+      window._modalCurrent = prev;
+      document.getElementById('modalTitle').textContent = prev.title || 'Espace Formulaire';
+      const bodyEl = document.getElementById('modalBody');
+      bodyEl.innerHTML = prev.bodyHtml || '';
+      document.getElementById('modalFooter').innerHTML = prev.footerHtml || `<button onclick="closeModal()" class="btn-secondary">Fermer</button>`;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+      bodyEl.scrollTop = prev.scrollTop || 0;
+      updateModalBackBtn();
+      lucide.createIcons();
+      enhanceSearchableSelects(bodyEl);
     }
 
     function closeModal() {
       closeAllSearchableSelects();
+      window._modalHistory = [];
+      window._modalCurrent = null;
+      updateModalBackBtn();
       document.getElementById('modalOverlay').classList.add('hidden');
     }
 
@@ -12716,18 +12788,200 @@
       'refBaggages', 'refSpecialRequests', 'refRoles', 'rolePermissions', 'grandLivre', 'companyProfile', 'branches', 'refFitServiceTypes', 'refFitSuppliers',
       'users', 'seatBlocks', 'depCosts', 'fixedCharges', 'officeChangesTransfers', 'cashClosures',
       'b2bCompensations', 'fraisSuppCatalog', 'departureMeta', 'academyVideos', 'academyWatched', 'activeBranchFilter',
-      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', 'refDmcServices', 'refIncludedPhrases', 'officeChangesMeta', 'officeChangesScans', '_stateRev'
+      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', 'refDmcServices', 'refIncludedPhrases', 'officeChangesMeta', 'officeChangesScans', 'amortizations', 'comptaObjectives', 'websiteSync', 'chequeDepositCaisseId', '_stateRev'
     , '_seedPackCasesV2'];
     function getActiveCrmUserLabel() {
       return (state.currentUser && String(state.currentUser).trim()) || (state.currentRole && String(state.currentRole).trim()) || 'Agence Travelino';
     }
     let _crmSaveTimer = null;
-    function flushCrmStateNow() {
+    const PUBLIC_SITE_SYNC_KEY = 'travelino_public_site_sync_v1';
+    const PUBLIC_SITE_LEADS_KEY = 'travelino_site_leads_queue_v1';
+
+    function buildPublicSitePayload() {
+      const packs = (state.packs || []).filter(p => p && p.status !== 'Brouillon' && p.publishedOnSite !== false).map(p => {
+        const wsCfg = (state.websiteSync && state.websiteSync.publishedPacks && state.websiteSync.publishedPacks[p.name]) || {};
+        const hotels = (p.hotelGrid || []).map(h => {
+          const mealShort = typeof formatMealShort === 'function' ? formatMealShort(h.meals !== undefined ? h.meals : h.board) : (h.board || 'PDJ');
+          const mealFull = typeof formatMealArray === 'function' ? formatMealArray(h.meals !== undefined ? h.meals : h.board) : (h.board || 'Petit-déj.');
+          return {
+            name: h.name || 'Hôtel',
+            stars: h.stars || '',
+            mealShort,
+            mealFull,
+            single: Number(h.single) || 0,
+            double: Number(h.double) || 0,
+            triple: Number(h.triple) || 0,
+            quad: Number(h.quad) || 0,
+            enf4_11: Number(h.enf4_11 ?? h.enf411) || 0,
+            enf2_4: Number(h.enf2_4 ?? h.enf24) || 0,
+            bebe: Number(h.bebe) || 0
+          };
+        });
+        const minDouble = hotels.length
+          ? Math.min(...hotels.map(h => h.double || h.single || 999999))
+          : (p.cat === 'Packs Nationaux' && p.nationalTransport?.departureGroups?.length
+            ? Math.min(...p.nationalTransport.departureGroups.map(g => Number(g.priceDouble) || 999999))
+            : parseInt(String(p.price || '0').replace(/[^0-9]/g, ''), 10) || 0);
+        const excs = (p.excursions || []).slice(0, 12).map((e, i) => ({
+          id: 'ex_' + p.id + '_' + i,
+          name: String(e.name || e).trim(),
+          price: Number(e.salePrice ?? e.price) || 0
+        }));
+        const natGroups = p.cat === 'Packs Nationaux' && Array.isArray(p.nationalTransport?.departureGroups)
+          ? p.nationalTransport.departureGroups.map(g => {
+              const st = typeof getNationalGroupStats === 'function' ? getNationalGroupStats(p.name, g.id) : { total: 0 };
+              const cap = Math.max(1, Number(g.capacity) || 51);
+              return { id: g.id, name: g.name, mode: g.mode, capacity: cap, seatsLeft: Math.max(0, cap - st.total), pickupCities: g.pickupCities || [], priceDouble: Number(g.priceDouble) || 0, priceSingle: Number(g.priceSingle) || 0, priceChild: Number(g.priceChild) || 0 };
+            })
+          : [];
+        return {
+          id: p.id,
+          name: p.name,
+          cat: p.cat || 'Packs Internationaux',
+          dest: p.dest || 'IST',
+          durationNights: Number(p.durationNights) || 7,
+          priceNum: minDouble < 999999 ? minDouble : 0,
+          departures: (p.departures || []).slice(0, 8).map(d => ({ depart: d.depart, retour: d.retour || '', nights: d.nights || p.durationNights || 7 })),
+          cities: (p.cities || []).map(c => ({ city: c.city, nights: Number(c.nights) || 0, stayType: c.stayType || 'nuitee' })),
+          hotels,
+          excursions: excs,
+          included: (p.included || []).slice(0, 10),
+          excluded: (p.excluded || []).slice(0, 8),
+          itinerary: (p.itinerary || []).slice(0, 15).map(it => ({ day: it.day || '', badge: it.badge || '', title: it.title || '', titleAr: it.titleAr || '', desc: it.desc || '', descAr: it.descAr || '' })),
+          nationalGroups: natGroups,
+          promo: wsCfg.promo || '',
+          seatsLeft: Number(wsCfg.seatsLeft) || 8
+        };
+      });
+      const visas = (state.websiteSync?.publishVisasB2C !== false) ? (state.refVisaCatalog || []).map(v => ({
+        id: v.id,
+        dest: v.dest || '',
+        country: v.country || '',
+        autoName: typeof getVisaAutoName === 'function' ? getVisaAutoName(v) : (v.type || v.id),
+        type: v.type || '',
+        b2c: Number(v.b2c) || 0,
+        delay: v.delay || '3 - 5 jours',
+        centre: v.centre || 'En ligne / Agence',
+        docs: Array.isArray(v.docs) ? v.docs : ['Passeport valide ≥ 6 mois', 'Photo biométrique']
+      })) : [];
+      return {
+        syncedAt: new Date().toISOString(),
+        syncedLabel: getTodayFr() + ' ' + new Date().toTimeString().slice(0, 5),
+        company: {
+          name: 'Agence Travelino',
+          rc: '59811',
+          if: '65971133',
+          ice: '003502262000055',
+          emailB2b: 'b2b@travelino.ma',
+          emailContact: 'contact@travelino.ma',
+          phones: ['+212 661 90 54 96', '+212 661 53 76 78', '+212 661 43 35 85', '+212 661 43 87 98', '+212 600 90 01 01'],
+          branches: [
+            { city: 'Agadir', address: 'Rue El Maader, Imm Lkheir, 2ème étage, Bureau 13, Cité Salam, Agadir 80026' },
+            { city: 'Casablanca', address: '96 Boulevard Anfa, Bureau 93, Casablanca' }
+          ]
+        },
+        siteConfig: {
+          heroTitle: state.websiteSync?.heroTitle || 'Voyagez avec une agence transparente, connectée et humaine',
+          heroSubtitle: state.websiteSync?.heroSubtitle || 'Séjours organisés, Omra 1448H, circuits Maroc et visas express — tarifs réels et disponibilités synchronisées en direct.',
+          publishVisasB2C: state.websiteSync?.publishVisasB2C !== false
+        },
+        packs,
+        visas
+      };
+    }
+
+    function syncPublicSiteStorage() {
+      try {
+        const payload = buildPublicSitePayload();
+        localStorage.setItem(PUBLIC_SITE_SYNC_KEY, JSON.stringify(payload));
+        if (state.websiteSync) state.websiteSync.lastSync = payload.syncedLabel;
+        return payload;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function ingestPendingSiteLeads(silent = false) {
+      try {
+        const raw = localStorage.getItem(PUBLIC_SITE_LEADS_KEY);
+        if (!raw) return 0;
+        const queue = JSON.parse(raw);
+        if (!Array.isArray(queue) || !queue.length) return 0;
+        if (!Array.isArray(state.leads)) state.leads = [];
+        if (!state.websiteSync) state.websiteSync = { domain: './site.html', incomingLeads: [], publishedPacks: {} };
+        if (!Array.isArray(state.websiteSync.incomingLeads)) state.websiteSync.incomingLeads = [];
+        let added = 0;
+        queue.forEach(item => {
+          if (!item || item.imported) return;
+          item.imported = true;
+          const nowLbl = getTodayFr() + ' ' + new Date().toTimeString().slice(0, 5);
+          const nextId = Math.max(100, ...state.leads.map(l => Number(l.id) || 0)) + 1;
+          const leadRef = 'LD-WEB-' + String(nextId).slice(-4);
+          state.leads.unshift({
+            id: nextId,
+            ref: leadRef,
+            createdAt: item.date || nowLbl,
+            name: String(item.name || 'CLIENT WEB').toUpperCase(),
+            phone: String(item.phone || '—'),
+            email: String(item.email || ''),
+            source: 'Site Web',
+            webOrigin: item.sourcePage || 'travelino.site (site.html)',
+            serviceType: item.serviceType || 'Pack Voyage',
+            pack: item.offer || '',
+            depart: item.depart || '',
+            hotel: item.hotel || '',
+            adults: Number(item.adults || item.pax || 1),
+            enf411: Number(item.enf411 || 0),
+            enf24: Number(item.enf24 || 0),
+            bebes: Number(item.bebes || 0),
+            pax: Number(item.pax || 1),
+            budgetEstime: Number(item.budgetEstime || 0),
+            stage: 'Nouveau',
+            lossReason: '',
+            agent: (state.users && state.users[0]?.name) || 'AMINA NADOUI',
+            nextRelance: nowLbl,
+            note: item.note || 'Demande reçue depuis le Site Web synchronisé (site.html).',
+            convertedResId: null,
+            history: [{ time: nowLbl, by: 'Sync Site Web', text: `Lead reçu en direct : ${item.serviceType || 'Pack'} — ${item.offer || ''}` }]
+          });
+          state.websiteSync.incomingLeads.unshift({
+            id: item.id || ('WEB-' + Date.now().toString().slice(-4)),
+            date: item.date || nowLbl,
+            name: String(item.name || 'CLIENT WEB').toUpperCase(),
+            phone: String(item.phone || '—'),
+            sourcePage: item.sourcePage || 'site.html',
+            offer: item.offer || item.serviceType || 'Demande',
+            pax: Number(item.pax || 1),
+            status: 'Importé CRM'
+          });
+          added++;
+        });
+        if (added > 0) {
+          localStorage.setItem(PUBLIC_SITE_LEADS_KEY, JSON.stringify(queue));
+          if (!silent) showToast(`${added} nouveau(x) lead(s) reçu(s) en direct du Site Web !`, 'success');
+          logAudit(`Sync Site Web : ${added} lead(s) importé(s) dans le pipeline Devis & Leads`);
+          if (typeof flushCrmStateNow === 'function') flushCrmStateNow();
+          if (typeof renderApp === 'function') renderApp();
+        }
+        return added;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === PUBLIC_SITE_LEADS_KEY) {
+        ingestPendingSiteLeads(false);
+      }
+    });
+
+        function flushCrmStateNow() {
       try {
         state._stateRev = (Number(state._stateRev) || 0) + 1;
         const snap = {};
         CRM_PERSIST_KEYS.forEach(k => { if (state[k] !== undefined) snap[k] = state[k]; });
         localStorage.setItem(CRM_STATE_STORAGE_KEY, JSON.stringify(snap));
+        syncPublicSiteStorage();
         const ind = document.getElementById('crmAutoSaveBadge');
         if (ind) {
           ind.className = ind.className.replace(/bg-rose-\d+|text-rose-\d+|border-rose-\d+/g, '');
@@ -15379,19 +15633,20 @@ function doPost(e) {
           </div>
           <div class="table-wrap border border-slate-200 rounded-xl max-h-[340px] overflow-y-auto">
             <table class="crm-table text-xs">
-              <thead><tr><th>UTILISATEUR (DB)</th><th>EMAIL</th><th>TÉLÉPHONE</th><th>SUCCURSALE</th><th>PROFIL D'ACCÈS</th><th>ACTION</th></tr></thead>
+              <thead><tr><th>UTILISATEUR (DB)</th><th>EMAIL</th><th>TÉLÉPHONE</th><th>SUCCURSALE</th><th>PROFIL D'ACCÈS</th><th>PIN</th><th>ACTION</th></tr></thead>
               <tbody>
                 ${state.users.map(u => {
                   const isEdU = window._refEdit?.kind === 'user' && String(window._refEdit?.key) === String(u.id);
                   if (isEdU) {
                     return `
                     <tr class="bg-blue-50/70">
-                      <td colspan="6" class="p-3">
+                      <td colspan="7" class="p-3">
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                           <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-600 block">Nom complet *</label><input id="edUserName_${u.id}" value="${escapeHtml(u.name||'')}" class="crm-input w-full bg-white font-bold uppercase" /></div>
                           <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-600 block">Email</label><input id="edUserEmail_${u.id}" value="${escapeHtml(u.email&&u.email!=='—'?u.email:'')}" class="crm-input w-full bg-white" /></div>
                           <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-600 block">Téléphone</label><input id="edUserPhone_${u.id}" value="${escapeHtml(u.phone&&u.phone!=='—'?u.phone:'')}" class="crm-input w-full bg-white font-mono" /></div>
-                          <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-600 block">Succursale</label><select id="edUserBranch_${u.id}" class="crm-input w-full bg-white font-semibold">${Array.from(new Set([u.branch, ...branchOpts].filter(Boolean))).map(b=>`<option value="${escapeHtml(b)}" ${u.branch===b?'selected':''}>${escapeHtml(b)}</option>`).join('')}</select></div>
+                          <div class="sm:col-span-1"><label class="text-[10px] font-bold text-slate-600 block">PIN</label><input id="edUserPin_${u.id}" maxlength="8" value="${escapeHtml(u.pin||'')}" placeholder="2026" class="crm-input w-full bg-white font-mono text-center" /></div>
+                          <div class="sm:col-span-1"><label class="text-[10px] font-bold text-slate-600 block">Succ.</label><select id="edUserBranch_${u.id}" class="crm-input w-full bg-white font-semibold">${Array.from(new Set([u.branch, ...branchOpts].filter(Boolean))).map(b=>`<option value="${escapeHtml(b)}" ${u.branch===b?'selected':''}>${escapeHtml(b)}</option>`).join('')}</select></div>
                           <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-600 block">Profil d'accès</label><select id="edUserRole_${u.id}" class="crm-input w-full bg-white font-semibold">${Array.from(new Set([u.role, ...(state.refRoles||[])].filter(Boolean))).map(r=>`<option value="${escapeHtml(r)}" ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select></div>
                           <div class="sm:col-span-2 flex gap-1">
                             <button type="button" onclick="saveRefUserEdit(${u.id})" class="btn-primary py-1.5 px-2.5 text-[11px] bg-emerald-600 hover:bg-emerald-700 flex-1">OK</button>
@@ -15408,6 +15663,7 @@ function doPost(e) {
                     <td class="font-mono text-[11px]">${u.phone}</td>
                     <td>${getUserBranchBadgeHtml(u.branch)}</td>
                     <td><span class="badge bg-indigo-50 text-indigo-700 font-bold">${u.role}</span></td>
+                    <td class="font-mono text-[11px] text-slate-500">${u.pin ? '••••' : '<span class="text-[10px] text-slate-400">PIN Dir.</span>'}</td>
                     <td class="whitespace-nowrap"><button type="button" onclick="startRefEdit('user','${u.id}','users')" class="btn-secondary text-[10px] py-1 px-2 text-blue-700 border-blue-200 hover:bg-blue-50">Modifier</button></td>
                   </tr>`;
                 }).join('')}
@@ -15476,8 +15732,9 @@ function doPost(e) {
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span class="font-extrabold text-slate-900 text-xs">Modes de paiement &amp; Caisses compatibles (Table relationnelle DB — ${(state.refPaymentMethods||[]).length})</span>
-                  <div class="text-[10.5px] text-slate-500">Cliquez sur une caisse/banque pour l’activer ou la désactiver sur ce mode (synchronisé en direct avec l’onglet Caisses et tous les formulaires de paiement).</div>
+                  <div class="text-[10.5px] text-slate-500">Cochez/décochez les modes acceptés sur chaque caisse ou banque (synchronisé en direct avec tous les formulaires de paiement).</div>
                 </div>
+                <button type="button" onclick="openNewCaisseModal(true)" class="btn-primary py-1.5 px-3 text-xs whitespace-nowrap">+ Nouvelle caisse / banque</button>
               </div>
               <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
@@ -16703,6 +16960,8 @@ function doPost(e) {
       u.phone = (document.getElementById(`edUserPhone_${id}`)?.value || '').trim() || '—';
       u.role = document.getElementById(`edUserRole_${id}`)?.value || u.role;
       u.branch = document.getElementById(`edUserBranch_${id}`)?.value || u.branch || 'Agadir';
+      const newPinVal = (document.getElementById(`edUserPin_${id}`)?.value || '').trim();
+      if (newPinVal) u.pin = newPinVal; else delete u.pin;
       const cascaded = (oldName && oldName !== name) ? propagateUserRename(oldName, name) : 0;
       window._refEdit = { kind: null, key: null };
       saveCrmState();
@@ -17849,6 +18108,7 @@ function doPost(e) {
                         </td>
                         <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">
                           ${s.archived ? `<span class="badge bg-amber-50 text-amber-800 border border-amber-200 text-[11.5px]">Archivé</span>` : statusBadge(p.status)}
+                          ${(() => { const vs = getPackDmcVerificationSummary(p); return vs ? `<div class="mt-1"><span class="badge ${vs.cls} border text-[9px] font-bold whitespace-nowrap">${escapeHtml(vs.label)}</span></div>` : ''; })()}
                         </td>
                         <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">
                           <button type="button" onclick="event.stopPropagation(); togglePackSitePublish(${p.id})" class="badge inline-flex items-center gap-1.5 border transition cursor-pointer ${p.publishedOnSite ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}" title="Activer / Désactiver la liaison avec travelino.site">
@@ -18431,6 +18691,17 @@ function doPost(e) {
         const keepLockedBase = Boolean(!r._isNew && !r._repriceBase && Number(t.bookedBasePrice) > 0);
         if (keepLockedBase) {
           t.price = Number(t.bookedBasePrice);
+        } else if (livePack && livePack.cat === 'Packs Nationaux' && r.nationalGroupId && !r.hotel) {
+          const nGrp = ensureNationalDepartureGroups(livePack).find(g => String(g.id) === String(r.nationalGroupId));
+          if (nGrp) {
+            const rmObj = (r.rooms || []).find(x => x.id === t.roomId);
+            const uRt = String(rmObj?.type || r.room || 'DOUBLE').toUpperCase();
+            if (t.ageCat === 'single' || uRt === 'SINGLE') t.price = Number(nGrp.priceSingle || nGrp.priceDouble) || 0;
+            else if (t.ageCat === 'enf411' || t.ageCat === 'enf24') t.price = Number(nGrp.priceChild || nGrp.priceDouble) || 0;
+            else if (t.ageCat === 'bebe') t.price = 0;
+            else t.price = Number(nGrp.priceDouble) || 0;
+            if (!r._isNew && r._repriceBase) t.bookedBasePrice = Number(t.price) || 0;
+          }
         } else if (hObj) {
           const rmObj = (r.rooms || []).find(x => x.id === t.roomId);
           const uRt = String(rmObj?.type || r.room || 'DOUBLE').toUpperCase();
@@ -18736,46 +19007,51 @@ function doPost(e) {
     }
 
     function renderParamWebsiteTab() {
-      const ws = state.websiteSync;
-      const packNames = Object.keys(ws.publishedPacks);
+      const ws = state.websiteSync || { domain: './site.html', lastSync: '—', publishVisasB2C: true, publishedPacks: {}, incomingLeads: [] };
+      const allPacks = state.packs || [];
+      const pubCount = allPacks.filter(p => p.publishedOnSite !== false && p.status !== 'Brouillon').length;
+      const incoming = ws.incomingLeads || [];
       return `
         <div class="space-y-4">
           <div class="crm-card p-4 flex flex-wrap items-center justify-between gap-3" style="border-left:4px solid #1CACE0">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="badge bg-blue-50 text-blue-700 font-bold">Connecté en temps réel</span>
-                <h3 class="font-extrabold text-sm text-slate-900">Synchronisation Bidirectionnelle : CRM ↔ Site Web (travelino.site)</h3>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">Synchronisation Live Active</span>
+                <h3 class="font-extrabold text-sm text-slate-900">Pilotage Site Web Public (site.html) ↔ CRM Travelino</h3>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">Palette officielle 100% Bleu (#242060 / #1CACE0) · Agences Agadir &amp; Casablanca · 5 numéros WhatsApp (incl. 0600 90 01 01) · b2b@travelino.ma</p>
+              <p class="text-xs text-slate-500 mt-0.5">${pubCount}/${allPacks.length} packs publiés · ${(state.refVisaCatalog||[]).length} types de visas · Tout lead soumis sur le site arrive automatiquement dans <strong>Devis &amp; Leads</strong>.</p>
             </div>
-            <div class="flex gap-2">
-              <button onclick="simulateNewWebLead()" class="btn-secondary text-xs">Simuler Lead Site Web</button>
-              <button onclick="state.websiteSync.lastSync='23/12/2026 '+new Date().toTimeString().slice(0,5); showToast('Catalogue Packs, Dispo Sièges & Visas B2C synchronisés avec travelino.site !','success'); renderApp()" class="btn-primary text-xs">Forcer Sync Maintenant</button>
+            <div class="flex flex-wrap gap-2">
+              <a href="./site.html" target="_blank" class="btn-secondary text-xs border-sky-300 text-sky-900 bg-sky-50 font-bold">Ouvrir le Site Web Live ↗</a>
+              <button type="button" onclick="const n=ingestPendingSiteLeads(true); syncPublicSiteStorage(); saveCrmState(); showToast('Sync terminée ('+pubCount+' packs, '+(state.refVisaCatalog||[]).length+' visas'+(n?', +'+n+' lead(s)':'')+')','success'); renderApp()" class="btn-primary text-xs">Forcer Sync Maintenant</button>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="crm-card p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <h4 class="font-extrabold text-xs text-slate-900">1. CRM → travelino.site (Packs &amp; Visas B2C publiés)</h4>
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-extrabold text-xs text-slate-900">1. CRM → Site Web (Catalogue Packs &amp; Visas B2C)</h4>
                 <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 cursor-pointer">
-                  <input type="checkbox" ${ws.publishVisasB2C?'checked':''} onchange="state.websiteSync.publishVisasB2C=this.checked; showToast('Sync Visas B2C mise à jour','info')" /> Visas B2C (${state.refVisaCatalog.length})
+                  <input type="checkbox" ${ws.publishVisasB2C!==false?'checked':''} onchange="state.websiteSync.publishVisasB2C=this.checked; syncPublicSiteStorage(); saveCrmState(); showToast('Publication Visas B2C mise à jour','info')" /> Visas B2C (${(state.refVisaCatalog||[]).length})
                 </label>
               </div>
-              <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl">
-                ${packNames.map(pn => {
-                  const cfg = ws.publishedPacks[pn];
+              <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-80 overflow-y-auto">
+                ${allPacks.map(p => {
+                  const isOn = p.publishedOnSite !== false && p.status !== 'Brouillon';
+                  if (!ws.publishedPacks) ws.publishedPacks = {};
+                  if (!ws.publishedPacks[p.name]) ws.publishedPacks[p.name] = { online: isOn, promo: '', seatsLeft: 8 };
+                  const cfg = ws.publishedPacks[p.name];
                   return `
                   <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0">
-                      <div class="font-bold text-slate-900 truncate">${pn}</div>
-                      <div class="text-[10px] text-slate-500">${cfg.layout} · <strong>${cfg.seatsLeft} sièges restants</strong></div>
+                      <div class="font-bold text-slate-900 truncate">${escapeHtml(p.name)}</div>
+                      <div class="text-[10px] text-slate-500">${escapeHtml(p.cat)} · <strong>${escapeHtml(p.price||'—')}</strong></div>
                     </div>
-                    <div class="flex items-center gap-2">
-                      <button onclick="openWebsiteOfferPreview('${pn.replace(/'/g,"\\'")}')" class="px-2 py-1 rounded bg-blue-50 text-blue-700 font-bold text-[10px]">Aperçu</button>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <input value="${escapeHtml(cfg.promo||'')}" onchange="state.websiteSync.publishedPacks['${escapeJsAttr(p.name)}'].promo=this.value; syncPublicSiteStorage(); saveCrmState();" placeholder="Badge promo" class="crm-input py-0.5 px-1.5 text-[10px] w-24 bg-slate-50" />
                       <label class="inline-flex items-center gap-1 text-[10px] font-bold cursor-pointer">
-                        <input type="checkbox" ${cfg.online?'checked':''} onchange="state.websiteSync.publishedPacks['${pn.replace(/'/g,"\\'")}'].online=this.checked; showToast('Statut publication mis à jour','info'); renderApp()" />
-                        <span class="${cfg.online?'text-blue-700':'text-slate-400'}">${cfg.online?'En ligne':'Masqué'}</span>
+                        <input type="checkbox" ${isOn?'checked':''} onchange="togglePackSitePublish(${p.id}); syncPublicSiteStorage();" />
+                        <span class="${isOn?'text-emerald-700':'text-slate-400'}">${isOn?'Publié':'Masqué'}</span>
                       </label>
                     </div>
                   </div>`;
@@ -18785,29 +19061,29 @@ function doPost(e) {
 
             <div class="crm-card p-4 space-y-3">
               <div class="flex items-center justify-between">
-                <h4 class="font-extrabold text-xs text-slate-900">2. travelino.site → CRM (Demandes rapides &amp; Leads entrants)</h4>
-                <span class="badge bg-indigo-50 text-indigo-700 text-[10px] font-bold">${ws.incomingLeads.length} demande(s)</span>
+                <h4 class="font-extrabold text-xs text-slate-900">2. Site Web → CRM (Leads entrants en direct)</h4>
+                <span class="badge bg-indigo-50 text-indigo-700 text-[10px] font-bold">${incoming.length} demande(s)</span>
               </div>
-              <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-60 overflow-y-auto">
-                ${ws.incomingLeads.map(ld => `
+              <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-80 overflow-y-auto">
+                ${incoming.length ? incoming.map(ld => `
                   <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0">
-                      <div class="font-bold text-slate-900">${ld.name} <span class="font-mono text-[10px] text-slate-500">${ld.phone}</span></div>
-                      <div class="text-[10px] text-blue-700 truncate">${ld.offer} (${ld.pax} pax)</div>
-                      <div class="text-[10px] text-slate-400">${ld.sourcePage} · ${ld.date}</div>
+                      <div class="font-bold text-slate-900">${escapeHtml(ld.name)} <span class="font-mono text-[10px] text-slate-500">${escapeHtml(ld.phone)}</span></div>
+                      <div class="text-[10px] text-blue-700 truncate">${escapeHtml(ld.offer)} (${ld.pax} pax)</div>
+                      <div class="text-[10px] text-slate-400">${escapeHtml(ld.sourcePage)} · ${escapeHtml(ld.date)}</div>
                     </div>
                     ${ld.status === 'Nouveau'
-                      ? `<button onclick="importWebLeadToCrm('${ld.id}')" class="btn-primary text-[10px] py-1 px-2 whitespace-nowrap">Importer → Devis</button>`
+                      ? `<button onclick="importWebLeadToCrm('${escapeJsAttr(ld.id)}')" class="btn-primary text-[10px] py-1 px-2 whitespace-nowrap">Importer → Devis</button>`
                       : `<span class="badge bg-emerald-50 text-emerald-700 text-[10px]">Importé CRM</span>`}
                   </div>
-                `).join('')}
+                `).join('') : '<div class="p-4 text-center text-slate-400 text-xs">Aucune demande reçue. Testez depuis « Ouvrir le Site Web Live ».</div>'}
               </div>
             </div>
           </div>
 
           <div class="crm-card p-3.5 bg-slate-50 text-[11px] font-mono text-slate-700 flex flex-wrap gap-3 justify-between">
-            <span>API Sync Specs : <strong>GET /api/public/packs</strong> · <strong>GET /api/public/visas-b2c</strong> · <strong>POST /api/public/leads</strong> · <strong>GET /api/public/suivi/:resId</strong></span>
-            <span class="text-slate-500">Dernière synchro : ${ws.lastSync}</span>
+            <span>Clés Live Sync : <strong>${PUBLIC_SITE_SYNC_KEY}</strong> ↔ <strong>${PUBLIC_SITE_LEADS_KEY}</strong></span>
+            <span class="text-slate-500">Dernière synchro : ${escapeHtml(ws.lastSync || '—')}</span>
           </div>
         </div>
       `;
@@ -19946,6 +20222,35 @@ function doPost(e) {
             </div>
           </div>
 
+          ${activePackObj && activePackObj.cat === 'Packs Nationaux' ? (() => {
+            const nGroups = ensureNationalDepartureGroups(activePackObj);
+            if (!d.nationalGroupId && nGroups[0]) d.nationalGroupId = nGroups[0].id;
+            const curGrp = nGroups.find(g => String(g.id) === String(d.nationalGroupId)) || nGroups[0];
+            const gStats = curGrp ? getNationalGroupStats(d.pack, curGrp.id, d.depart) : { total: 0, b2c: 0, b2b: 0 };
+            const gCap = Math.max(1, Number(curGrp?.capacity) || 51);
+            const gRem = Math.max(0, gCap - gStats.total);
+            return `
+            <div class="p-3.5 rounded-xl border border-teal-200 bg-teal-50/50 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-extrabold text-teal-950">Transport &amp; Groupe de Départ National (${escapeHtml(getAgencyHomeCountry())})</div>
+                <span class="badge bg-white text-teal-900 border border-teal-300 font-bold text-[10.5px]">B2C: ${gStats.b2c} · B2B: ${gStats.b2b} · Reste: ${gRem}/${gCap} pl.</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <div class="sm:col-span-6">
+                  <label class="text-[10px] font-bold text-teal-900 block mb-0.5">Groupe de départ / Véhicule</label>
+                  <select onchange="editResDraft.nationalGroupId=this.value; editResDraft._repriceBase=true; renderEditResModalBody()" class="crm-input w-full bg-white font-bold">
+                    ${nGroups.map(g => `<option value="${escapeHtml(g.id)}" ${String(d.nationalGroupId)===String(g.id)?'selected':''}>${escapeHtml(g.name)} — ${escapeHtml(g.mode)} (${g.priceDouble?fmtMad(g.priceDouble):'selon hôtel'})</option>`).join('')}
+                  </select>
+                </div>
+                <div class="sm:col-span-6 text-[10.5px] text-teal-900">
+                  <div class="font-bold">Points de ramassage disponibles :</div>
+                  <div class="flex flex-wrap gap-1 mt-0.5">${(curGrp?.pickupCities || []).map(pt => `<span class="px-1.5 py-0.5 rounded bg-white border border-teal-200 font-semibold">${escapeHtml(pt)}</span>`).join('') || '<span class="italic text-slate-500">Aucun point défini</span>'}</div>
+                </div>
+              </div>
+              <div class="text-[10px] text-emerald-800 font-semibold">Voyage National : <strong>CIN uniquement</strong> (sans passeport ni visa requis). L'hôtel ci-dessous est optionnel si le départ utilise un tarif groupe.</div>
+            </div>`;
+          })() : ''}
+
           <!-- 2. Choix de l'Hôtel (Grille tarifaire) -->
           <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
             <div class="font-extrabold text-slate-900">2. Hôtel &amp; Tarifs du Pack</div>
@@ -20198,6 +20503,25 @@ function doPost(e) {
                                   ${d.rooms.map((rOpt, ri) => `<option value="${rOpt.id}" ${t.roomId===rOpt.id?'selected':''}>Ch.${ri+1} (${rOpt.type})</option>`).join('')}
                                 </select>
                               </div>
+                              ${activePackObj && activePackObj.cat === 'Packs Nationaux' ? (() => {
+                                const nGrps = ensureNationalDepartureGroups(activePackObj);
+                                const curG = nGrps.find(g => String(g.id) === String(d.nationalGroupId)) || nGrps[0];
+                                const pts = Array.from(new Set([...(curG?.pickupCities || []), ...(activePackObj.nationalTransport?.pickupPoints || [])].filter(Boolean)));
+                                const cinVal = t.cin !== undefined ? t.cin : (clObj?.cin || '');
+                                return `
+                                  <div>
+                                    <label class="text-[10px] font-bold text-teal-800">N° CIN (National)</label>
+                                    <input value="${escapeHtml(cinVal)}" onchange="editResUpdateTraveler('${t.id}', 'cin', this.value.toUpperCase())" placeholder="Ex: JC123456" class="crm-input w-full text-xs py-1 font-mono uppercase font-bold bg-white" />
+                                  </div>
+                                  <div>
+                                    <label class="text-[10px] font-bold text-teal-800">Point de ramassage</label>
+                                    <select onchange="editResUpdateTraveler('${t.id}', 'pickupPoint', this.value)" class="crm-input w-full text-xs py-1 bg-white font-semibold">
+                                      <option value="">— Choisir point —</option>
+                                      ${pts.map(pt => `<option value="${escapeHtml(pt)}" ${t.pickupPoint===pt?'selected':''}>${escapeHtml(pt)}</option>`).join('')}
+                                      ${t.pickupPoint && !pts.includes(t.pickupPoint) ? `<option value="${escapeHtml(t.pickupPoint)}" selected>${escapeHtml(t.pickupPoint)}</option>` : ''}
+                                    </select>
+                                  </div>`;
+                              })() : `
                               <div class="sm:col-span-2">
                                 <label class="text-[10px] font-bold text-slate-500">Expiration Passeport (Lecture seule — Contrôle &lt; 6 mois)</label>
                                 <div class="w-full text-xs py-1.5 px-2.5 rounded-lg border ${pBadge ? 'border-rose-300 bg-rose-50/60 text-rose-800' : 'border-slate-200 bg-slate-100/80 text-slate-700'} font-mono font-bold select-none">
@@ -20207,7 +20531,7 @@ function doPost(e) {
                                       ? escapeHtml(/^\d{4}-\d{2}-\d{2}$/.test(travExp) ? travExp.split('-').reverse().join('/') : travExp)
                                       : '<span class="font-sans font-normal text-slate-400">Non renseignée (fiche client)</span>')}
                                 </div>
-                              </div>
+                              </div>`}
                             </div>
                             ${(() => {
                               const conflicts = t.name ? findTravelerReservationConflicts(d, t) : [];
@@ -20245,7 +20569,12 @@ function doPost(e) {
 
 
           <!-- 5. Visas par Pays & Exceptions Voyageurs -->
-          ${d.pack && activePackObj ? (() => {
+          ${d.pack && activePackObj && activePackObj.cat === 'Packs Nationaux' ? `
+            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60 text-emerald-950 text-[11px] font-bold flex items-center justify-between gap-2">
+              <span>Voyage National (${escapeHtml(getAgencyHomeCountry())}) — Aucun visa ni passeport requis (CIN uniquement).</span>
+              <span class="badge bg-emerald-700 text-white text-[9.5px]">CIN OK</span>
+            </div>
+          ` : (d.pack && activePackObj ? (() => {
             const vConfigs = syncPackVisaConfigs(activePackObj);
             if (!vConfigs.length) return '';
             ensureResTravelerVisas(d, activePackObj);
@@ -20325,7 +20654,7 @@ function doPost(e) {
                   </div>`).join('')}
               </div>
             </div>`;
-          })() : ''}
+          })() : '')}
 
           ` : ''}
 
@@ -22350,11 +22679,80 @@ function doPost(e) {
 
     function getResCategory(r) {
       if (r.isFit) return 'FIT';
+      const pkObj = typeof findPackByName === 'function' ? findPackByName(r.pack) : null;
+      if (pkObj && pkObj.cat === 'Packs Nationaux') return 'NATIONAL';
       const pk = String(r.pack || '').toUpperCase();
       if (pk.includes('SANS PACK') || pk.includes('SANS BILLET') || pk.includes('TERRESTRE') || pk.includes('VOL SEC') || pk.includes('À LA CARTE') || pk.includes('A LA CARTE') || r.specialCases?.flightMode === 'land_only' || r.billet === 'Sans billet') {
         return 'FIT';
       }
       return 'PACK';
+    }
+
+    function openNationalBoardingListModal(packFilter = '', dateFilter = '') {
+      const natRes = (state.reservations || []).filter(r => {
+        if (isResCancelled(r)) return false;
+        if (getResCategory(r) !== 'NATIONAL') return false;
+        if (packFilter && r.pack !== packFilter) return false;
+        if (dateFilter && r.depart !== dateFilter) return false;
+        return true;
+      });
+      const byGroup = {};
+      natRes.forEach(r => {
+        const pk = findPackByName(r.pack);
+        const grp = pk ? ensureNationalDepartureGroups(pk).find(g => String(g.id) === String(r.nationalGroupId)) : null;
+        const gKey = `${r.pack}__${grp ? grp.name : 'Départ principal'}__${r.depart}`;
+        if (!byGroup[gKey]) byGroup[gKey] = { pack: r.pack, depart: r.depart, groupName: grp?.name || 'Départ principal', mode: grp?.mode || 'Autocar', capacity: Number(grp?.capacity) || 51, byPoint: {} };
+        const f = computeResFinances(r);
+        (r.travelers || [{ name: r.client }]).forEach((t, ti) => {
+          const cl = state.clients.find(c => c.name === t.name);
+          const pt = t.pickupPoint || 'Point non précisé';
+          if (!byGroup[gKey].byPoint[pt]) byGroup[gKey].byPoint[pt] = [];
+          byGroup[gKey].byPoint[pt].push({
+            name: t.name || r.client,
+            cin: t.cin || cl?.cin || '—',
+            phone: t.phone || cl?.phone || r.phone || '—',
+            room: (r.rooms || []).find(rm => rm.id === t.roomId)?.type || r.room || '—',
+            source: r.agence ? `${r.source} (${r.agence})` : r.source,
+            avance: ti === 0 ? fmtMad(f.paye) : '—',
+            reste: ti === 0 ? fmtMad(f.reste) : '—',
+            note: ti === 0 ? (r.notes || '') : ''
+          });
+        });
+      });
+      const keys = Object.keys(byGroup);
+      const html = !keys.length
+        ? `<div class="p-6 text-center text-slate-500 text-xs">Aucun passager national trouvé pour ce filtre.</div>`
+        : `<div class="space-y-4 text-xs" id="nationalBoardingPrintArea">
+            ${keys.map(k => {
+              const g = byGroup[k];
+              const totalPax = Object.values(g.byPoint).reduce((a, arr) => a + arr.length, 0);
+              return `
+                <div class="border border-slate-300 rounded-xl overflow-hidden bg-white">
+                  <div class="p-3 bg-teal-800 text-white flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-extrabold text-sm">${escapeHtml(g.pack)}</div>
+                      <div class="text-[11px] text-teal-100">${escapeHtml(g.groupName)} · ${escapeHtml(g.mode)} · Départ <b>${escapeHtml(g.depart)}</b></div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-white text-teal-900 font-extrabold text-[11px]">${totalPax} / ${g.capacity} places</span>
+                  </div>
+                  ${Object.entries(g.byPoint).map(([pt, paxArr]) => `
+                    <div class="p-2.5 border-t border-slate-200">
+                      <div class="font-extrabold text-[#16325C] text-[11px] mb-1.5 flex items-center justify-between">
+                        <span>Point de ramassage : ${escapeHtml(pt)}</span>
+                        <span class="badge bg-teal-50 text-teal-800 border border-teal-200">${paxArr.length} pax</span>
+                      </div>
+                      <table class="crm-table text-[11px]">
+                        <thead><tr><th>#</th><th>NOM COMPLET</th><th>CIN</th><th>TÉLÉPHONE</th><th>CHAMBRE</th><th>SOURCE / AGENCE</th><th>AVANCE</th><th>RESTE</th><th>REMARQUE</th></tr></thead>
+                        <tbody>
+                          ${paxArr.map((px, i) => `<tr><td class="font-mono">${i+1}</td><td class="font-bold">${escapeHtml(px.name)}</td><td class="font-mono font-bold text-teal-900">${escapeHtml(px.cin)}</td><td class="font-mono">${escapeHtml(px.phone)}</td><td>${escapeHtml(px.room)}</td><td>${escapeHtml(px.source)}</td><td class="font-mono text-emerald-700">${escapeHtml(px.avance)}</td><td class="font-mono text-rose-600">${escapeHtml(px.reste)}</td><td class="text-[10px] text-slate-600">${escapeHtml(px.note)}</td></tr>`).join('')}
+                        </tbody>
+                      </table>
+                    </div>
+                  `).join('')}
+                </div>`;
+            }).join('')}
+          </div>`;
+      openModal("Liste d'embarquement & Ramassage (National)", html, `<button type="button" onclick="closeModal()" class="btn-secondary">Fermer</button><button type="button" onclick="window.print()" class="btn-primary">Imprimer / PDF</button>`, { modalKey: 'boarding' });
     }
 
     function buildUnifiedFitRow(f) {
@@ -22564,6 +22962,7 @@ function doPost(e) {
       const cntAll = rf.cat.total;
       const cntPack = rf.cat.counts['PACK'] || 0;
       const cntFit = rf.cat.counts['FIT'] || 0;
+      const cntNat = rf.cat.counts['NATIONAL'] || 0;
       const allPacks = rf.pack.options;
       const allDates = rf.date.options;
       const allAgences = rf.agence.options;
@@ -22721,6 +23120,13 @@ function doPost(e) {
           'SOURCE & AGENT': `<div class="space-y-0.5"><div class="flex items-center gap-1">${codeBadge(regInfo, 'regime')}${r.agence ? `<span class="text-[11px] font-extrabold text-slate-800 leading-tight whitespace-nowrap truncate max-w-[130px]" title="${escapeHtml(r.agence)}">${r.agence}</span>` : ''}</div>${r.subRevendeurAgence ? `<div class="text-[9.5px] font-bold text-purple-700">Sous-rev. : ${escapeHtml(r.subRevendeurAgence)}</div>` : ''}<div class="text-[11px] text-slate-500 font-medium leading-tight">${r.agent}</div></div>`,
           'HÔTEL & CHAMBRES': `${renderResHotelsStackedHtml(r)}${r.activities && r.activities !== 'Inclus' ? `<div class="text-[10px] text-purple-700 font-semibold mt-0.5">${r.activities}</div>` : ''}`,
           'DÉTAIL VOL': (() => {
+            if (getResCategory(r) === 'NATIONAL') {
+              const pkNat = findPackByName(r.pack);
+              const grpNat = pkNat ? ensureNationalDepartureGroups(pkNat).find(g => String(g.id) === String(r.nationalGroupId)) : null;
+              const pts = Array.from(new Set((r.travelers || []).map(t => t.pickupPoint).filter(Boolean)));
+              const cins = (r.travelers || []).filter(t => { const c = state.clients.find(x => x.name === t.name); return Boolean(t.cin || c?.cin); }).length;
+              return `<div class="space-y-0.5 leading-tight"><div class="text-[11px] font-extrabold text-teal-900">${escapeHtml(grpNat?.name || 'Départ National')}</div><div class="text-[10px] text-slate-600">${escapeHtml(grpNat?.mode || 'Autocar')}</div>${pts.length ? `<div class="text-[10px] font-semibold text-teal-700">📍 ${escapeHtml(pts.join(' · '))}</div>` : ''}<span class="badge ${cins >= (r.travelers||[]).length ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'} border text-[9px] font-bold">CIN ${cins}/${(r.travelers||[]).length||1}</span></div>`;
+            }
             const resTks = (r.travelers || []).map(t => findTicketForTraveler(r, t).ticket).filter(Boolean);
             const tk = resTks[0] || state.billets.find(b => b.resId === r.id || b.client === r.client);
             const airInfo = detectAirlineFromTicketOrPack(resTks.length ? resTks : (tk ? [tk] : []), r.pack, tk?.vol || r.vol);
@@ -22757,6 +23163,7 @@ function doPost(e) {
               <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
                 <button onclick="state.filters.resCategory='ALL'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='ALL'?'bg-[#16325C] text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Tous (${cntAll})</button>
                 <button onclick="state.filters.resCategory='PACK'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='PACK'?'bg-blue-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Avec Pack (${cntPack})</button>
+                <button onclick="state.filters.resCategory='NATIONAL'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='NATIONAL'?'bg-teal-700 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">National (${cntNat})</button>
                 <button onclick="state.filters.resCategory='FIT'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='FIT'?'bg-indigo-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">À la Carte / FIT (${cntFit})</button>
                 ${(() => {
                   const cntCancelled = allUnified.filter(x => isResCancelled(x)).length;
@@ -22800,6 +23207,15 @@ function doPost(e) {
             </select>
           </div>
 
+          ${catF === 'NATIONAL' ? `
+            <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="badge bg-teal-700 text-white font-extrabold">Voyages Nationaux (${escapeHtml(getAgencyHomeCountry())})</span>
+                <span class="text-teal-950 font-semibold">${rows.length} dossier(s) · ${totalPax} passager(s) · CIN uniquement (sans visa ni passeport)</span>
+              </div>
+              <button type="button" onclick="openNationalBoardingListModal('${escapeJsAttr(packF||'')}', '${escapeJsAttr(dateF||'')}')" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px]">Liste d’embarquement (Imprimer)</button>
+            </div>
+          ` : ''}
           <div class="table-wrap">
             <table class="crm-table crm-table-res">
               <thead><tr>${state.visibleResCols.map(c => `<th data-col="${c}">${c}</th>`).join('')}<th data-col="ACTIONS">ACTIONS</th></tr></thead>
@@ -25474,159 +25890,464 @@ function doPost(e) {
     }
 
     let fitDraft = null;
+    window._fitBuilderTab = 'dossier';
+
+    const FIT_DEFAULT_SERVICE_TYPES = [
+      'Hôtel seul', 'Vol sec (Billet)', 'Transfert privé', 'Visa',
+      'Excursion / Activité', 'Assurance voyage', 'Location voiture',
+      'Guide privé', 'Croisière', 'Train', 'DMC Terrestre', 'Autre'
+    ];
+
+    function ensureFitDossierDefaults(f) {
+      if (!f) return null;
+      if (!Array.isArray(state.refFitServiceTypes)) state.refFitServiceTypes = FIT_DEFAULT_SERVICE_TYPES.slice();
+      FIT_DEFAULT_SERVICE_TYPES.forEach(t => { if (!state.refFitServiceTypes.includes(t)) state.refFitServiceTypes.push(t); });
+      if (!Array.isArray(f.services)) f.services = [];
+      f.services = f.services.map(sv => ({
+        kind: sv.kind || 'Autre',
+        label: sv.label || '',
+        supplier: sv.supplier || (state.refFitSuppliers?.[0] || 'WEBBEDS'),
+        ref: sv.ref || '',
+        currency: sv.currency || 'MAD',
+        rate: Number(sv.rate) || 1,
+        buyOrig: sv.buyOrig !== undefined ? Number(sv.buyOrig) : (Number(sv.buy) || 0),
+        buy: Number(sv.buy) || 0,
+        sale: Number(sv.sale) || 0,
+        pax: Number(sv.pax) || Number(f.pax) || 1,
+        dateFrom: sv.dateFrom || f.depart || '',
+        dateTo: sv.dateTo || f.retour || '',
+        cancelDeadline: sv.cancelDeadline || '',
+        confStatus: sv.confStatus || 'Devis'
+      }));
+      if (!Array.isArray(f.travelers) || !f.travelers.length) {
+        const cl0 = state.clients.find(c => c.name === f.client);
+        const cnt = Math.max(1, Number(f.pax) || 1);
+        f.travelers = Array.from({ length: cnt }, (_, i) => ({
+          id: 'FT-' + (i + 1),
+          name: i === 0 ? (f.client || '') : '',
+          role: i === 0 ? 'Principal' : 'Accompagnant',
+          ageCat: 'Adulte',
+          roomType: 'DOUBLE',
+          passport: i === 0 ? (cl0?.doc || '') : '',
+          passportExpiry: i === 0 ? (cl0?.expiry || '') : '',
+          cin: i === 0 ? (cl0?.cin || '') : ''
+        }));
+      }
+      if (!Array.isArray(f.visas)) f.visas = [];
+      if (!Array.isArray(f.echeancier)) f.echeancier = [];
+      if (f.commissionB2b === undefined) f.commissionB2b = 0;
+      if (f.optionDeadline === undefined) f.optionDeadline = '';
+      if (f.notes === undefined) f.notes = '';
+      if (f.internalNotes === undefined) f.internalNotes = '';
+      return f;
+    }
 
     function openFitBuilderModal(fitId = null) {
       const existing = fitId ? state.fitDossiers.find(x => x.id === fitId) : null;
-      fitDraft = existing ? JSON.parse(JSON.stringify(existing)) : {
+      fitDraft = ensureFitDossierDefaults(existing ? JSON.parse(JSON.stringify(existing)) : {
         id: 'FIT-' + (2600 + state.fitDossiers.length + 1),
         client: state.clients[0]?.name || 'CLIENT',
         source: 'B2C Direct',
         agence: 'Direct',
-        commercial: 'AMINA NADOUI',
+        commercial: getActiveCrmUserLabel(),
         type: 'Voyage Sur-Mesure (Multi-services)',
         dest: '',
         dest2: '',
         depart: '15/01/2027',
         retour: '22/01/2027',
         pax: 2,
-        status: 'En attente',
+        status: 'Devis',
         paid: 0,
+        commissionB2b: 0,
+        optionDeadline: '',
+        notes: '',
+        internalNotes: '',
+        travelers: [],
+        visas: [],
+        echeancier: [],
         services: []
+      });
+      window._fitBuilderTab = 'dossier';
+      renderFitBuilderModalBody();
+    }
+
+    function fitAddServiceQuick(kind) {
+      if (!fitDraft) return;
+      const d = fitDraft;
+      const defSup = (typeof getEligibleDmcSuppliers === 'function' && d.dest)
+        ? (getEligibleDmcSuppliers(d.dest).allAllowed[0]?.name || state.refFitSuppliers?.[0] || 'WEBBEDS')
+        : (state.refFitSuppliers?.[0] || 'WEBBEDS');
+      let label = kind;
+      let buy = 0, sale = 0;
+      if (kind === 'Hôtel seul') {
+        const fh = d.dest ? getHotelsForDestinations([d.dest, d.dest2].filter(Boolean), true) : [];
+        label = fh[0] ? `${fh[0].name} ${fh[0].stars} (5N · BB)` : 'Hôtel à sélectionner';
+        buy = 4200; sale = 5200;
+      } else if (kind === 'Vol sec (Billet)') {
+        label = `CMN ↔ ${d.dest || 'IST'} — Vol A/R`; buy = 3800; sale = 4300;
+      } else if (kind === 'Transfert privé') {
+        label = 'Transfert Privé VIP Aéroport ↔ Hôtel'; buy = 450; sale = 750;
+      } else if (kind === 'Excursion / Activité') {
+        label = 'Excursion Journée Privée'; buy = 600; sale = 950;
+      } else if (kind === 'Assurance voyage') {
+        label = 'Assurance Multirisque Voyage'; buy = 140; sale = 250;
+      } else if (kind === 'Visa') {
+        label = 'Frais & Traitement Visa'; buy = 950; sale = 1450;
+      }
+      d.services.push({
+        kind, label, supplier: defSup, ref: '', currency: 'MAD', rate: 1,
+        buyOrig: buy, buy, sale, pax: Math.max(1, d.travelers.length || d.pax || 1),
+        dateFrom: d.depart || '', dateTo: d.retour || '', cancelDeadline: '', confStatus: 'Devis'
+      });
+      renderFitBuilderModalBody();
+    }
+
+    function fitSyncVisaListFromDest() {
+      if (!fitDraft) return;
+      const d = fitDraft;
+      const destCodes = [d.dest, d.dest2].filter(Boolean);
+      const countries = Array.from(new Set(destCodes.flatMap(cd => typeof getDestCountriesFromCode === 'function' ? getDestCountriesFromCode(cd) : [])));
+      countries.forEach(co => {
+        if (co === 'MAROC') return;
+        const vOpts = typeof getVisasForCountries === 'function' ? getVisasForCountries([co]) : [];
+        const v0 = vOpts[0];
+        if (!d.visas.some(x => String(x.country || '').toUpperCase() === co.toUpperCase())) {
+          d.visas.push({
+            country: co,
+            visaId: v0?.id || '',
+            visaLabel: v0 ? getVisaAutoName(v0) : `Visa ${co}`,
+            travelerName: d.travelers[0]?.name || d.client || '',
+            status: 'À demander',
+            price: Number(v0?.b2c) || 0,
+            buyPrice: Number(v0?.buyPrice) || 0,
+            docsChecked: {}
+          });
+        }
+      });
+      renderFitBuilderModalBody();
+    }
+
+    function fitPushVisaToServices(vIdx) {
+      const v = fitDraft?.visas?.[vIdx];
+      if (!v) return;
+      fitDraft.services.push({
+        kind: 'Visa',
+        label: `${v.visaLabel || ('Visa ' + v.country)} (${v.travelerName || 'Client'})`,
+        supplier: (state.refVisaCatalog || []).find(x => x.id === v.visaId)?.supplier || 'YANATRAVEL',
+        ref: '', currency: 'MAD', rate: 1,
+        buyOrig: Number(v.buyPrice) || 0, buy: Number(v.buyPrice) || 0,
+        sale: Number(v.price) || 0, pax: 1,
+        dateFrom: fitDraft.depart || '', dateTo: fitDraft.retour || '', cancelDeadline: '', confStatus: 'Demandé'
+      });
+      showToast('Frais visa ajouté dans Prestations & Marges', 'success');
+      window._fitBuilderTab = 'services';
+      renderFitBuilderModalBody();
+    }
+
+    function fitRegisterPaymentFromBuilder() {
+      if (!fitDraft) return;
+      const amt = Number(document.getElementById('fitPayAmt')?.value) || 0;
+      const method = document.getElementById('fitPayMethod')?.value || 'Virement bancaire';
+      const caisseName = document.getElementById('fitPayCaisse')?.value || '';
+      const ref = (document.getElementById('fitPayRef')?.value || '').trim() || ('PAY-' + fitDraft.id);
+      if (amt <= 0) { showToast('Saisissez un montant valide', 'warn'); return; }
+      fitDraft.paid = (Number(fitDraft.paid) || 0) + amt;
+      if (fitDraft.status === 'Devis' || fitDraft.status === 'En attente') fitDraft.status = 'Confirmé';
+      const payObj = {
+        id: 'PMT-FIT-' + (state.paiements.length + 1),
+        date: getTodayFr(), ref, res: fitDraft.id,
+        client: fitDraft.client, pack: `${fitDraft.type} (${[fitDraft.dest, fitDraft.dest2].filter(Boolean).join('+')})`,
+        detail: `Encaissement FIT ${fitDraft.id}`,
+        method, bank: caisseName || 'ATTIJARIWAFA BANK - AT310',
+        montant: amt, avance: fmtMad(amt), status: 'Validé en compte', validated: true, encaisse: true,
+        agent: fitDraft.commercial || getActiveCrmUserLabel()
       };
+      state.paiements.unshift(payObj);
+      syncPaymentToCaisse(payObj);
+      saveCrmState();
+      showToast(`Règlement ${fmtMad(amt)} enregistré sur ${payObj.bank}`, 'success');
       renderFitBuilderModalBody();
     }
 
     function renderFitBuilderModalBody() {
-      const d = fitDraft;
+      const d = ensureFitDossierDefaults(fitDraft);
       if (!d) return;
-      const totBuy = (d.services || []).reduce((a, s) => a + (Number(s.buy) || 0), 0);
-      const totSale = (d.services || []).reduce((a, s) => a + (Number(s.sale) || 0), 0);
-      const marge = totSale - totBuy;
-      const revAgences = state.agences.filter(a => a.isRevendeur);
+      const tab = window._fitBuilderTab || 'dossier';
+      const totBuy = d.services.reduce((a, s) => a + (Number(s.buy) || 0), 0);
+      const totSale = d.services.reduce((a, s) => a + (Number(s.sale) || 0), 0);
+      const commB2b = Number(d.commissionB2b) || 0;
+      const netMarge = totSale - totBuy - commB2b;
+      const paid = Number(d.paid) || 0;
+      const reste = Math.max(0, totSale - paid);
+      const revAgences = state.agences.filter(a => a.isRevendeur || a.isPartenaire);
+      const destOpts = state.refDestinations || [];
+      const curPayMethod = window._fitPayMethod || (state.refPaymentMethods?.[0] || 'Virement bancaire');
+      const compatCaisses = typeof getCaissesForPaymentMethod === 'function' ? getCaissesForPaymentMethod(curPayMethod) : (state.caisses || []).filter(c => !c.archived);
 
-      openModal(`Constructeur FIT / Voyage à la Carte — ${d.id}`, `
-        <div class="space-y-3 text-xs">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <div>
-              <label class="text-[10px] font-bold text-slate-500 block">Client (DB) *</label>
-              <select onchange="fitDraft.client=this.value" class="crm-input w-full bg-white font-bold">${state.clients.map(c => `<option value="${c.name}" ${d.client===c.name?'selected':''}>${c.name}</option>`).join('')}</select>
-            </div>
-            <div>
-              <label class="text-[10px] font-bold text-slate-500 block">Type de Dossier FIT *</label>
-              <select onchange="fitDraft.type=this.value" class="crm-input w-full bg-white font-semibold">
-                ${['Voyage Sur-Mesure (Multi-services)', 'Hôtel seul', 'Vol sec (Billet)', 'Transfert / Excursion seule'].map(tp => `<option value="${tp}" ${d.type===tp?'selected':''}>${tp}</option>`).join('')}
+      const tabs = [
+        { id: 'dossier', label: '1. Dossier & Voyageurs', badge: `${d.travelers.length} pax` },
+        { id: 'services', label: '2. Prestations & Marges', badge: `${d.services.length}` },
+        { id: 'visas', label: '3. Visas & Documents', badge: `${d.visas.length}` },
+        { id: 'paiements', label: '4. Paiements & Échéancier', badge: reste === 0 && totSale > 0 ? 'Soldé' : fmtMad(reste) }
+      ];
+
+      const headerBar = `
+        <div class="sticky top-0 z-10 bg-white/95 backdrop-blur pb-2 border-b border-slate-200 space-y-2">
+          <div class="flex flex-wrap gap-1.5">
+            ${tabs.map(tb => `<button type="button" onclick="window._fitBuilderTab='${tb.id}'; renderFitBuilderModalBody()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${tab===tb.id?'bg-[#16325C] text-white border-[#16325C]':'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}"><span>${tb.label}</span><span class="px-1.5 py-0.5 rounded-full text-[9.5px] ${tab===tb.id?'bg-white/20 text-white':'bg-white text-slate-600 border border-slate-200'}">${tb.badge}</span></button>`).join('')}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2 rounded-xl bg-slate-900 text-white text-[11px]">
+            <div><span class="text-[9.5px] text-slate-400 block">Achat Fourn.</span><strong class="font-mono">${fmtMad(totBuy)}</strong></div>
+            <div><span class="text-[9.5px] text-slate-400 block">Vente Client</span><strong class="font-mono text-sky-300">${fmtMad(totSale)}</strong></div>
+            <div><span class="text-[9.5px] text-slate-400 block">Comm. B2B</span><strong class="font-mono text-purple-300">-${fmtMad(commB2b)}</strong></div>
+            <div><span class="text-[9.5px] text-slate-400 block">Marge Nette</span><strong class="font-mono text-emerald-400">${netMarge>=0?'+':''}${fmtMad(netMarge)} (${totSale>0?Math.round((netMarge/totSale)*100):0}%)</strong></div>
+            <div><span class="text-[9.5px] text-slate-400 block">Reste à enc.</span><strong class="font-mono ${reste===0?'text-emerald-400':'text-amber-300'}">${fmtMad(reste)}</strong></div>
+          </div>
+        </div>`;
+
+      let body = '';
+      if (tab === 'dossier') {
+        body = `
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="sm:col-span-2">
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Payeur principal (Client DB) *</label>
+              <select onchange="fitDraft.client=this.value; const cl=state.clients.find(c=>c.name===this.value); if(fitDraft.travelers[0]){fitDraft.travelers[0].name=this.value; fitDraft.travelers[0].passport=cl?.doc||''; fitDraft.travelers[0].passportExpiry=cl?.expiry||''; fitDraft.travelers[0].cin=cl?.cin||'';} renderFitBuilderModalBody()" class="crm-input w-full bg-white font-bold">
+                ${state.clients.map(c => `<option value="${escapeHtml(c.name)}" ${d.client===c.name?'selected':''}>${escapeHtml(c.name)} (${escapeHtml(c.type||'')})</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="text-[10px] font-bold text-slate-500 block">Destination 1 &amp; 2 (Filtre strict Hôtels)</label>
-              <div class="grid grid-cols-2 gap-1">
-                <select onchange="fitDraft.dest=this.value; if(!this.value) fitDraft.dest2=''; renderFitBuilderModalBody()" class="crm-input w-full bg-white font-mono font-bold px-1.5 ${!d.dest ? 'border-amber-400 bg-amber-50/40' : ''}">
-                  <option value="" ${!d.dest?'selected':''}>— Choisir destination —</option>
-                  ${state.refDestinations.map(ds => `<option value="${ds.code}" ${d.dest===ds.code?'selected':''}>${ds.code} — ${ds.name}</option>`).join('')}
-                </select>
-                <select ${!d.dest?'disabled':''} onchange="fitDraft.dest2=this.value; renderFitBuilderModalBody()" class="crm-input w-full font-mono px-1.5 ${!d.dest?'bg-slate-100 text-slate-400':'bg-white'}">
-                  <option value="">+ 2e dest. (opt.)</option>
-                  ${state.refDestinations.filter(ds => ds.code !== d.dest).map(ds => `<option value="${ds.code}" ${d.dest2===ds.code?'selected':''}>${ds.code} — ${ds.name}</option>`).join('')}
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Source / Canal</label>
+              <select onchange="fitDraft.source=this.value; if(this.value==='B2C Direct') fitDraft.agence='Direct'; renderFitBuilderModalBody()" class="crm-input w-full bg-white font-semibold">
+                <option value="B2C Direct" ${d.source==='B2C Direct'?'selected':''}>B2C Direct</option>
+                <option value="B2B Revendeur" ${d.source==='B2B Revendeur'?'selected':''}>B2B Revendeur</option>
+                <option value="B2B Partenaire" ${d.source==='B2B Partenaire'?'selected':''}>B2B Partenaire</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Statut Dossier</label>
+              <select onchange="fitDraft.status=this.value" class="crm-input w-full bg-white font-bold">
+                ${['Devis', 'Option', 'En attente', 'Confirmé', 'Émis', 'Annulé'].map(st => `<option value="${st}" ${d.status===st?'selected':''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            ${d.source !== 'B2C Direct' ? `
+              <div class="sm:col-span-2">
+                <label class="text-[10px] font-bold text-purple-800 block mb-0.5">Agence B2B (DB)</label>
+                <select onchange="fitDraft.agence=this.value" class="crm-input w-full bg-white font-semibold">
+                  <option value="">— Choisir agence —</option>
+                  ${revAgences.map(a => `<option value="${escapeHtml(a.name)}" ${d.agence===a.name?'selected':''}>${escapeHtml(a.name)}</option>`).join('')}
                 </select>
               </div>
-            </div>
+              <div class="sm:col-span-2">
+                <label class="text-[10px] font-bold text-purple-800 block mb-0.5">Commission B2B (MAD)</label>
+                <input type="number" min="0" value="${commB2b}" oninput="fitDraft.commissionB2b=Number(this.value)||0" class="crm-input w-full bg-white font-mono font-bold" />
+              </div>
+            ` : ''}
             <div>
-              <label class="text-[10px] font-bold text-slate-500 block">Canal / Agence B2B</label>
-              <select onchange="fitDraft.source=this.value==='Direct'?'B2C Direct':'B2B Revendeur'; fitDraft.agence=this.value" class="crm-input w-full bg-white">
-                <option value="Direct" ${d.agence==='Direct'?'selected':''}>B2C Direct</option>
-                ${revAgences.map(a => `<option value="${a.name}" ${d.agence===a.name?'selected':''}>B2B : ${a.name}</option>`).join('')}
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Destination principale</label>
+              <select onchange="fitDraft.dest=this.value; renderFitBuilderModalBody()" class="crm-input w-full bg-white font-bold">
+                <option value="">— Choisir —</option>
+                ${destOpts.map(dt => `<option value="${escapeHtml(dt.code)}" ${d.dest===dt.code?'selected':''}>${escapeHtml(dt.code)} — ${escapeHtml(dt.name)}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="text-[10px] font-bold text-slate-500 block">Commercial (DB)</label>
-              <select onchange="fitDraft.commercial=this.value" class="crm-input w-full bg-white">${state.users.map(u => `<option value="${u.name}" ${d.commercial===u.name?'selected':''}>${u.name}</option>`).join('')}</select>
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">2e Destination (combiné)</label>
+              <select onchange="fitDraft.dest2=this.value; renderFitBuilderModalBody()" class="crm-input w-full bg-white">
+                <option value="">— Aucune —</option>
+                ${destOpts.map(dt => `<option value="${escapeHtml(dt.code)}" ${d.dest2===dt.code?'selected':''}>${escapeHtml(dt.code)} — ${escapeHtml(dt.name)}</option>`).join('')}
+              </select>
             </div>
-            <div class="grid grid-cols-3 gap-1">
-              <div><label class="text-[10px] font-bold text-slate-500 block">Départ</label><input value="${d.depart}" onchange="fitDraft.depart=this.value" class="crm-input w-full bg-white px-1.5" /></div>
-              <div><label class="text-[10px] font-bold text-slate-500 block">Retour</label><input value="${d.retour}" onchange="fitDraft.retour=this.value" class="crm-input w-full bg-white px-1.5" /></div>
-              <div><label class="text-[10px] font-bold text-slate-500 block">Pax</label><input type="number" min="1" value="${d.pax}" onchange="fitDraft.pax=Number(this.value)||1" class="crm-input w-full bg-white px-1.5 font-mono" /></div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Type de dossier</label>
+              <select onchange="fitDraft.type=this.value" class="crm-input w-full bg-white">
+                ${['Voyage Sur-Mesure (Multi-services)','Hôtel seul','Vol sec (Billet)','Lune de miel','Voyage d’affaires / Corporate','Séjour Médical / Wellness'].map(tp => `<option value="${escapeHtml(tp)}" ${d.type===tp?'selected':''}>${escapeHtml(tp)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Commercial (DB)</label>
+              <select onchange="fitDraft.commercial=this.value" class="crm-input w-full bg-white">${state.users.map(u => `<option value="${escapeHtml(u.name)}" ${d.commercial===u.name?'selected':''}>${escapeHtml(u.name)}</option>`).join('')}</select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Départ</label>
+              <input value="${escapeHtml(d.depart||'')}" onchange="fitDraft.depart=this.value" class="crm-input w-full bg-white font-mono" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Retour</label>
+              <input value="${escapeHtml(d.retour||'')}" onchange="fitDraft.retour=this.value" class="crm-input w-full bg-white font-mono" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-amber-800 block mb-0.5">Date limite d’option</label>
+              <input type="date" value="${escapeHtml(d.optionDeadline||'')}" onchange="fitDraft.optionDeadline=this.value" class="crm-input w-full bg-white font-mono" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Nb Voyageurs</label>
+              <input type="number" min="1" value="${d.travelers.length}" readonly class="crm-input w-full bg-slate-100 font-mono text-center font-bold" />
             </div>
           </div>
 
-          <div class="space-y-2">
+          <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
             <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2 flex-wrap">
-                <div class="font-extrabold text-slate-900">Briques de Services à la Carte (${d.services.length})</div>
-                ${(() => {
-                  const fitDests = [d.dest, d.dest2].filter(Boolean);
-                  if (!fitDests.length) return `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">Choisissez d’abord une destination pour accéder aux hôtels</span>`;
-                  const fitHotels = getHotelsForDestinations(fitDests, true);
-                  return `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-bold">Hôtels DB filtrés (${fitDests.join(' + ')}) : ${fitHotels.length}</span>`;
-                })()}
-              </div>
-              <div class="flex flex-wrap gap-1">
-                <button type="button" ${!d.dest?'disabled':''} title="${!d.dest?'Choisissez d’abord une destination':''}" onclick="const _fh=getHotelsForDestinations([fitDraft.dest, fitDraft.dest2].filter(Boolean), true); fitDraft.services.push({kind:'Hôtel seul',label:((_fh[0]?.name || 'HÔTEL') + ' ' + (_fh[0]?.stars || '') + ' (Nuits · BB)').trim(),supplier:'WEBBEDS',ref:'WB-'+Math.floor(10000+Math.random()*89999),buy:4000,sale:4900}); renderFitBuilderModalBody()" class="btn-secondary text-[10px] py-1 px-2 ${!d.dest?'opacity-50 cursor-not-allowed':''}">+ Hôtel</button>
-                <button type="button" onclick="fitDraft.services.push({kind:'Vol sec (Billet)',label:'CMN ↔ IST — Royal Air Maroc',supplier:'ROYAL AIR MAROC',ref:'PNR-NEW',buy:3800,sale:4300}); renderFitBuilderModalBody()" class="btn-secondary text-[10px] py-1 px-2">+ Vol sec</button>
-                <button type="button" onclick="const _ds=getEligibleDmcSuppliers(fitDraft.dest).allAllowed[0]?.name||'WEBBEDS'; fitDraft.services.push({kind:'Transfert privé',label:'Transfert Privé VIP Aéroport ↔ Hôtel',supplier:_ds,ref:'TRF-VIP',buy:500,sale:850}); renderFitBuilderModalBody()" class="btn-secondary text-[10px] py-1 px-2">+ Transfert</button>
-                <button type="button" onclick="const _ds=getEligibleDmcSuppliers(fitDraft.dest).allAllowed[0]?.name||'WEBBEDS'; fitDraft.services.push({kind:'Excursion / Activité',label:'Excursion Journée Privée',supplier:_ds,ref:'EXC-01',buy:600,sale:950}); renderFitBuilderModalBody()" class="btn-secondary text-[10px] py-1 px-2">+ Excursion</button>
-              </div>
+              <span class="font-extrabold text-slate-900">Voyageurs du dossier (${d.travelers.length})</span>
+              <button type="button" onclick="fitDraft.travelers.push({id:'FT-'+Date.now().toString().slice(-4),name:'',role:'Accompagnant',ageCat:'Adulte',roomType:'DOUBLE',passport:'',passportExpiry:'',cin:''}); fitDraft.pax=fitDraft.travelers.length; renderFitBuilderModalBody()" class="btn-secondary text-[10.5px] py-1 px-2.5">+ Ajouter voyageur</button>
             </div>
-            <div class="space-y-2 max-h-60 overflow-y-auto">
-              ${d.services.map((s, idx) => `
-                <div class="p-2.5 rounded-xl border border-slate-200 bg-white grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-                  <div class="sm:col-span-2">
-                    <label class="text-[9px] font-bold text-slate-400 block">Service (DB)</label>
-                    <select onchange="fitDraft.services[${idx}].kind=this.value" class="crm-input w-full py-1 text-[11px] font-semibold">${state.refFitServiceTypes.map(k => `<option value="${k}" ${s.kind===k?'selected':''}>${k}</option>`).join('')}</select>
+            <div class="space-y-1.5">
+              ${d.travelers.map((tr, ti) => {
+                const depIso = /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d.depart||'') ? d.depart.split('/').reverse().join('-') : getTodayIso();
+                const expBadge = tr.passportExpiry ? passportAlertBadge(tr.passportExpiry, depIso) : '';
+                return `<div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+                  <div class="sm:col-span-3">
+                    <select onchange="const cl=state.clients.find(c=>c.name===this.value); const t=fitDraft.travelers[${ti}]; t.name=this.value; if(cl){t.passport=cl.doc||''; t.passportExpiry=cl.expiry||''; t.cin=cl.cin||'';} renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[11px] bg-white font-semibold">
+                      <option value="">— Client DB —</option>
+                      ${state.clients.map(c => `<option value="${escapeHtml(c.name)}" ${tr.name===c.name?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}
+                    </select>
                   </div>
-                  <div class="sm:col-span-4">
-                    <label class="text-[9px] font-bold text-slate-400 block">Désignation (${s.kind === 'Hôtel seul' ? 'Hôtel DB strict ' + [d.dest, d.dest2].filter(Boolean).join('+') : 'Vol / Détail'})</label>
-                    ${s.kind === 'Hôtel seul' ? `
-                      <select onchange="fitDraft.services[${idx}].label=this.value" class="crm-input w-full py-1 text-[11px] font-bold bg-white">
-                        ${(() => {
-                          const fh = getHotelsForDestinations([d.dest, d.dest2].filter(Boolean));
-                          const opts = fh.map(hc => {
-                            const val = hc.name + ' ' + hc.stars + ' (5N · BB)';
-                            const sel = (s.label || '').startsWith(hc.name) ? 'selected' : '';
-                            return '<option value="' + val + '" ' + sel + '>' + hc.name + ' ' + hc.stars + ' (' + hc.city + ')</option>';
-                          });
-                          return opts.length ? opts.join('') : '<option value="' + s.label + '">' + s.label + '</option>';
-                        })()}
-                      </select>
-                    ` : `<input value="${s.label}" onchange="fitDraft.services[${idx}].label=this.value" class="crm-input w-full py-1 text-[11px] font-bold" />`}
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label class="text-[9px] font-bold text-slate-400 block">Fournisseur (DB)</label>
-                    <select onchange="fitDraft.services[${idx}].supplier=this.value" class="crm-input w-full py-1 text-[11px]">${state.refFitSuppliers.map(sp => `<option value="${sp}" ${s.supplier===sp?'selected':''}>${sp}</option>`).join('')}</select>
-                  </div>
-                  <div class="sm:col-span-1">
-                    <label class="text-[9px] font-bold text-slate-400 block">Achat</label>
-                    <input type="number" value="${s.buy}" onchange="fitDraft.services[${idx}].buy=Number(this.value)||0; renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[11px] font-mono px-1" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label class="text-[9px] font-bold text-slate-400 block">Vente MAD</label>
-                    <input type="number" value="${s.sale}" onchange="fitDraft.services[${idx}].sale=Number(this.value)||0; renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[11px] font-mono font-bold text-emerald-700" />
-                  </div>
-                  <div class="sm:col-span-1 text-right">
-                    <button type="button" onclick="fitDraft.services.splice(${idx},1); renderFitBuilderModalBody()" class="px-2 py-1 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">X</button>
-                  </div>
-                </div>
-              `).join('')}
+                  <div class="sm:col-span-2"><select onchange="fitDraft.travelers[${ti}].ageCat=this.value" class="crm-input w-full py-1 text-[10.5px] bg-white">${['Adulte','Enfant 4-11','Enfant 2-4','Bébé'].map(ac => `<option ${tr.ageCat===ac?'selected':''}>${ac}</option>`).join('')}</select></div>
+                  <div class="sm:col-span-2"><select onchange="fitDraft.travelers[${ti}].roomType=this.value" class="crm-input w-full py-1 text-[10.5px] bg-white">${['SINGLE','DOUBLE','TWIN','TRIPLE','QUAD'].map(rt => `<option ${tr.roomType===rt?'selected':''}>${rt}</option>`).join('')}</select></div>
+                  <div class="sm:col-span-2"><input value="${escapeHtml(tr.cin||'')}" onchange="fitDraft.travelers[${ti}].cin=this.value.toUpperCase()" placeholder="CIN" class="crm-input w-full py-1 text-[10.5px] font-mono bg-white" /></div>
+                  <div class="sm:col-span-2 flex items-center gap-1">${expBadge || `<span class="text-[10px] text-slate-400 font-mono">${tr.passportExpiry || 'Exp. N/R'}</span>`}</div>
+                  <div class="sm:col-span-1 text-right">${ti > 0 ? `<button type="button" onclick="fitDraft.travelers.splice(${ti},1); fitDraft.pax=fitDraft.travelers.length; renderFitBuilderModalBody()" class="text-rose-600 font-bold text-xs">×</button>` : '<span class="badge bg-blue-100 text-blue-800 text-[9px]">Payeur</span>'}</div>
+                </div>`;
+              }).join('')}
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-slate-900 text-white">
-            <div><div class="text-[10px] text-slate-400">Coût Total Fournisseurs</div><div class="font-mono font-bold text-sm">${fmtMad(totBuy)}</div></div>
-            <div><div class="text-[10px] text-slate-400">Prix de Vente Client (Total FIT)</div><div class="font-mono font-extrabold text-sm text-sky-300">${fmtMad(totSale)}</div></div>
-            <div><div class="text-[10px] text-slate-400">Marge Nette Travelino</div><div class="font-mono font-extrabold text-sm text-emerald-400">+${fmtMad(marge)} (${totSale>0?Math.round((marge/totSale)*100):0}%)</div></div>
-          </div>
-        </div>
-      `, `<button onclick="closeModal()" class="btn-secondary">Annuler</button><button onclick="saveFitDossier()" class="btn-primary">Enregistrer le Dossier FIT</button>`);
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div><label class="text-[10px] font-bold text-slate-600 block mb-0.5">Remarques / Demandes client (visibles docs)</label><textarea rows="2" oninput="fitDraft.notes=this.value" class="crm-input w-full bg-white">${escapeHtml(d.notes||'')}</textarea></div>
+            <div><label class="text-[10px] font-bold text-amber-800 block mb-0.5">Notes internes équipe (non imprimées)</label><textarea rows="2" oninput="fitDraft.internalNotes=this.value" class="crm-input w-full bg-amber-50/40">${escapeHtml(d.internalNotes||'')}</textarea></div>
+          </div>`;
+      } else if (tab === 'services') {
+        body = `
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-extrabold text-slate-900">Briques de Services à la Carte (${d.services.length})</div>
+              <div class="flex flex-wrap gap-1">
+                ${['Hôtel seul','Vol sec (Billet)','Transfert privé','Excursion / Activité','Visa','Assurance voyage','Autre'].map(k => `<button type="button" onclick="fitAddServiceQuick('${escapeJsAttr(k)}')" class="btn-secondary text-[10.5px] py-1 px-2">+ ${escapeHtml(k.replace(' seul','').replace(' (Billet)',''))}</button>`).join('')}
+              </div>
+            </div>
+            <div class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+              ${!d.services.length ? `<div class="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-400">Cliquez sur un bouton ci-dessus pour ajouter votre première prestation (Hôtel, Vol, Transfert, Visa, Assurance…).</div>` : d.services.map((sv, idx) => {
+                const svMarge = (Number(sv.sale)||0) - (Number(sv.buy)||0);
+                return `<div class="p-2.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-end">
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-400 block">Service</label><select onchange="fitDraft.services[${idx}].kind=this.value; renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[10.5px] font-bold">${state.refFitServiceTypes.map(k => `<option value="${escapeHtml(k)}" ${sv.kind===k?'selected':''}>${escapeHtml(k)}</option>`).join('')}</select></div>
+                    <div class="sm:col-span-4"><label class="text-[9px] font-bold text-slate-400 block">Désignation</label>${sv.kind === 'Hôtel seul' && d.dest ? `<select onchange="fitDraft.services[${idx}].label=this.value" class="crm-input w-full py-1 text-[10.5px] font-bold bg-white">${(() => { const fh = getHotelsForDestinations([d.dest, d.dest2].filter(Boolean)); const opts = fh.map(hc => `<option value="${escapeHtml(hc.name+' '+hc.stars+' (5N · BB)')}" ${(sv.label||'').startsWith(hc.name)?'selected':''}>${escapeHtml(hc.name+' '+hc.stars+' ('+hc.city+')')}</option>`); return opts.length ? opts.join('') : `<option value="${escapeHtml(sv.label)}">${escapeHtml(sv.label)}</option>`; })()}</select>` : `<input value="${escapeHtml(sv.label)}" onchange="fitDraft.services[${idx}].label=this.value" class="crm-input w-full py-1 text-[10.5px] font-bold" />`}</div>
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-400 block">Fournisseur / DMC</label><select onchange="fitDraft.services[${idx}].supplier=this.value" class="crm-input w-full py-1 text-[10.5px]">${Array.from(new Set([...(state.refFitSuppliers||[]), ...(state.agences||[]).filter(a=>a.isFournisseur).map(a=>a.name)])).map(sp => `<option value="${escapeHtml(sp)}" ${sv.supplier===sp?'selected':''}>${escapeHtml(sp)}</option>`).join('')}</select></div>
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-400 block">Réf. Confirmation</label><input value="${escapeHtml(sv.ref||'')}" onchange="fitDraft.services[${idx}].ref=this.value" placeholder="PNR / HTL..." class="crm-input w-full py-1 text-[10.5px] font-mono" /></div>
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-400 block">Statut</label><select onchange="fitDraft.services[${idx}].confStatus=this.value" class="crm-input w-full py-1 text-[10.5px] font-bold">${['Devis','Demandé','Confirmé','Émis'].map(st => `<option ${sv.confStatus===st?'selected':''}>${st}</option>`).join('')}</select></div>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-end">
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-400 block">Du</label><input value="${escapeHtml(sv.dateFrom||'')}" onchange="fitDraft.services[${idx}].dateFrom=this.value" class="crm-input w-full py-1 text-[10px] font-mono" /></div>
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-400 block">Au</label><input value="${escapeHtml(sv.dateTo||'')}" onchange="fitDraft.services[${idx}].dateTo=this.value" class="crm-input w-full py-1 text-[10px] font-mono" /></div>
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-rose-600 block">Deadline annulation</label><input type="date" value="${escapeHtml(sv.cancelDeadline||'')}" onchange="fitDraft.services[${idx}].cancelDeadline=this.value" class="crm-input w-full py-1 text-[10px] font-mono" /></div>
+                    <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-400 block">Devise</label><select onchange="const r=getDmcRateToMad(this.value); const x=fitDraft.services[${idx}]; x.currency=this.value; x.rate=r; x.buy=Math.round((Number(x.buyOrig)||0)*r); renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[10px] font-mono font-bold">${['MAD','EUR','USD','AED','SAR','GBP'].map(cur => `<option ${sv.currency===cur?'selected':''}>${cur}</option>`).join('')}</select></div>
+                    <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-400 block">Achat (${escapeHtml(sv.currency)})</label><input type="number" value="${sv.buyOrig}" onchange="const x=fitDraft.services[${idx}]; x.buyOrig=Number(this.value)||0; x.buy=Math.round(x.buyOrig*(Number(x.rate)||1)); renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[10.5px] font-mono text-right" /></div>
+                    <div class="sm:col-span-2"><label class="text-[9px] font-bold text-emerald-700 block">Vente (MAD)</label><input type="number" value="${sv.sale}" onchange="fitDraft.services[${idx}].sale=Number(this.value)||0; renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[10.5px] font-mono font-bold text-emerald-800 text-right" /></div>
+                    <div class="sm:col-span-1 text-right font-mono font-extrabold text-[10.5px] ${svMarge>=0?'text-emerald-700':'text-rose-600'} pb-1.5">${svMarge>=0?'+':''}${svMarge}</div>
+                    <div class="sm:col-span-1 text-right"><button type="button" onclick="fitDraft.services.splice(${idx},1); renderFitBuilderModalBody()" class="px-2 py-1 rounded bg-rose-50 text-rose-600 font-bold text-[10px]">Suppr.</button></div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      } else if (tab === 'visas') {
+        const destCos = Array.from(new Set([d.dest, d.dest2].filter(Boolean).flatMap(cd => typeof getDestCountriesFromCode === 'function' ? getDestCountriesFromCode(cd) : [])));
+        body = `
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-[11px] text-amber-950 font-semibold">Pays détectés : <b>${destCos.length ? escapeHtml(destCos.join(', ')) : 'Choisissez une destination (onglet 1)'}</b> · Nomination auto du catalogue visas DB.</div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="fitSyncVisaListFromDest()" class="btn-secondary text-[10.5px] py-1 px-2.5 border-amber-300 bg-white">Auto-détecter Visas</button>
+                <button type="button" onclick="fitDraft.visas.push({country:('${destCos[0]||''}'),visaId:'',visaLabel:'Nouveau Visa',travelerName:fitDraft.travelers[0]?.name||'',status:'À demander',price:0,buyPrice:0,docsChecked:{}}); renderFitBuilderModalBody()" class="btn-primary text-[10.5px] py-1 px-2.5">+ Ajouter Visa</button>
+              </div>
+            </div>
+            ${!d.visas.length ? `<div class="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-400">Aucun visa ajouté à ce dossier FIT. Cliquez sur « Auto-détecter Visas » pour vérifier les pays de destination.</div>` : `
+              <div class="space-y-2">
+                ${d.visas.map((vz, vi) => {
+                  const vOpts = typeof getVisasForCountries === 'function' && vz.country ? getVisasForCountries([vz.country]) : (state.refVisaCatalog || []);
+                  const vCatObj = (state.refVisaCatalog || []).find(x => x.id === vz.visaId);
+                  const reqDocs = Array.isArray(vCatObj?.docs) && vCatObj.docs.length ? vCatObj.docs : ['Passeport valide ≥ 6 mois', 'Photo biométrique', 'Billet / Attestation hôtel'];
+                  return `<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                      <div class="sm:col-span-2"><label class="text-[9.5px] font-bold text-slate-500 block">Pays</label><input value="${escapeHtml(vz.country||'')}" onchange="fitDraft.visas[${vi}].country=this.value.toUpperCase(); renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[11px] font-bold uppercase" /></div>
+                      <div class="sm:col-span-4"><label class="text-[9.5px] font-bold text-slate-500 block">Type de Visa (Nomination auto)</label><select onchange="const vc=(state.refVisaCatalog||[]).find(x=>x.id===this.value); const vv=fitDraft.visas[${vi}]; vv.visaId=this.value; if(vc){vv.visaLabel=getVisaAutoName(vc); vv.price=Number(vc.b2c)||0; vv.buyPrice=Number(vc.buyPrice)||0;} renderFitBuilderModalBody()" class="crm-input w-full py-1 text-[10.5px] font-semibold bg-white"><option value="">— Choisir —</option>${(vOpts.length?vOpts:(state.refVisaCatalog||[])).map(vc => `<option value="${escapeHtml(vc.id)}" ${vz.visaId===vc.id?'selected':''}>${escapeHtml(getVisaAutoName(vc))} (${fmtMad(vc.b2c||0)})</option>`).join('')}</select></div>
+                      <div class="sm:col-span-2"><label class="text-[9.5px] font-bold text-slate-500 block">Voyageur</label><select onchange="fitDraft.visas[${vi}].travelerName=this.value" class="crm-input w-full py-1 text-[10.5px] bg-white">${d.travelers.map(t => `<option value="${escapeHtml(t.name)}" ${vz.travelerName===t.name?'selected':''}>${escapeHtml(t.name||'Voyageur')}</option>`).join('')}</select></div>
+                      <div class="sm:col-span-2"><label class="text-[9.5px] font-bold text-slate-500 block">Statut</label><select onchange="fitDraft.visas[${vi}].status=this.value" class="crm-input w-full py-1 text-[10.5px] font-bold bg-white">${['À demander','Dossier complet','Déposé','Obtenu','Client gère','Refusé'].map(st => `<option ${vz.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
+                      <div class="sm:col-span-2 flex gap-1 justify-end">
+                        <button type="button" onclick="fitPushVisaToServices(${vi})" class="px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9.5px] font-bold" title="Facturer dans Prestations">+ Facturer</button>
+                        <button type="button" onclick="fitDraft.visas.splice(${vi},1); renderFitBuilderModalBody()" class="px-2 py-1 rounded bg-rose-50 text-rose-600 text-[10px] font-bold">×</button>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100 text-[10px]">
+                      <span class="font-bold text-slate-600">Pièces vérifiées :</span>
+                      ${reqDocs.map(doc => {
+                        const checked = Boolean(vz.docsChecked && vz.docsChecked[doc]);
+                        return `<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer ${checked?'bg-emerald-50 border-emerald-300 text-emerald-800 font-bold':'bg-slate-50 border-slate-200 text-slate-600'}"><input type="checkbox" ${checked?'checked':''} onchange="if(!fitDraft.visas[${vi}].docsChecked) fitDraft.visas[${vi}].docsChecked={}; fitDraft.visas[${vi}].docsChecked['${escapeJsAttr(doc)}']=this.checked; renderFitBuilderModalBody()" /><span>${escapeHtml(doc)}</span></label>`;
+                      }).join('')}
+                    </div>
+                  </div>`;
+                }).join('')}
+              </div>`}
+          </div>`;
+      } else if (tab === 'paiements') {
+        body = `
+          <div class="space-y-3">
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+              <div class="font-extrabold text-emerald-950">Enregistrer un règlement FIT (synchronisé Caisses &amp; Grand Livre)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-600 block">Montant (MAD)</label><input id="fitPayAmt" type="number" value="${reste}" class="crm-input w-full py-1.5 font-mono font-bold bg-white" /></div>
+                <div class="sm:col-span-3"><label class="text-[10px] font-bold text-slate-600 block">Mode de paiement</label><select id="fitPayMethod" onchange="window._fitPayMethod=this.value; renderFitBuilderModalBody()" class="crm-input w-full py-1.5 bg-white font-semibold">${(state.refPaymentMethods||['Espèces','Virement bancaire','Chèque']).map(m => `<option value="${escapeHtml(m)}" ${curPayMethod===m?'selected':''}>${escapeHtml(m)}</option>`).join('')}</select></div>
+                <div class="sm:col-span-3"><label class="text-[10px] font-bold text-slate-600 block">Caisse / Banque compatible</label><select id="fitPayCaisse" class="crm-input w-full py-1.5 bg-white font-semibold">${compatCaisses.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('')}</select></div>
+                <div class="sm:col-span-2"><label class="text-[10px] font-bold text-slate-600 block">Référence</label><input id="fitPayRef" placeholder="VIR-..." class="crm-input w-full py-1.5 font-mono bg-white" /></div>
+                <div class="sm:col-span-2"><button type="button" onclick="fitRegisterPaymentFromBuilder()" class="btn-primary w-full py-1.5 text-[11px]">+ Encaisser</button></div>
+              </div>
+              <div class="text-[10.5px] text-emerald-900">Déjà encaissé sur ce dossier : <strong class="font-mono">${fmtMad(paid)}</strong> · Reste : <strong class="font-mono">${fmtMad(reste)}</strong></div>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-slate-900">Échéancier de paiement (${d.echeancier.length})</span>
+                <button type="button" onclick="fitDraft.echeancier.push({id:'EC-'+Date.now().toString().slice(-4),label:'Acompte',dueDate:'',amount:Math.round(${reste}/2)||0,paid:false}); renderFitBuilderModalBody()" class="btn-secondary text-[10.5px] py-1 px-2.5">+ Ajouter échéance</button>
+              </div>
+              ${!d.echeancier.length ? `<div class="text-[11px] text-slate-400 italic">Aucun échéancier défini.</div>` : `
+                <table class="crm-table text-xs">
+                  <thead><tr><th>LIBELLÉ</th><th>ÉCHÉANCE</th><th>MONTANT (MAD)</th><th>STATUT</th><th></th></tr></thead>
+                  <tbody>
+                    ${d.echeancier.map((ec, ei) => `<tr>
+                      <td><input value="${escapeHtml(ec.label||'')}" onchange="fitDraft.echeancier[${ei}].label=this.value" class="crm-input py-1 text-xs" /></td>
+                      <td><input type="date" value="${escapeHtml(ec.dueDate||'')}" onchange="fitDraft.echeancier[${ei}].dueDate=this.value" class="crm-input py-1 text-xs font-mono" /></td>
+                      <td><input type="number" value="${Number(ec.amount)||0}" onchange="fitDraft.echeancier[${ei}].amount=Number(this.value)||0" class="crm-input py-1 text-xs font-mono w-28 text-right" /></td>
+                      <td><label class="inline-flex items-center gap-1 cursor-pointer font-bold ${ec.paid?'text-emerald-700':'text-amber-700'}"><input type="checkbox" ${ec.paid?'checked':''} onchange="fitDraft.echeancier[${ei}].paid=this.checked; renderFitBuilderModalBody()" />${ec.paid?'Payé':'À payer'}</label></td>
+                      <td class="text-right"><button type="button" onclick="fitDraft.echeancier.splice(${ei},1); renderFitBuilderModalBody()" class="text-rose-600 font-bold">×</button></td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>`}
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="saveFitDossier(true); openFitDocPreview('${d.id}','BVS')" class="btn-secondary border-indigo-200 text-indigo-800 bg-indigo-50/50 text-xs">Aperçu Bon Service (BVS)</button>
+              <button type="button" onclick="saveFitDossier(true); openFitDocPreview('${d.id}','VCH')" class="btn-secondary border-emerald-200 text-emerald-800 bg-emerald-50/50 text-xs">Aperçu Voucher (VCH)</button>
+              <button type="button" onclick="saveFitDossier(true); openFitDocPreview('${d.id}','FCT')" class="btn-secondary border-blue-200 text-blue-800 bg-blue-50/50 text-xs">Aperçu Facture (FCT)</button>
+            </div>
+          </div>`;
+      }
+
+      openModal(`Dossier À la Carte (FIT) — ${d.id}`, `<div class="space-y-3 text-xs">${headerBar}${body}</div>`, `<button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button><button type="button" onclick="saveFitDossier(false)" class="btn-primary">Enregistrer le Dossier FIT</button>`, { modalKey: 'fit_builder' });
     }
 
-    function saveFitDossier() {
-      if (!fitDraft || !fitDraft.services.length) { showToast('Ajoutez au moins un service FIT', 'warn'); return; }
+    function saveFitDossier(keepOpen = false) {
+      if (!fitDraft) return;
+      if (!keepOpen && !fitDraft.services.length) { showToast('Ajoutez au moins une prestation dans l’onglet 2', 'warn'); return; }
+      fitDraft.pax = Math.max(1, (fitDraft.travelers || []).length || Number(fitDraft.pax) || 1);
       const idx = state.fitDossiers.findIndex(x => x.id === fitDraft.id);
-      if (idx >= 0) state.fitDossiers[idx] = fitDraft;
-      else state.fitDossiers.unshift(fitDraft);
+      const copy = JSON.parse(JSON.stringify(fitDraft));
+      if (idx >= 0) state.fitDossiers[idx] = copy;
+      else state.fitDossiers.unshift(copy);
+      saveCrmState();
       logAudit(`Dossier FIT ${fitDraft.id} (${fitDraft.client} · ${fitDraft.type}) enregistré`);
-      closeModal();
-      showToast(`Dossier FIT ${fitDraft.id} enregistré et synchronisé !`, 'success');
-      renderApp();
+      if (!keepOpen) {
+        closeModal();
+        showToast(`Dossier FIT ${fitDraft.id} enregistré et sauvegardé !`, 'success');
+        renderApp();
+      }
     }
 
     function openFitDocPreview(fitId, docCode = 'BVS') {
@@ -30217,37 +30938,51 @@ function doPost(e) {
       renderApp();
     }
 
-    function openNewCaisseModal() {
+    function openNewCaisseModal(fromRef = false) {
+      if (!Array.isArray(state.refCaisseTypes)) state.refCaisseTypes = ['Espèces', 'Banque', 'Banque en ligne', 'Mobile Money', 'Paiement en ligne', 'Autre'];
+      if (!state.refCaisseTypes.includes('Banque en ligne')) state.refCaisseTypes.splice(2, 0, 'Banque en ligne');
+      const defType = state.refCaisseTypes[0] || 'Espèces';
+      const branchOpts = ['Agadir', 'Casablanca', 'Siège / Global', 'Terrain'];
+      window._ncFromRef = Boolean(fromRef || (window._modalCurrent && window._modalCurrent.modalKey === 'referentials'));
       openModal('Nouvelle caisse / compte bancaire (DB)', `
         <div class="space-y-3 text-xs">
+          <div class="p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-[11px]">
+            <strong>Règle de cohérence :</strong> sélectionnez d’abord le <strong>Type</strong> (Espèces, Banque, Banque en ligne…). Les modes de paiement incompatibles sont automatiquement bloqués (ex : pas d’Espèces sur un compte bancaire).
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="sm:col-span-2">
               <label class="font-bold text-slate-600 block mb-1">1. Type (Banque / Caisse espèces / Banque en ligne…) *</label>
-              <select id="ncType" onchange="onNewCaisseTypeChange(this.value)" class="crm-input w-full">${state.refCaisseTypes.map(t => `<option value="${t}">${t}</option>`).join('')}</select>
+              <select id="ncType" onchange="onNewCaisseTypeChange(this.value)" class="crm-input w-full font-bold">${state.refCaisseTypes.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}</select>
             </div>
             <div class="sm:col-span-2">
               <label class="font-bold text-slate-600 block mb-1">2. Nom (MAJUSCULES) *</label>
               <input id="ncName" placeholder="Ex: BANQUE POPULAIRE - AGADIR" class="crm-input w-full uppercase font-bold" />
             </div>
             <div>
+              <label class="font-bold text-slate-600 block mb-1">Succursale / Ville</label>
+              <select id="ncBranch" class="crm-input w-full font-semibold">${branchOpts.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('')}</select>
+            </div>
+            <div>
               <label class="font-bold text-slate-600 block mb-1">Devise (DB) *</label>
-              <select id="ncCurrency" class="crm-input w-full">${state.refCurrencies.map(d => `<option value="${d}">${d}</option>`).join('')}</select>
+              <select id="ncCurrency" class="crm-input w-full font-mono font-bold">${state.refCurrencies.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('')}</select>
             </div>
             <div class="sm:col-span-2">
               <label class="font-bold text-slate-600 block mb-1">Modes de paiement autorisés sur cette caisse / banque *</label>
               <div class="flex flex-wrap gap-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200">
                 ${(state.refPaymentMethods || []).map(m => {
-                  const defChecked = getDefaultAllowedModesForCaisseType(state.refCaisseTypes[0] || 'Espèces').includes(m);
-                  return `<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-800 cursor-pointer">
-                    <input type="checkbox" name="ncModes" value="${escapeHtml(m)}" ${defChecked?'checked':''} ${isPaymentModeCompatibleWithCaisseType(m, state.refCaisseTypes[0] || 'Espèces')?'':'disabled'} />
+                  const ok = isPaymentModeCompatibleWithCaisseType(m, defType);
+                  const defChecked = ok && getDefaultAllowedModesForCaisseType(defType).includes(m);
+                  return `<label style="opacity:${ok ? '1' : '0.35'}" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-800 ${ok ? 'cursor-pointer' : 'cursor-not-allowed'}">
+                    <input type="checkbox" name="ncModes" value="${escapeHtml(m)}" ${defChecked?'checked':''} ${ok?'':'disabled'} />
                     <span>${escapeHtml(m)}</span>
                   </label>`;
                 }).join('')}
               </div>
+              <div id="ncCompatHint" class="text-[10.5px] text-slate-500 mt-1">Banque / Banque en ligne : Virement, Versement, Chèque, TPE. Caisse Espèces : Espèces, Chèque (reçu avant dépôt unique), Wafacash/Cashplus.</div>
             </div>
             <div>
               <label class="font-bold text-slate-600 block mb-1">Solde initial</label>
-              <input id="ncBal" type="number" value="0" class="crm-input w-full font-mono" />
+              <input id="ncBal" type="number" step="0.01" value="0" class="crm-input w-full font-mono" />
             </div>
             <div>
               <label class="font-bold text-slate-600 block mb-1">RIB / Référence</label>
@@ -30255,26 +30990,35 @@ function doPost(e) {
             </div>
           </div>
         </div>
-      `, `<button onclick="closeModal()" class="btn-secondary">Annuler</button><button onclick="saveNewCaisse()" class="btn-primary">Créer la caisse</button>`);
+      `, `<button type="button" onclick="goBackModal()" class="btn-secondary">Annuler</button><button type="button" onclick="saveNewCaisse()" class="btn-primary">Créer la caisse / banque</button>`, { modalKey: 'new_caisse' });
     }
 
     function saveNewCaisse() {
-      const name = (document.getElementById('ncName').value || '').trim().toUpperCase();
+      const name = (document.getElementById('ncName')?.value || '').trim().toUpperCase();
       if (!name) { showToast('Le nom de la caisse est obligatoire', 'warn'); return; }
       const type = document.getElementById('ncType').value;
       const currency = document.getElementById('ncCurrency').value;
-      const balanceNum = Number(document.getElementById('ncBal').value || 0);
-      const rib = (document.getElementById('ncRib').value || '').trim() || '—';
+      const branch = document.getElementById('ncBranch')?.value || 'Agadir';
+      const balanceNum = Number(document.getElementById('ncBal')?.value || 0);
+      const rib = (document.getElementById('ncRib')?.value || '').trim() || '—';
       const ncModes = Array.from(document.querySelectorAll('input[name="ncModes"]:checked')).map(cb => cb.value).filter(m => isPaymentModeCompatibleWithCaisseType(m, type));
       state.caisses.push({
-        id: Math.max(0, ...state.caisses.map(x => x.id)) + 1,
-        name, type, balanceNum,
+        id: Math.max(0, ...state.caisses.map(x => Number(x.id) || 0)) + 1,
+        name, type, branch, balanceNum,
         balance: `${balanceNum.toLocaleString('fr-FR')} ${currency}`,
         currency, rib, share: '0.0%', archived: false,
-        allowedModes: ncModes.length ? ncModes : getDefaultAllowedModesForCaisseType(type)
+        allowedModes: ncModes.length ? ncModes : getDefaultAllowedModesForCaisseType(type).filter(m => isPaymentModeCompatibleWithCaisseType(m, type))
       });
-      closeModal();
-      showToast(`Caisse « ${name} » ajoutée à la Base DB`, 'success');
+      flushCrmStateNow();
+      logAudit(`Nouvelle caisse/banque créée : ${name} (${type} · ${currency} · ${branch})`);
+      showToast(`Caisse « ${name} » ajoutée et sauvegardée dans la Base DB`, 'success');
+      if (window._ncFromRef) {
+        window._ncFromRef = false;
+        window._modalHistory = [];
+        openReferentialsModal('finance');
+      } else {
+        closeModal();
+      }
       renderApp();
     }
     // 13. RAPPORTS
@@ -30834,7 +31578,7 @@ function doPost(e) {
           <button onclick="state.rapportsTab='pnl_depart'; renderApp()" class="tab-btn ${activeTab==='pnl_depart'?'active':''}">P&amp;L / Rentabilité Départ</button>
           <button onclick="state.rapportsTab='fournisseurs'; renderApp()" class="tab-btn ${activeTab==='fournisseurs'?'active':''}">Comptes Fournisseurs Globaux (${(state.supplierLedger||[]).length})</button>
           <button onclick="state.rapportsTab='commissions'; renderApp()" class="tab-btn ${activeTab==='commissions'?'active':''}">Commissions Commerciaux &amp; Objectifs</button>
-          <button onclick="state.rapportsTab='charges_roi'; renderApp()" class="tab-btn ${activeTab==='charges_roi'?'active':''}">Charges Fixes &amp; Ads ROI</button>
+          <button onclick="state.rapportsTab='charges_roi'; renderApp()" class="tab-btn ${activeTab==='charges_roi'?'active':''}">Charges, Amortissements &amp; Seuil</button>
           <button onclick="state.rapportsTab='grand_livre'; renderApp()" class="tab-btn ${activeTab==='grand_livre'?'active':''}">Grand Livre &amp; Taux Figé</button>
         </div>`;
     }
@@ -32748,8 +33492,8 @@ function doPost(e) {
     function isPaymentModeCompatibleWithCaisseType(mode, type) {
       const m = String(mode || '').toLowerCase();
       const t = String(type || '').toLowerCase();
-      const isCashType = t.includes('espèce') || t.includes('espece') || t.includes('caisse');
-      const isBankType = t.includes('banque') || t.includes('bank');
+      const isCashType = (t.includes('espèce') || t.includes('espece') || t.includes('caisse')) && !t.includes('banque') && !t.includes('ligne');
+      const isBankType = t.includes('banque') || t.includes('bank') || t.includes('ligne') || t.includes('online');
       const cashModes = ['espèces', 'especes', 'wafacash', 'cashplus', 'western union'];
       const bankModes = ['virement bancaire', 'versement', 'tpe / carte'];
       if (m === 'chèque' || m === 'cheque') return isBankType || isCashType; // chèque reçu en caisse, déposé sur le compte unique
@@ -33488,7 +34232,7 @@ function doPost(e) {
           <button onclick="state.rapportsTab='pnl_depart'; renderApp()" class="tab-btn active">P&amp;L / Rentabilité Départ</button>
           <button onclick="state.rapportsTab='fournisseurs'; renderApp()" class="tab-btn">Comptes Fournisseurs Globaux (${state.supplierLedger.length})</button>
           <button onclick="state.rapportsTab='commissions'; renderApp()" class="tab-btn">Commissions Commerciaux &amp; Objectifs</button>
-          <button onclick="state.rapportsTab='charges_roi'; renderApp()" class="tab-btn">Charges Fixes &amp; Ads ROI</button>
+          <button onclick="state.rapportsTab='charges_roi'; renderApp()" class="tab-btn">Charges, Amortissements &amp; Seuil</button>
           <button onclick="state.rapportsTab='grand_livre'; renderApp()" class="tab-btn">Grand Livre &amp; CGNC</button>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -34296,11 +35040,18 @@ function doPost(e) {
 
     function getExpectedRevealSecrets() {
       const secrets = [String(state.securityPin || '2026')];
-      const curName = String(state.currentUser || '').trim().toUpperCase();
-      if (curName && Array.isArray(state.users)) {
-        const u = state.users.find(x => String(x.name || '').trim().toUpperCase() === curName);
-        if (u?.pin) secrets.push(String(u.pin));
-        if (u?.password) secrets.push(String(u.password));
+      if (Array.isArray(state.users)) {
+        const curName = String(state.currentUser || '').trim().toUpperCase();
+        const curU = curName ? state.users.find(x => String(x.name || '').trim().toUpperCase() === curName) : null;
+        if (curU) {
+          if (curU.pin) secrets.push(String(curU.pin));
+          if (curU.password) secrets.push(String(curU.password));
+        } else {
+          state.users.filter(x => x && x.active !== false).forEach(u => {
+            if (u.pin) secrets.push(String(u.pin));
+            if (u.password) secrets.push(String(u.password));
+          });
+        }
       }
       return Array.from(new Set(secrets.filter(Boolean)));
     }
@@ -36195,7 +36946,130 @@ function doPost(e) {
         }
       });
 
+      if (!Array.isArray(state.packs)) state.packs = [];
+      if (!state.packs.some(x => x.cat === 'Packs Nationaux')) {
+        state.packs.push(
+          {
+            id: 901,
+            cat: 'Packs Nationaux',
+            name: 'NORD & RIF 2026 04N — TANGER, CHEFCHAOUEN & TÉTOUAN',
+            dest: 'NRD',
+            status: 'Actif',
+            durationNights: 4,
+            price: '1.850 MAD',
+            dates: 2,
+            hotels: 1,
+            mode: 'Prix par date & groupe',
+            publishedOnSite: true,
+            cities: [
+              { city: 'TANGER', nights: 2, stayType: 'nuitee' },
+              { city: 'CHEFCHAOUEN', nights: 0, stayType: 'passage' },
+              { city: 'TETOUAN', nights: 2, stayType: 'nuitee' },
+              { city: 'AL HOCEIMA', nights: 0, stayType: 'passage' }
+            ],
+            departures: [
+              { depart: '15/01/2027', retour: '19/01/2027', nights: 4 },
+              { depart: '29/01/2027', retour: '02/02/2027', nights: 4 }
+            ],
+            nationalTransport: {
+              mode: 'Autocar Grand Tourisme 51 pl.',
+              capacity: 51,
+              pickupPoints: ['Agadir — Massira', 'Marrakech — Gare', 'Casablanca — Casa Voyageurs', 'Mohammedia — Gare', 'Rabat — Ville', 'Fès — Gare', 'Meknès — Gare'],
+              departureGroups: [
+                { id: 'NG-901-1', name: 'Départ Sud (Agadir + Marrakech)', pickupCities: ['Agadir — Massira', 'Marrakech — Gare'], mode: 'Autocar Grand Tourisme 51 pl.', capacity: 51, priceDouble: 1950, priceSingle: 2550, priceChild: 1450, b2bMode: 'own_bus', b2bQuota: 12, collabAgencies: ['ALFAROUK TRAVELS'], notes: 'Départ jeudi soir 21h00' },
+                { id: 'NG-901-2', name: 'Départ Axe (Casa + Mohammedia + Rabat)', pickupCities: ['Casablanca — Casa Voyageurs', 'Mohammedia — Gare', 'Rabat — Ville'], mode: 'Autocar Grand Tourisme 51 pl.', capacity: 51, priceDouble: 1850, priceSingle: 2450, priceChild: 1350, b2bMode: 'own_bus', b2bQuota: 15, collabAgencies: [], notes: 'Départ vendredi 06h30' },
+                { id: 'NG-901-3', name: 'Départ Intérieur (Fès + Meknès)', pickupCities: ['Fès — Gare', 'Meknès — Gare'], mode: 'Minibus VIP 17 pl.', capacity: 17, priceDouble: 1650, priceSingle: 2200, priceChild: 1200, b2bMode: 'partner_pool', b2bQuota: 6, collabAgencies: [], notes: '' }
+              ]
+            },
+            hotelGrid: [],
+            included: ['Transport en autocar climatisé grand tourisme', 'Hébergement 4 nuits avec petit-déjeuner', 'Accompagnement & guide local', 'Visite Chefchaouen & Cap Spartel'],
+            excluded: ['Déjeuners & dépenses personnelles', 'Entrées monuments optionnelles'],
+            itinerary: [
+              { day: 'JOUR 01', badge: 'Accueil', title: 'Départ & Arrivée à Tanger', titleAr: 'الانطلاق والوصول إلى طنجة', desc: 'Ramassage selon votre ville de départ, route vers Tanger, installation à l’hôtel et balade Corniche.', descAr: 'التجمع حسب مدينة الانطلاق والتوجه نحو طنجة والاستقرار بالفندق.' },
+              { day: 'JOUR 02', badge: 'Inclus', title: 'Tanger — Cap Spartel & Grottes d’Hercule', titleAr: 'طنجة — رأس سبارتيل ومغارة هرقل', desc: 'Visite guidée de la médina, Kasbah, Cap Spartel et temps libre.', descAr: 'جولة بالمدينة القديمة والقصبة ورأس سبارتيل ووقت حر.' },
+              { day: 'JOUR 03', badge: 'Excursion', title: 'Passage Chefchaouen & Route Tétouan', titleAr: 'المرور بشفشاون والتوجه إلى تطوان', desc: 'Excursion journée complète dans la ville bleue (passage sans nuitée) puis installation à Tétouan.', descAr: 'زيارة المدينة الزرقاء شفشاون ثم المبيت بتطوان.' },
+              { day: 'JOUR 04', badge: 'Inclus', title: 'Tétouan & Corniche Al Hoceima (Passage)', titleAr: 'تطوان وكورنيش الحسيمة', desc: 'Découverte de la médina classée UNESCO, sortie panoramique Al Hoceima puis retour.', descAr: 'استكشاف تطوان وخروج بانورامي نحو الحسيمة.' }
+            ]
+          },
+          {
+            id: 902,
+            cat: 'Packs Nationaux',
+            name: 'WEEK-END MERZOUGA, ERFOUD & RISSANI 02N',
+            dest: 'MRZ',
+            status: 'Actif',
+            durationNights: 2,
+            price: '1.150 MAD',
+            dates: 2,
+            hotels: 0,
+            mode: 'Prix par date & groupe',
+            publishedOnSite: true,
+            cities: [
+              { city: 'OUARZAZATE', nights: 0, stayType: 'passage' },
+              { city: 'MERZOUGA', nights: 2, stayType: 'nuitee' }
+            ],
+            departures: [
+              { depart: '22/01/2027', retour: '24/01/2027', nights: 2 },
+              { depart: '05/02/2027', retour: '07/02/2027', nights: 2 }
+            ],
+            nationalTransport: {
+              mode: 'Autocar Grand Tourisme 51 pl.',
+              capacity: 51,
+              pickupPoints: ['Casablanca — Casa Voyageurs', 'Rabat — Ville', 'Marrakech — Gare', 'Agadir — Massira'],
+              departureGroups: [
+                { id: 'NG-902-1', name: 'Départ Axe (Casa + Rabat)', pickupCities: ['Casablanca — Casa Voyageurs', 'Rabat — Ville'], mode: 'Autocar Grand Tourisme 51 pl.', capacity: 51, priceDouble: 1150, priceSingle: 1550, priceChild: 890, b2bMode: 'own_bus', b2bQuota: 10, collabAgencies: [], notes: '' },
+                { id: 'NG-902-2', name: 'Départ Sud (Agadir + Marrakech)', pickupCities: ['Agadir — Massira', 'Marrakech — Gare'], mode: 'Minibus VIP 17 pl.', capacity: 17, priceDouble: 1250, priceSingle: 1650, priceChild: 950, b2bMode: 'own_bus', b2bQuota: 4, collabAgencies: [], notes: '' }
+              ]
+            },
+            hotelGrid: [],
+            included: ['Autocar climatisé A/R', '2 nuits en demi-pension (bivouac/hôtel 4★)', 'Excursion dromadaires au coucher du soleil', 'Soirée folklore saharienne'],
+            excluded: ['Quad / Buggy en option', 'Boissons & pourboires']
+          }
+        );
+      }
+      if (Array.isArray(state.reservations) && !state.reservations.some(r => r.id === 'RES-NAT-01')) {
+        state.reservations.unshift(
+          {
+            id: 'RES-NAT-01', depart: '15/01/2027', retour: '19/01/2027', nights: 4, grille: 'National',
+            client: 'FASSI DRISS', phone: '+212 664-510004',
+            pack: 'NORD & RIF 2026 04N — TANGER, CHEFCHAOUEN & TÉTOUAN',
+            nationalGroupId: 'NG-901-2',
+            source: 'B2C Direct', agence: '', agent: 'AMINE AHMAR AYNINE',
+            hotel: 'Selon programme (Tanger / Tétouan)', room: 'DOUBLE',
+            prixPublic: 3700, commission: 0, reduction: 0, payeNum: 1850,
+            billet: 'Autocar', vol: '', addon: '-', activities: 'Inclus',
+            total: '3.700 MAD', paye: '1.850 MAD', reste: '1.850 MAD', status: 'Partiel',
+            notes: 'Ramassage Casa Voyageurs — CIN validée',
+            rooms: [{ id: 'R1', type: 'DOUBLE', principal: 'FASSI DRISS' }],
+            travelers: [
+              { id: 'T1', name: 'FASSI DRISS', role: 'Principal', ageCat: 'double', roomId: 'R1', price: 1850, bookedBasePrice: 1850, cin: 'JC9210', pickupPoint: 'Casablanca — Casa Voyageurs', excursions: [] },
+              { id: 'T2', name: 'FASSI MERIEM', role: 'Conjoint', ageCat: 'double', roomId: 'R1', price: 1850, bookedBasePrice: 1850, cin: 'JC9211', pickupPoint: 'Rabat — Ville', excursions: [] }
+            ],
+            fraisSupp: []
+          },
+          {
+            id: 'RES-NAT-02', depart: '15/01/2027', retour: '19/01/2027', nights: 4, grille: 'National',
+            client: 'SQALLI NABIL', phone: '+212 666-510006',
+            pack: 'NORD & RIF 2026 04N — TANGER, CHEFCHAOUEN & TÉTOUAN',
+            nationalGroupId: 'NG-901-1',
+            source: 'B2B Revendeur', agence: 'ALFAROUK TRAVELS', b2bMode: 'net_agence', commPerPax: 200,
+            agent: 'RIDA BELAZIZ',
+            hotel: 'Selon programme (Tanger / Tétouan)', room: 'DOUBLE',
+            prixPublic: 3900, commission: 400, reduction: 0, payeNum: 3500,
+            billet: 'Autocar', vol: '', addon: '-', activities: 'Inclus',
+            total: '3.900 MAD', paye: '3.500 MAD', reste: '0 MAD', status: 'Payé',
+            notes: 'Groupe Sud — Agadir Massira',
+            rooms: [{ id: 'R1', type: 'DOUBLE', principal: 'SQALLI NABIL' }],
+            travelers: [
+              { id: 'T1', name: 'SQALLI NABIL', role: 'Principal', ageCat: 'double', roomId: 'R1', price: 1950, bookedBasePrice: 1950, cin: 'JC9216', pickupPoint: 'Agadir — Massira', excursions: [] },
+              { id: 'T2', name: 'SQALLI HOUDA', role: 'Conjoint', ageCat: 'double', roomId: 'R1', price: 1950, bookedBasePrice: 1950, cin: 'JC9217', pickupPoint: 'Marrakech — Gare', excursions: [] }
+            ],
+            fraisSupp: []
+          }
+        );
+      }
+
       snapshotExistingReservationsPrices();
+      setTimeout(() => { try { ingestPendingSiteLeads(true); syncPublicSiteStorage(); } catch(e) {} }, 250);
     }
 
     function isAgencyOnlinePlatform(a) {
@@ -36540,6 +37414,15 @@ function doPost(e) {
           unitCost: legacyCost,
           groupCost: 0,
           roomCosts: makeEmptyDmcRoomCosts(),
+          contractRef: '',
+          contractValidFrom: '',
+          contractValidTo: '',
+          contractTolerancePct: 2,
+          contractVerified: false,
+          contractVerifiedAt: '',
+          contractRoomCosts: makeEmptyDmcRoomCosts(),
+          contractUnitCost: 0,
+          contractGroupCost: 0,
           quoteRef: '',
           notes: ''
         }];
@@ -36557,6 +37440,15 @@ function doPost(e) {
             unitCost: Math.max(0, Number(it?.unitCost) || 0),
             groupCost: Math.max(0, Number(it?.groupCost) || 0),
             roomCosts: makeEmptyDmcRoomCosts(it?.roomCosts),
+            contractRef: String(it?.contractRef || ''),
+            contractValidFrom: String(it?.contractValidFrom || ''),
+            contractValidTo: String(it?.contractValidTo || ''),
+            contractTolerancePct: it?.contractTolerancePct !== undefined ? Math.max(0, Number(it.contractTolerancePct) || 0) : 2,
+            contractVerified: Boolean(it?.contractVerified),
+            contractVerifiedAt: String(it?.contractVerifiedAt || ''),
+            contractRoomCosts: makeEmptyDmcRoomCosts(it?.contractRoomCosts),
+            contractUnitCost: Math.max(0, Number(it?.contractUnitCost) || 0),
+            contractGroupCost: Math.max(0, Number(it?.contractGroupCost) || 0),
             quoteRef: String(it?.quoteRef || ''),
             notes: String(it?.notes || '')
           };
@@ -36766,6 +37658,155 @@ function doPost(e) {
       `;
     }
 
+    function evaluatePackDmcItemVerification(it, packObj) {
+      if (!it) return { status: 'unverified', maxDiffPct: 0, diffs: [], isExpired: false, label: '○ Non vérifié', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      const tol = Math.max(0, Number(it.contractTolerancePct ?? 2));
+      const toIso = (dt) => {
+        const str = String(dt || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+        const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : '';
+      };
+      const validToIso = toIso(it.contractValidTo);
+      const isExpired = Boolean(validToIso && ((packObj?.departures || []).some(d => { const di = toIso(d?.depart); return di && di > validToIso; }) || (validToIso < getTodayIso())));
+      const diffs = [];
+      let hasAnyContractPrice = false;
+      let maxDiffPct = 0;
+      const compareVal = (key, label, entered, contract) => {
+        const e = Number(entered) || 0;
+        const c = Number(contract) || 0;
+        if (c > 0) hasAnyContractPrice = true;
+        if (c <= 0 && e <= 0) return;
+        const diff = e - c;
+        const diffPct = c > 0 ? Math.abs(diff / c) * 100 : (e > 0 ? 100 : 0);
+        if (c > 0 && diffPct > maxDiffPct) maxDiffPct = diffPct;
+        const st = c <= 0 ? 'missing_contract' : (diffPct <= tol ? 'ok' : 'mismatch');
+        diffs.push({ key, label, entered: e, contract: c, diff, diffPct, status: st });
+      };
+      if (it.pricingMode === 'per_room_type') {
+        DMC_ROOM_FIELDS.forEach(rf => compareVal(rf.key, rf.label, it.roomCosts?.[rf.key], it.contractRoomCosts?.[rf.key]));
+      } else if (it.pricingMode === 'group_flat') {
+        compareVal('group', 'Forfait groupe', it.groupCost, it.contractGroupCost);
+      } else {
+        compareVal('unit', 'Coût / personne', it.unitCost, it.contractUnitCost);
+      }
+      const hasMismatch = diffs.some(x => x.status === 'mismatch');
+      if (isExpired) return { status: 'expired', maxDiffPct, diffs, isExpired: true, label: '⛔ Contrat expiré', cls: 'bg-rose-100 text-rose-800 border-rose-300' };
+      if (!hasAnyContractPrice) return { status: 'unverified', maxDiffPct: 0, diffs, isExpired: false, label: '○ Contrat à saisir', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      if (hasMismatch) return { status: 'mismatch', maxDiffPct, diffs, isExpired: false, label: `⚠ Écart ${maxDiffPct.toFixed(1)}%`, cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+      if (it.contractVerified) return { status: 'ok', maxDiffPct, diffs, isExpired: false, label: '✓ Vérifié conforme', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' };
+      return { status: 'ok', maxDiffPct, diffs, isExpired: false, label: '✓ Conforme (à valider)', cls: 'bg-sky-50 text-sky-800 border-sky-200' };
+    }
+
+    function getPackDmcVerificationSummary(p) {
+      if (!p || !Array.isArray(p.dmcItems) || !p.dmcItems.length) return null;
+      const evals = p.dmcItems.map(it => evaluatePackDmcItemVerification(it, p));
+      if (evals.some(e => e.status === 'expired')) return { status: 'expired', label: '⛔ DMC expiré', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+      if (evals.some(e => e.status === 'mismatch')) return { status: 'mismatch', label: '⚠ Écart DMC', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+      if (p.dmcItems.every(it => it.contractVerified) && evals.every(e => e.status === 'ok')) return { status: 'ok', label: '✓ Contrat OK', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      return { status: 'unverified', label: '○ DMC à vérifier', cls: 'bg-slate-50 text-slate-500 border-slate-200' };
+    }
+
+    function copyDmcEnteredToContract(idx) {
+      if (!_packDraft?.dmcItems?.[idx]) return;
+      const it = _packDraft.dmcItems[idx];
+      if (it.pricingMode === 'per_room_type') {
+        it.contractRoomCosts = makeEmptyDmcRoomCosts(it.roomCosts);
+      } else if (it.pricingMode === 'group_flat') {
+        it.contractGroupCost = Number(it.groupCost) || 0;
+      } else {
+        it.contractUnitCost = Number(it.unitCost) || 0;
+      }
+      showToast('Coûts saisis copiés vers Prix Contrat DMC', 'info');
+      renderPackEditorModal();
+    }
+
+    function toggleDmcContractVerified(idx) {
+      if (!_packDraft?.dmcItems?.[idx]) return;
+      const it = _packDraft.dmcItems[idx];
+      it.contractVerified = !it.contractVerified;
+      it.contractVerifiedAt = it.contractVerified ? getTodayFr() : '';
+      showToast(it.contractVerified ? 'Contrat DMC marqué vérifié' : 'Validation contrat retirée', 'info');
+      renderPackEditorModal();
+    }
+
+    function updatePackDmcContractCost(idx, fieldKey, val) {
+      const it = _packDraft?.dmcItems?.[idx];
+      if (!it) return;
+      const num = Math.max(0, Number(val) || 0);
+      if (fieldKey === 'unit') it.contractUnitCost = num;
+      else if (fieldKey === 'group') it.contractGroupCost = num;
+      else {
+        if (!it.contractRoomCosts) it.contractRoomCosts = makeEmptyDmcRoomCosts();
+        it.contractRoomCosts[fieldKey] = num;
+      }
+      it.contractVerified = false;
+      const box = document.getElementById('dmcContractVerifyBox_' + idx);
+      if (box) box.outerHTML = renderDmcContractVerifyBoxHtml(_packDraft, it, idx);
+    }
+
+    function renderDmcContractVerifyBoxHtml(p, it, idx) {
+      const ev = evaluatePackDmcItemVerification(it, p);
+      const cur = escapeHtml(it.currency || 'MAD');
+      const scopeCity = it.scope && it.scope !== 'ALL' ? canonicalCityName(it.scope) : '';
+      const dbHotelsInCity = scopeCity ? getHotelsForCityStrict(scopeCity) : (p.hotelGrid || []);
+      const rows = ev.diffs.filter(d => d.entered > 0 || d.contract > 0 || it.pricingMode !== 'per_room_type');
+      return `
+        <div id="dmcContractVerifyBox_${idx}" class="sm:col-span-12 mt-1 p-2.5 rounded-xl bg-white border ${ev.status==='expired'?'border-rose-300':(ev.status==='mismatch'?'border-amber-300':(ev.status==='ok'&&it.contractVerified?'border-emerald-300':'border-slate-200'))} space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10.5px] font-extrabold text-[#16325C]">Vérification Contrat DMC</span>
+              <span class="badge ${ev.cls} border text-[9.5px] font-extrabold">${escapeHtml(ev.label)}</span>
+              ${it.contractVerified && it.contractVerifiedAt ? `<span class="text-[9.5px] text-emerald-700 font-semibold">le ${escapeHtml(it.contractVerifiedAt)}</span>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" onclick="copyDmcEnteredToContract(${idx})" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[9.5px] font-bold">Copier Saisi → Contrat</button>
+              <button type="button" onclick="toggleDmcContractVerified(${idx})" class="px-2 py-0.5 rounded border text-[9.5px] font-bold ${it.contractVerified?'bg-emerald-600 text-white border-emerald-600':'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'}">${it.contractVerified ? '✓ Vérifié' : 'Marquer vérifié'}</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px]">
+            <div>
+              <label class="font-bold text-slate-500 block">Réf. Contrat</label>
+              <input value="${escapeHtml(it.contractRef || '')}" oninput="updatePackDmcItem(${idx}, 'contractRef', this.value, false)" placeholder="CTR-2026-..." class="crm-input w-full py-1 text-[10.5px] bg-slate-50 font-mono" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-500 block">Valide du</label>
+              <input type="date" value="${escapeHtml(it.contractValidFrom || '')}" onchange="updatePackDmcItem(${idx}, 'contractValidFrom', this.value, true)" class="crm-input w-full py-1 text-[10.5px] bg-slate-50 font-mono" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-500 block">Valide jusqu'au</label>
+              <input type="date" value="${escapeHtml(it.contractValidTo || '')}" onchange="updatePackDmcItem(${idx}, 'contractValidTo', this.value, true)" class="crm-input w-full py-1 text-[10.5px] bg-slate-50 font-mono ${ev.isExpired?'border-rose-400 bg-rose-50':''}" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-500 block">Tolérance écart (%)</label>
+              <input type="number" min="0" max="50" step="0.5" value="${Number(it.contractTolerancePct ?? 2)}" onchange="updatePackDmcItem(${idx}, 'contractTolerancePct', Number(this.value)||0, true)" class="crm-input w-full py-1 text-[10.5px] bg-slate-50 font-mono text-center" />
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="crm-table text-[10.5px]">
+              <thead><tr><th>TYPE / CHAMBRE</th><th class="text-right">COÛT SAISI (${cur})</th><th class="text-right">PRIX CONTRAT (${cur})</th><th class="text-right">ÉCART</th><th class="text-center">STATUT</th></tr></thead>
+              <tbody>
+                ${(it.pricingMode === 'per_room_type' ? DMC_ROOM_FIELDS.map(rf => ({ key: rf.key, label: rf.label, entered: Number(it.roomCosts?.[rf.key])||0, contract: Number(it.contractRoomCosts?.[rf.key])||0 })) : [{ key: it.pricingMode==='group_flat'?'group':'unit', label: it.pricingMode==='group_flat'?'Forfait groupe':'Coût / personne', entered: Number(it.pricingMode==='group_flat'?it.groupCost:it.unitCost)||0, contract: Number(it.pricingMode==='group_flat'?it.contractGroupCost:it.contractUnitCost)||0 }]).map(row => {
+                  const diff = row.entered - row.contract;
+                  const pct = row.contract > 0 ? (diff / row.contract) * 100 : 0;
+                  const tol = Math.max(0, Number(it.contractTolerancePct ?? 2));
+                  const st = row.contract <= 0 && row.entered <= 0 ? 'empty' : (row.contract <= 0 ? 'missing' : (Math.abs(pct) <= tol ? 'ok' : 'mismatch'));
+                  const badge = st === 'ok' ? '<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">✓ OK</span>' : (st === 'mismatch' ? '<span class="badge bg-amber-100 text-amber-900 border border-amber-300">⚠ Écart</span>' : (st === 'missing' ? '<span class="badge bg-slate-100 text-slate-500">À saisir</span>' : '<span class="text-slate-300">—</span>'));
+                  return `<tr>
+                    <td class="font-bold text-slate-700">${escapeHtml(row.label)}</td>
+                    <td class="text-right font-mono">${row.entered.toLocaleString('fr-FR')}</td>
+                    <td class="text-right"><input type="number" min="0" step="any" value="${row.contract}" onchange="updatePackDmcContractCost(${idx}, '${row.key}', this.value)" class="crm-input w-24 py-0.5 px-1.5 text-right font-mono text-[10.5px] bg-white ml-auto" /></td>
+                    <td class="text-right font-mono font-bold ${st==='mismatch'?(diff>0?'text-rose-600':'text-amber-700'):'text-slate-500'}">${row.contract>0 ? `${diff>=0?'+':''}${diff.toLocaleString('fr-FR')} (${pct>=0?'+':''}${pct.toFixed(1)}%)` : '—'}</td>
+                    <td class="text-center">${badge}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${dbHotelsInCity.length ? `<div class="text-[9.5px] text-slate-500 flex flex-wrap items-center gap-1.5"><span class="font-bold">Réf. DB (${escapeHtml(scopeCity || 'Pack')}) :</span>${dbHotelsInCity.slice(0,4).map(h => `<span class="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200">${escapeHtml(h.name)}${h.costHotel?` · ${fmtMad(h.costHotel)}`:''}</span>`).join('')}</div>` : ''}
+        </div>`;
+    }
+
     function renderPackDmcEditorHtml(p) {
       ensurePackDmcItems(p);
       const isMulti = p.dmcMode === 'multi';
@@ -36898,6 +37939,7 @@ function doPost(e) {
                   <input type="text" value="${escapeHtml(it.notes || '')}" oninput="updatePackDmcItem(${idx}, 'notes', this.value, false)" class="crm-input w-full bg-white" placeholder="Ex: Inclut dîner croisière, taxe locale exclue..." />
                 </div>
               ` : ''}
+              ${renderDmcContractVerifyBoxHtml(p, it, idx)}
             </div>
           </div>
         `;
@@ -38687,13 +39729,97 @@ function doPost(e) {
         p.nationalTransport = {
           mode: 'Autocar Grand Tourisme 51 pl.',
           capacity: 51,
-          pickupPoints: ['Agadir — Massira', 'Casablanca — Casa Voyageurs', 'Marrakech — Gare']
+          pickupPoints: ['Agadir — Massira', 'Casablanca — Casa Voyageurs', 'Marrakech — Gare'],
+          departureGroups: []
         };
       }
       if (!Array.isArray(p.nationalTransport.pickupPoints)) {
         p.nationalTransport.pickupPoints = [];
       }
+      if (!Array.isArray(p.nationalTransport.departureGroups)) {
+        p.nationalTransport.departureGroups = [];
+      }
+      if (!p.nationalTransport.departureGroups.length) {
+        p.nationalTransport.departureGroups.push({
+          id: 'NG-' + (p.id || 'NEW') + '-1',
+          name: 'Départ Principal',
+          pickupCities: p.nationalTransport.pickupPoints.slice(),
+          mode: p.nationalTransport.mode || 'Autocar Grand Tourisme 51 pl.',
+          capacity: Number(p.nationalTransport.capacity) || 51,
+          priceDouble: Number(p.hotelGrid?.[0]?.double) || 0,
+          priceSingle: Number(p.hotelGrid?.[0]?.single) || 0,
+          priceChild: Number(p.hotelGrid?.[0]?.enf4_11) || 0,
+          b2bMode: 'own_bus',
+          b2bQuota: 0,
+          collabAgencies: [],
+          notes: ''
+        });
+      }
       return p.nationalTransport;
+    }
+    function ensureNationalDepartureGroups(p) {
+      return ensureNationalTransportDefaults(p)?.departureGroups || [];
+    }
+    function getNationalGroupStats(packName, groupId, departDate = '') {
+      const pName = String(packName || '').trim();
+      const matched = (state.reservations || []).filter(r => {
+        if (isResCancelled(r)) return false;
+        if (pName && r.pack !== pName) return false;
+        if (departDate && r.depart !== departDate) return false;
+        if (groupId && String(r.nationalGroupId || '') !== String(groupId)) return false;
+        return true;
+      });
+      let total = 0, b2c = 0, b2b = 0;
+      matched.forEach(r => {
+        const pax = Math.max(1, (r.travelers || []).length || 1);
+        total += pax;
+        if (String(r.source || '').includes('B2B') || String(r.source || '').includes('Partenaire')) b2b += pax;
+        else b2c += pax;
+      });
+      return { total, b2c, b2b, dossiers: matched.length };
+    }
+    function addNationalDepartureGroup() {
+      if (!_packDraft) return;
+      const nt = ensureNationalTransportDefaults(_packDraft);
+      const n = nt.departureGroups.length + 1;
+      nt.departureGroups.push({
+        id: 'NG-' + Date.now().toString().slice(-5) + '-' + n,
+        name: 'Départ #' + n,
+        pickupCities: [],
+        mode: 'Autocar Grand Tourisme 51 pl.',
+        capacity: 51,
+        priceDouble: Number(_packDraft.hotelGrid?.[0]?.double) || 0,
+        priceSingle: Number(_packDraft.hotelGrid?.[0]?.single) || 0,
+        priceChild: Number(_packDraft.hotelGrid?.[0]?.enf4_11) || 0,
+        b2bMode: 'own_bus',
+        b2bQuota: 0,
+        collabAgencies: [],
+        notes: ''
+      });
+      renderPackEditorModal();
+    }
+    function removeNationalDepartureGroup(gIdx) {
+      const nt = ensureNationalTransportDefaults(_packDraft);
+      if (!nt || nt.departureGroups.length <= 1) return;
+      nt.departureGroups.splice(gIdx, 1);
+      renderPackEditorModal();
+    }
+    function addNationalGroupPickup(gIdx, val) {
+      const nt = ensureNationalTransportDefaults(_packDraft);
+      const grp = nt?.departureGroups?.[gIdx];
+      const clean = String(val || '').trim();
+      if (!grp || !clean) return;
+      if (!Array.isArray(grp.pickupCities)) grp.pickupCities = [];
+      if (!grp.pickupCities.includes(clean)) grp.pickupCities.push(clean);
+      if (!nt.pickupPoints.includes(clean)) nt.pickupPoints.push(clean);
+      renderPackEditorModal();
+    }
+    function removeNationalGroupPickup(gIdx, pIdx) {
+      const nt = ensureNationalTransportDefaults(_packDraft);
+      const grp = nt?.departureGroups?.[gIdx];
+      if (!grp || !Array.isArray(grp.pickupCities)) return;
+      grp.pickupCities.splice(pIdx, 1);
+      renderPackEditorModal();
     }
     function setPackCategory(cat) {
       if (!_packDraft) return;
@@ -39162,8 +40288,18 @@ function doPost(e) {
                           <select onchange="_packDraft.cities[${ci}].city=this.value; renderPackEditorModal()" class="bg-white border border-sky-200 rounded px-2 py-1 outline-none font-bold text-xs text-slate-800 cursor-pointer">
                             ${destAllowedCities.map(ct => `<option value="${escapeHtml(ct)}" ${effectiveCity===ct?'selected':''}>${escapeHtml(ct)}</option>`).join('')}
                           </select>
-                          <input type="number" min="1" max="60" value="${c.nights}" oninput="_packDraft.cities[${ci}].nights=Number(this.value)||1" class="w-16 min-w-[64px] bg-white border border-sky-200 rounded px-2 py-1 text-center font-mono font-bold text-xs text-slate-900" title="Nombre de nuits" />
-                          <span class="text-[11px] text-slate-600 font-semibold">nuits</span>
+                          ${p.cat === 'Packs Nationaux' ? `
+                            <select onchange="_packDraft.cities[${ci}].stayType=this.value; _packDraft.cities[${ci}].nights=(this.value==='passage'?0:Math.max(1,Number(_packDraft.cities[${ci}].nights)||1)); renderPackEditorModal()" class="bg-white border ${c.stayType==='passage'?'border-amber-300 text-amber-800':'border-emerald-300 text-emerald-800'} rounded px-1.5 py-1 font-bold text-[10.5px] cursor-pointer" title="Type d'étape">
+                              <option value="nuitee" ${c.stayType!=='passage'?'selected':''}>Nuitée</option>
+                              <option value="passage" ${c.stayType==='passage'?'selected':''}>Passage</option>
+                            </select>
+                            ${c.stayType === 'passage'
+                              ? `<span class="text-[10px] font-bold text-amber-700 px-1">0 nuit</span>`
+                              : `<input type="number" min="1" max="60" value="${Math.max(1, Number(c.nights)||1)}" oninput="_packDraft.cities[${ci}].nights=Number(this.value)||1" class="w-14 bg-white border border-sky-200 rounded px-1.5 py-1 text-center font-mono font-bold text-xs text-slate-900" title="Nombre de nuits" /><span class="text-[10.5px] text-slate-600 font-semibold">n.</span>`}
+                          ` : `
+                            <input type="number" min="1" max="60" value="${c.nights}" oninput="_packDraft.cities[${ci}].nights=Number(this.value)||1" class="w-16 min-w-[64px] bg-white border border-sky-200 rounded px-2 py-1 text-center font-mono font-bold text-xs text-slate-900" title="Nombre de nuits" />
+                            <span class="text-[11px] text-slate-600 font-semibold">nuits</span>
+                          `}
                           ${p.cities.length > 1 ? `
                             <div class="inline-flex items-center gap-0.5 ml-0.5">
                               ${ci > 0 ? `<button type="button" onclick="movePackCityRow(${ci},-1)" class="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-[10px]" title="Monter">↑</button>` : ''}
@@ -39192,11 +40328,12 @@ function doPost(e) {
                         const strictDb = getHotelsForCityStrict(ct);
                         const chosenIds = Array.isArray(p.cityHotels[ct]) ? p.cityHotels[ct].map(Number) : [];
                         const safeCt = ct.replace(/'/g, "\\'");
+                        const isPassageOnly = p.cat === 'Packs Nationaux' && (p.cities || []).some(cx => canonicalCityName(cx.city) === canonicalCityName(ct)) && !(p.cities || []).some(cx => canonicalCityName(cx.city) === canonicalCityName(ct) && cx.stayType !== 'passage' && (Number(cx.nights) > 0 || cx.stayType === 'nuitee'));
                         return `
-                          <div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                          <div class="p-2.5 rounded-xl ${isPassageOnly && !chosenIds.length ? 'bg-amber-50/40 border border-dashed border-amber-300' : 'bg-white border border-slate-200'} space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                               <span class="font-extrabold text-[#16325C] text-[11px] uppercase">${escapeHtml(ct)}</span>
-                              <span class="badge bg-sky-50 text-sky-800 border border-sky-200 text-[9.5px] font-bold">${chosenIds.length} retenu(s) · ${strictDb.length} DB</span>
+                              ${isPassageOnly ? `<span class="badge bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-bold">Passage · hôtel opt.</span>` : `<span class="badge bg-sky-50 text-sky-800 border border-sky-200 text-[9.5px] font-bold">${chosenIds.length} retenu(s) · ${strictDb.length} DB</span>`}
                             </div>
                             <div class="flex flex-wrap gap-1 min-h-[22px]">
                               ${chosenIds.length ? chosenIds.map(hid => {
@@ -39568,42 +40705,100 @@ function doPost(e) {
             ` : `
             ${p.cat === 'Packs Nationaux' ? (() => {
               const nt = ensureNationalTransportDefaults(p);
+              const groups = nt.departureGroups || [];
               const modes = ['Autocar Grand Tourisme 51 pl.', 'Minibus VIP 17 pl.', '4×4 Sahara', 'Vol Domestique', 'Train ONCF', 'Hébergement seul'];
+              const collabAgOpts = (state.agences || []).map(a => a.name).filter(Boolean);
               return `
-                <div class="p-3.5 rounded-xl bg-teal-50/50 border border-teal-200 space-y-2.5">
+                <div class="p-3.5 rounded-xl bg-teal-50/50 border border-teal-200 space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div class="font-extrabold text-teal-950 flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full bg-teal-700 text-white font-extrabold text-[10px] inline-flex items-center justify-center">🚌</span>
-                        <span>Transport &amp; Points de Ramassage (National — ${escapeHtml(getAgencyHomeCountry())})</span>
+                        <span>Groupes de Départ, Véhicules &amp; Ramassages (National — ${escapeHtml(getAgencyHomeCountry())})</span>
                       </div>
-                      <div class="text-[10.5px] text-teal-900/80">Structure adaptée aux programmes locaux (ex: Autocar 51 places, points de départ / ramassage, CIN uniquement).</div>
+                      <div class="text-[10.5px] text-teal-900/80">Une même destination peut avoir plusieurs groupes de départ (ex : Départ 1 Agadir+Marrakech, Départ 2 Casa+Rabat, Départ 3 Fès+Meknès), chacun avec son véhicule, son tarif et son quota B2B.</div>
                     </div>
+                    <button type="button" onclick="addNationalDepartureGroup()" class="px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold whitespace-nowrap">+ Ajouter un groupe de départ</button>
                   </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                    <div class="sm:col-span-6">
-                      <label class="text-[10px] font-bold text-teal-900 block mb-0.5">Mode de transport</label>
-                      <select onchange="ensureNationalTransportDefaults(_packDraft).mode=this.value; if(this.value.includes('51')) ensureNationalTransportDefaults(_packDraft).capacity=51; else if(this.value.includes('17')) ensureNationalTransportDefaults(_packDraft).capacity=17; renderPackEditorModal()" class="crm-input w-full py-1.5 text-[11px] font-bold bg-white">
-                        ${modes.map(m => `<option value="${escapeHtml(m)}" ${nt.mode===m?'selected':''}>${escapeHtml(m)}</option>`).join('')}
-                      </select>
-                    </div>
-                    <div class="sm:col-span-2">
-                      <label class="text-[10px] font-bold text-teal-900 block mb-0.5">Capacité (places)</label>
-                      <input type="number" min="1" value="${Number(nt.capacity)||51}" oninput="ensureNationalTransportDefaults(_packDraft).capacity=Number(this.value)||0" class="crm-input w-full py-1.5 text-[11px] font-bold bg-white text-center" />
-                    </div>
-                    <div class="sm:col-span-4 flex gap-1.5">
-                      <input id="natPickupInput" placeholder="Ajouter point (ex: Massira, Gare...)" class="crm-input flex-1 py-1.5 text-[11px] bg-white" onkeydown="if(event.key==='Enter'){event.preventDefault(); addNationalPickupPoint(this.value);}" />
-                      <button type="button" onclick="addNationalPickupPoint(document.getElementById('natPickupInput')?.value)" class="btn-primary text-[11px] py-1.5 px-2.5 whitespace-nowrap">+ Point</button>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[10px] font-bold text-teal-900">Points de ramassage :</span>
-                    ${nt.pickupPoints.length ? nt.pickupPoints.map((pt, ptIdx) => `
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-teal-300 text-teal-950 text-[10.5px] font-bold">
-                        ${escapeHtml(pt)}
-                        <button type="button" onclick="removeNationalPickupPoint(${ptIdx})" class="text-teal-600 hover:text-rose-600 font-bold">×</button>
-                      </span>
-                    `).join('') : `<span class="text-[10px] text-slate-500 italic">Aucun point défini</span>`}
+                  <div class="space-y-2.5">
+                    ${groups.map((grp, gIdx) => {
+                      const st = getNationalGroupStats(p.name, grp.id);
+                      const cap = Math.max(1, Number(grp.capacity) || 51);
+                      const rem = Math.max(0, cap - st.total);
+                      const fillPct = Math.min(100, Math.round((st.total / cap) * 100));
+                      return `
+                        <div class="p-3 rounded-xl bg-white border border-teal-200 space-y-2">
+                          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                              <span class="px-1.5 py-0.5 rounded bg-teal-700 text-white text-[10px] font-extrabold">G${gIdx + 1}</span>
+                              <input value="${escapeHtml(grp.name || '')}" oninput="ensureNationalDepartureGroups(_packDraft)[${gIdx}].name=this.value" placeholder="Ex: Départ Agadir + Marrakech" class="crm-input py-1 text-xs font-extrabold flex-1" />
+                            </div>
+                            <div class="flex items-center gap-2 text-[10.5px]">
+                              <span class="badge bg-teal-50 text-teal-900 border border-teal-200 font-bold">B2C: ${st.b2c} · B2B: ${st.b2b} · Reste: <b>${rem}/${cap}</b></span>
+                              ${groups.length > 1 ? `<button type="button" onclick="removeNationalDepartureGroup(${gIdx})" class="text-rose-600 font-bold hover:underline">Retirer</button>` : ''}
+                            </div>
+                          </div>
+                          <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${fillPct>=90?'bg-rose-500':(fillPct>=60?'bg-amber-500':'bg-teal-600')}" style="width:${fillPct}%"></div></div>
+                          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+                            <div class="sm:col-span-4">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Véhicule / Mode</label>
+                              <select onchange="const g=ensureNationalDepartureGroups(_packDraft)[${gIdx}]; g.mode=this.value; if(this.value.includes('51')) g.capacity=51; else if(this.value.includes('17')) g.capacity=17; renderPackEditorModal()" class="crm-input w-full py-1 text-[11px] font-bold bg-white">
+                                ${modes.map(m => `<option value="${escapeHtml(m)}" ${grp.mode===m?'selected':''}>${escapeHtml(m)}</option>`).join('')}
+                              </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Capacité</label>
+                              <input type="number" min="1" value="${cap}" oninput="ensureNationalDepartureGroups(_packDraft)[${gIdx}].capacity=Number(this.value)||1" class="crm-input w-full py-1 text-[11px] font-bold text-center font-mono" />
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Tarif Double</label>
+                              <input type="number" min="0" value="${Number(grp.priceDouble)||0}" oninput="ensureNationalDepartureGroups(_packDraft)[${gIdx}].priceDouble=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] font-mono text-right font-bold" />
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Tarif Single</label>
+                              <input type="number" min="0" value="${Number(grp.priceSingle)||0}" oninput="ensureNationalDepartureGroups(_packDraft)[${gIdx}].priceSingle=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] font-mono text-right" />
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Tarif Enfant</label>
+                              <input type="number" min="0" value="${Number(grp.priceChild)||0}" oninput="ensureNationalDepartureGroups(_packDraft)[${gIdx}].priceChild=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] font-mono text-right" />
+                            </div>
+                            <div class="sm:col-span-4">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Mode exploitation</label>
+                              <select onchange="ensureNationalDepartureGroups(_packDraft)[${gIdx}].b2bMode=this.value" class="crm-input w-full py-1 text-[11px] bg-white font-semibold">
+                                <option value="own_bus" ${grp.b2bMode!=='partner_pool'?'selected':''}>Propre véhicule à remplir (B2C + B2B)</option>
+                                <option value="partner_pool" ${grp.b2bMode==='partner_pool'?'selected':''}>Pooling / Envoi chez agence partenaire</option>
+                              </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Quota B2B</label>
+                              <input type="number" min="0" value="${Number(grp.b2bQuota)||0}" oninput="ensureNationalDepartureGroups(_packDraft)[${gIdx}].b2bQuota=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] font-mono text-center" />
+                            </div>
+                            <div class="sm:col-span-6">
+                              <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">Points de ramassage (ville / point précis)</label>
+                              <div class="flex gap-1">
+                                <input id="natGrpPt_${gIdx}" placeholder="Ex: Agadir — Massira" class="crm-input flex-1 py-1 text-[11px] bg-white" onkeydown="if(event.key==='Enter'){event.preventDefault(); addNationalGroupPickup(${gIdx}, this.value);}" />
+                                <button type="button" onclick="addNationalGroupPickup(${gIdx}, document.getElementById('natGrpPt_${gIdx}')?.value)" class="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 text-[10.5px] font-bold">+ Pt</button>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            ${(grp.pickupCities || []).length ? grp.pickupCities.map((pt, ptIdx) => `
+                              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-950 text-[10px] font-bold">
+                                ${escapeHtml(pt)}
+                                <button type="button" onclick="removeNationalGroupPickup(${gIdx}, ${ptIdx})" class="text-teal-600 hover:text-rose-600 font-bold">×</button>
+                              </span>
+                            `).join('') : `<span class="text-[10px] text-slate-400 italic">Aucun point de ramassage défini pour ce groupe</span>`}
+                            ${collabAgOpts.length ? `
+                              <span class="ml-auto text-[10px] text-slate-500 font-semibold">Partenaire :</span>
+                              <select onchange="if(this.value){const g=ensureNationalDepartureGroups(_packDraft)[${gIdx}]; if(!Array.isArray(g.collabAgencies)) g.collabAgencies=[]; if(!g.collabAgencies.includes(this.value)) g.collabAgencies.push(this.value); this.value=''; renderPackEditorModal();}" class="crm-input py-0.5 text-[10px] bg-white max-w-[160px]">
+                                <option value="">+ Agence collab.</option>
+                                ${collabAgOpts.map(an => `<option value="${escapeHtml(an)}">${escapeHtml(an)}</option>`).join('')}
+                              </select>
+                            ` : ''}
+                          </div>
+                          ${(grp.collabAgencies || []).length ? `<div class="flex flex-wrap items-center gap-1 text-[10px]"><span class="font-bold text-purple-800">Agences collab. :</span>${grp.collabAgencies.map((an, ai) => `<span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 font-semibold">${escapeHtml(an)} <button type="button" onclick="ensureNationalDepartureGroups(_packDraft)[${gIdx}].collabAgencies.splice(${ai},1); renderPackEditorModal()" class="text-rose-500 font-bold">×</button></span>`).join('')}</div>` : ''}
+                        </div>`;
+                    }).join('')}
                   </div>
                 </div>
               `;
@@ -43048,61 +44243,334 @@ function doPost(e) {
       renderApp();
     }
 
+    function ensureComptaChargesAndAmortDefaults() {
+      if (!Array.isArray(state.fixedCharges)) state.fixedCharges = [];
+      state.fixedCharges = state.fixedCharges.map((c, idx) => ({
+        id: c.id || ('CHG-' + (idx + 1)),
+        branch: c.branch || 'Agadir',
+        category: c.category || 'Autre charge',
+        label: c.label || 'Charge',
+        frequency: ['Mensuelle', 'Trimestrielle', 'Annuelle', 'Ponctuelle'].includes(c.frequency) ? c.frequency : 'Mensuelle',
+        amount: Math.max(0, Number(c.amount) || 0),
+        dueDate: c.dueDate || c.month || '',
+        caisse: c.caisse || '',
+        paid: Boolean(c.paid),
+        active: c.active !== false,
+        note: c.note || ''
+      }));
+      if (!Array.isArray(state.amortizations)) {
+        state.amortizations = [
+          { id: 'AM-1', label: 'Mobilier & Bureaux Agadir', category: 'Mobilier', branch: 'Agadir', purchaseDate: '2026-01-15', cost: 45000, months: 60, residual: 0 },
+          { id: 'AM-2', label: 'Parc Informatique (6 PC & Imprimantes)', category: 'Informatique', branch: 'Partagé (Siège)', purchaseDate: '2026-03-01', cost: 36000, months: 36, residual: 0 },
+          { id: 'AM-3', label: 'Aménagement Succursale Casablanca', category: 'Aménagement', branch: 'Casablanca', purchaseDate: '2026-06-01', cost: 72000, months: 60, residual: 0 }
+        ];
+      }
+      if (!state.comptaObjectives || typeof state.comptaObjectives !== 'object') {
+        state.comptaObjectives = { targetMarginPct: 14, monthlyNetProfitGoal: 30000, workingDaysPerMonth: 26, avgTicketMad: 18500 };
+      }
+      if (!Array.isArray(state.adsCampaigns)) state.adsCampaigns = [];
+    }
+
+    function getMonthlyEquivalentCharge(c) {
+      if (!c || c.active === false) return 0;
+      const amt = Number(c.amount) || 0;
+      if (c.frequency === 'Annuelle') return amt / 12;
+      if (c.frequency === 'Trimestrielle') return amt / 3;
+      if (c.frequency === 'Ponctuelle') return amt;
+      return amt;
+    }
+
+    function computeAmortizationMetrics(a) {
+      const cost = Math.max(0, Number(a.cost) || 0);
+      const residual = Math.max(0, Math.min(cost, Number(a.residual) || 0));
+      const months = Math.max(1, Number(a.months) || 36);
+      const base = cost - residual;
+      const monthlyDotation = base / months;
+      let elapsed = 0;
+      if (a.purchaseDate && /^\d{4}-\d{2}-\d{2}$/.test(a.purchaseDate)) {
+        const pd = new Date(a.purchaseDate);
+        const now = new Date();
+        elapsed = Math.max(0, (now.getFullYear() - pd.getFullYear()) * 12 + (now.getMonth() - pd.getMonth()) + 1);
+      }
+      elapsed = Math.min(months, elapsed);
+      const cumulated = Math.min(base, monthlyDotation * elapsed);
+      const vnc = Math.max(residual, cost - cumulated);
+      const pctRecovered = base > 0 ? Math.min(100, Math.round((cumulated / base) * 100)) : 100;
+      return { cost, residual, months, base, monthlyDotation, elapsed, cumulated, vnc, pctRecovered };
+    }
+
+    function openAddOrEditChargeModal(idx = null) {
+      ensureComptaChargesAndAmortDefaults();
+      const isEdit = idx !== null && state.fixedCharges[idx];
+      const c = isEdit ? state.fixedCharges[idx] : { branch: 'Agadir', category: 'Loyer Bureau', label: '', frequency: 'Mensuelle', amount: 0, dueDate: '', caisse: '', paid: false, note: '' };
+      const activeCaisses = (state.caisses || []).filter(x => !x.archived);
+      openModal(isEdit ? 'Modifier la charge' : 'Nouvelle charge (Comptabilité)', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="sm:col-span-2"><label class="font-bold text-slate-600 block mb-1">Libellé *</label><input id="chgLabel" value="${escapeHtml(c.label)}" placeholder="Ex: Loyer Bureau, CNSS, Assurance, Abonnement SaaS..." class="crm-input w-full bg-white font-bold" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Catégorie</label><select id="chgCat" class="crm-input w-full bg-white">${['Loyer Bureau','Salaires Équipe','CNSS / Charges Sociales','Tech & Télécom','Électricité & Eau','Assurance','Impôts & Taxes','Marketing / Com','Déplacements','Honoraires / Comptable','Autre charge'].map(k => `<option ${c.category===k?'selected':''}>${k}</option>`).join('')}</select></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Succursale</label><select id="chgBranch" class="crm-input w-full bg-white">${['Agadir','Casablanca','Partagé (Siège)'].map(b => `<option ${c.branch===b?'selected':''}>${b}</option>`).join('')}</select></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Périodicité *</label><select id="chgFreq" class="crm-input w-full bg-white font-bold">${['Mensuelle','Trimestrielle','Annuelle','Ponctuelle'].map(fr => `<option ${c.frequency===fr?'selected':''}>${fr}</option>`).join('')}</select></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Montant brut (MAD) *</label><input id="chgAmt" type="number" min="0" step="0.01" value="${Number(c.amount)||0}" class="crm-input w-full bg-white font-mono font-bold" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Échéance / Mois</label><input id="chgDue" value="${escapeHtml(c.dueDate||'')}" placeholder="Ex: Le 05 / mois ou 03/2027" class="crm-input w-full bg-white font-mono" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Caisse / Banque</label><select id="chgCaisse" class="crm-input w-full bg-white"><option value="">— Non définie —</option>${activeCaisses.map(x => `<option value="${escapeHtml(x.name)}" ${c.caisse===x.name?'selected':''}>${escapeHtml(x.name)}</option>`).join('')}</select></div>
+          <div class="sm:col-span-2 flex items-center gap-2"><input id="chgPaid" type="checkbox" ${c.paid?'checked':''} class="accent-emerald-600 w-4 h-4" /><label for="chgPaid" class="font-bold text-slate-700">Marquer comme payée</label></div>
+          <div class="sm:col-span-2"><label class="font-bold text-slate-600 block mb-1">Note</label><input id="chgNote" value="${escapeHtml(c.note||'')}" class="crm-input w-full bg-white" /></div>
+        </div>
+      `, `<button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button><button type="button" onclick="saveChargeModal(${isEdit ? idx : 'null'})" class="btn-primary">Enregistrer</button>`, { modalKey: 'compta_modal' });
+    }
+
+    function saveChargeModal(idx) {
+      const label = (document.getElementById('chgLabel')?.value || '').trim();
+      const amount = Math.max(0, Number(document.getElementById('chgAmt')?.value) || 0);
+      if (!label) { showToast('Le libellé de la charge est obligatoire', 'warn'); return; }
+      const obj = {
+        id: idx !== null ? state.fixedCharges[idx].id : ('CHG-' + Date.now().toString().slice(-5)),
+        label,
+        category: document.getElementById('chgCat')?.value || 'Autre charge',
+        branch: document.getElementById('chgBranch')?.value || 'Agadir',
+        frequency: document.getElementById('chgFreq')?.value || 'Mensuelle',
+        amount,
+        dueDate: (document.getElementById('chgDue')?.value || '').trim(),
+        caisse: document.getElementById('chgCaisse')?.value || '',
+        paid: Boolean(document.getElementById('chgPaid')?.checked),
+        active: true,
+        note: (document.getElementById('chgNote')?.value || '').trim()
+      };
+      if (idx !== null) state.fixedCharges[idx] = obj;
+      else state.fixedCharges.unshift(obj);
+      flushCrmStateNow();
+      closeModal();
+      showToast(`Charge « ${label} » enregistrée (${obj.frequency})`, 'success');
+      renderApp();
+    }
+
+    function openAddAmortizationModal() {
+      openModal('Nouvelle Immobilisation / Amortissement (CAPEX)', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="sm:col-span-2"><label class="font-bold text-slate-600 block mb-1">Désignation du matériel / investissement *</label><input id="amLabel" placeholder="Ex: Bureaux, PC, Climatiseur, Aménagement, Enseigne..." class="crm-input w-full bg-white font-bold" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Catégorie</label><select id="amCat" class="crm-input w-full bg-white">${['Mobilier','Informatique','Aménagement','Véhicule','Logiciel / Licence','Autre'].map(k => `<option>${k}</option>`).join('')}</select></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Succursale</label><select id="amBranch" class="crm-input w-full bg-white">${['Agadir','Casablanca','Partagé (Siège)'].map(b => `<option>${b}</option>`).join('')}</select></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Date d'achat</label><input id="amDate" type="date" value="${getTodayIso()}" class="crm-input w-full bg-white font-mono" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Coût d'acquisition (MAD) *</label><input id="amCost" type="number" min="1" value="10000" class="crm-input w-full bg-white font-mono font-bold" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Durée d'amortissement (mois) *</label><input id="amMonths" type="number" min="1" max="240" value="36" class="crm-input w-full bg-white font-mono font-bold" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Valeur résiduelle (MAD)</label><input id="amRes" type="number" min="0" value="0" class="crm-input w-full bg-white font-mono" /></div>
+        </div>
+      `, `<button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button><button type="button" onclick="saveAmortizationModal()" class="btn-primary">Ajouter l'amortissement</button>`, { modalKey: 'compta_modal' });
+    }
+
+    function saveAmortizationModal() {
+      const label = (document.getElementById('amLabel')?.value || '').trim();
+      const cost = Math.max(1, Number(document.getElementById('amCost')?.value) || 0);
+      const months = Math.max(1, Number(document.getElementById('amMonths')?.value) || 36);
+      if (!label) { showToast('La désignation est obligatoire', 'warn'); return; }
+      ensureComptaChargesAndAmortDefaults();
+      state.amortizations.unshift({
+        id: 'AM-' + Date.now().toString().slice(-5),
+        label,
+        category: document.getElementById('amCat')?.value || 'Mobilier',
+        branch: document.getElementById('amBranch')?.value || 'Agadir',
+        purchaseDate: document.getElementById('amDate')?.value || getTodayIso(),
+        cost,
+        months,
+        residual: Math.max(0, Number(document.getElementById('amRes')?.value) || 0)
+      });
+      flushCrmStateNow();
+      closeModal();
+      showToast(`Immobilisation « ${label} » ajoutée (${Math.round(cost / months)} MAD/mois)`, 'success');
+      renderApp();
+    }
+
+    function openAddAdsCampaignModal() {
+      openModal('Nouvelle Campagne Ads', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div><label class="font-bold text-slate-600 block mb-1">Canal</label><select id="adChan" class="crm-input w-full bg-white">${['Meta Ads','TikTok Ads','Google Ads','Snapchat Ads','Influenceurs'].map(k => `<option>${k}</option>`).join('')}</select></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Nom campagne *</label><input id="adName" placeholder="Ex: Istanbul Printemps 2027" class="crm-input w-full bg-white font-bold" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Dépense (MAD)</label><input id="adSpend" type="number" min="0" value="3000" class="crm-input w-full bg-white font-mono" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Leads générés</label><input id="adLeads" type="number" min="0" value="0" class="crm-input w-full bg-white font-mono" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Ventes conclues</label><input id="adBooks" type="number" min="0" value="0" class="crm-input w-full bg-white font-mono" /></div>
+          <div><label class="font-bold text-slate-600 block mb-1">CA Généré (MAD)</label><input id="adRev" type="number" min="0" value="0" class="crm-input w-full bg-white font-mono" /></div>
+        </div>
+      `, `<button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button><button type="button" onclick="const n=(document.getElementById('adName')?.value||'').trim(); if(!n){showToast('Nom requis','warn');return;} state.adsCampaigns.unshift({id:'ADS-'+Date.now().toString().slice(-4),channel:document.getElementById('adChan').value,campaign:n,spend:Number(document.getElementById('adSpend').value)||0,leads:Math.max(0,Number(document.getElementById('adLeads').value)||0),bookings:Math.max(0,Number(document.getElementById('adBooks').value)||0),revenue:Number(document.getElementById('adRev').value)||0}); saveCrmState(); closeModal(); renderApp();" class="btn-primary">Ajouter</button>`, { modalKey: 'compta_modal' });
+    }
+
     function renderChargesRoiTab() {
-      const totCharges = state.fixedCharges.reduce((s,c)=>s+c.amount, 0);
-      const totSpend = state.adsCampaigns.reduce((s,c)=>s+c.spend, 0);
-      const totRev = state.adsCampaigns.reduce((s,c)=>s+c.revenue, 0);
+      ensureComptaChargesAndAmortDefaults();
+      const freqFilter = window._chgFreqFilter || 'Toutes';
+      const allCharges = state.fixedCharges || [];
+      const filteredCharges = freqFilter === 'Toutes' ? allCharges : allCharges.filter(c => c.frequency === freqFilter);
+      const totChargesMonthly = allCharges.reduce((s, c) => s + getMonthlyEquivalentCharge(c), 0);
+      const totChargesMonthlyOnly = allCharges.filter(c => c.frequency === 'Mensuelle').reduce((s, c) => s + (Number(c.amount)||0), 0);
+      const totChargesAnnualLisse = allCharges.filter(c => c.frequency === 'Annuelle').reduce((s, c) => s + ((Number(c.amount)||0)/12), 0);
+      const totChargesTrimLisse = allCharges.filter(c => c.frequency === 'Trimestrielle').reduce((s, c) => s + ((Number(c.amount)||0)/3), 0);
+      const totChargesPonct = allCharges.filter(c => c.frequency === 'Ponctuelle').reduce((s, c) => s + (Number(c.amount)||0), 0);
+
+      const amortRows = (state.amortizations || []).map(a => ({ a, m: computeAmortizationMetrics(a) }));
+      const totAmortMonthly = amortRows.reduce((s, x) => s + x.m.monthlyDotation, 0);
+      const totCapexCost = amortRows.reduce((s, x) => s + x.m.cost, 0);
+      const totVnc = amortRows.reduce((s, x) => s + x.m.vnc, 0);
+
+      const totSpend = (state.adsCampaigns || []).reduce((s, c) => s + (Number(c.spend) || 0), 0);
+      const totRev = (state.adsCampaigns || []).reduce((s, c) => s + (Number(c.revenue) || 0), 0);
+      const totalStructuralMonthly = totChargesMonthly + totAmortMonthly + totSpend;
+
+      const obj = state.comptaObjectives;
+      const targetMarginPct = Math.max(1, Number(obj.targetMarginPct) || 14);
+      const netGoal = Math.max(0, Number(obj.monthlyNetProfitGoal) || 30000);
+      const avgTicket = Math.max(100, Number(obj.avgTicketMad) || 18500);
+      const workDays = Math.max(1, Number(obj.workingDaysPerMonth) || 26);
+
+      const breakEvenCa = totalStructuralMonthly / (targetMarginPct / 100);
+      const goalCa = (totalStructuralMonthly + netGoal) / (targetMarginPct / 100);
+      const dailyCaGoal = goalCa / workDays;
+      const dossiersBreakEven = Math.ceil(breakEvenCa / avgTicket);
+      const dossiersGoal = Math.ceil(goalCa / avgTicket);
+
+      const activeRes = (state.reservations || []).filter(r => !isResCancelled(r));
+      const realizedCa = activeRes.reduce((s, r) => s + (computeResFinances(r).prixPublic || 0), 0);
+      const realizedMarginEst = realizedCa * (targetMarginPct / 100);
+      const netResultEst = realizedMarginEst - totalStructuralMonthly;
+      const progressBreakEvenPct = breakEvenCa > 0 ? Math.min(100, Math.round((realizedCa / breakEvenCa) * 100)) : 0;
+
+      const freqBadge = (fr) => {
+        if (fr === 'Annuelle') return 'bg-indigo-50 text-indigo-800 border-indigo-200';
+        if (fr === 'Trimestrielle') return 'bg-purple-50 text-purple-800 border-purple-200';
+        if (fr === 'Ponctuelle') return 'bg-amber-50 text-amber-800 border-amber-200';
+        return 'bg-blue-50 text-blue-800 border-blue-200';
+      };
+
       return `
-        ${renderModuleHeader('Charges & ROI Ads', '/rapports', `
+        ${renderModuleHeader('Charges, Amortissements & Seuil', '/rapports', `
+          <button type="button" onclick="openAddOrEditChargeModal(null)" class="btn-secondary">+ Ajouter Charge</button>
+          <button type="button" onclick="openAddAmortizationModal()" class="btn-secondary">+ Ajouter Matériel / CAPEX</button>
           <button onclick="exportComptableCsv()" class="btn-primary"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Comptable (CSV)</button>
         `)}
-        <div class="flex border-b border-slate-200 gap-2 overflow-x-auto">
-          <button onclick="state.rapportsTab='synthese'; renderApp()" class="tab-btn">Synthèse &amp; TVA sur la Marge</button>
-          <button onclick="state.rapportsTab='pnl_depart'; renderApp()" class="tab-btn">P&amp;L / Rentabilité Départ</button>
-          <button onclick="state.rapportsTab='fournisseurs'; renderApp()" class="tab-btn">Comptes Fournisseurs Globaux (${state.supplierLedger.length})</button>
-          <button onclick="state.rapportsTab='commissions'; renderApp()" class="tab-btn">Commissions Commerciaux &amp; Objectifs</button>
-          <button onclick="state.rapportsTab='charges_roi'; renderApp()" class="tab-btn active">Charges Fixes &amp; Ads ROI</button>
-          <button onclick="state.rapportsTab='grand_livre'; renderApp()" class="tab-btn">Grand Livre &amp; CGNC</button>
+        ${renderRapportsTabBar('charges_roi')}
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          ${kpiCard('Charges Lissées / mois', fmtMad(Math.round(totChargesMonthly)), 'wallet', 'bg-slate-100 text-slate-800', `Mens: ${fmtMad(Math.round(totChargesMonthlyOnly))} · Ann/12: ${fmtMad(Math.round(totChargesAnnualLisse))} · Trim/3: ${fmtMad(Math.round(totChargesTrimLisse))}`)}
+          ${kpiCard('Amortissements / mois', fmtMad(Math.round(totAmortMonthly)), 'layers', 'bg-indigo-50 text-indigo-700', `CAPEX: ${fmtMad(Math.round(totCapexCost))} · VNC: ${fmtMad(Math.round(totVnc))}`)}
+          ${kpiCard('Coûts Structurels / mois', fmtMad(Math.round(totalStructuralMonthly)), 'trending-down', 'bg-amber-50 text-amber-800', `Charges + Amort. + Ads (${fmtMad(totSpend)})`)}
+          ${kpiCard('Résultat Net Estimé', (netResultEst>=0?'+':'') + fmtMad(Math.round(netResultEst)), netResultEst>=0?'check-circle-2':'alert-triangle', netResultEst>=0?'bg-emerald-50 text-emerald-700':'bg-rose-50 text-rose-700', `Marge est. ${targetMarginPct}% sur CA actif`)}
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          ${kpiCard('Charges Fixes Mensuelles', fmtMad(totCharges), 'wallet', 'bg-slate-100 text-slate-800', 'Agadir + Casablanca + Salaires')}
-          ${kpiCard('Budget Ads (Meta / TikTok)', fmtMad(totSpend), 'trending-up', 'bg-blue-50 text-blue-700', 'Acquisition Leads')}
-          ${kpiCard('CA Généré via Ads (ROAS)', `${fmtMad(totRev)} (${(totRev/Math.max(1,totSpend)).toFixed(1)}x)`, 'bar-chart-3', 'bg-emerald-50 text-emerald-700', 'Retour sur investissement')}
+
+        <!-- Seuil de Rentabilité & Objectifs -->
+        <div class="crm-card p-4 space-y-3 border-l-4 border-l-[#16325C]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-900 text-sm">Seuil de Rentabilité (Point Mort) &amp; Objectifs de Vente</div>
+              <div class="text-[11px] text-slate-500">Ajustez votre taux de marge cible, le bénéfice net visé et le panier moyen : le CRM calcule le CA et le nombre de dossiers minimum à vendre chaque mois.</div>
+            </div>
+            <span class="badge ${progressBreakEvenPct>=100?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-900'} font-extrabold text-xs">${progressBreakEvenPct}% du Point Mort atteint</span>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <div><label class="text-[10px] font-bold text-slate-500 block mb-0.5">Taux de marge cible (%)</label><input type="number" min="1" max="80" step="0.5" value="${targetMarginPct}" onchange="state.comptaObjectives.targetMarginPct=Number(this.value)||14; saveCrmState(); renderApp()" class="crm-input w-full font-mono font-bold bg-slate-50" /></div>
+            <div><label class="text-[10px] font-bold text-slate-500 block mb-0.5">Objectif Bénéfice Net / mois (MAD)</label><input type="number" min="0" step="1000" value="${netGoal}" onchange="state.comptaObjectives.monthlyNetProfitGoal=Number(this.value)||0; saveCrmState(); renderApp()" class="crm-input w-full font-mono font-bold bg-slate-50" /></div>
+            <div><label class="text-[10px] font-bold text-slate-500 block mb-0.5">Panier moyen dossier (MAD)</label><input type="number" min="500" step="500" value="${avgTicket}" onchange="state.comptaObjectives.avgTicketMad=Number(this.value)||18500; saveCrmState(); renderApp()" class="crm-input w-full font-mono font-bold bg-slate-50" /></div>
+            <div><label class="text-[10px] font-bold text-slate-500 block mb-0.5">Jours ouvrés / mois</label><input type="number" min="1" max="31" value="${workDays}" onchange="state.comptaObjectives.workingDaysPerMonth=Number(this.value)||26; saveCrmState(); renderApp()" class="crm-input w-full font-mono font-bold bg-slate-50" /></div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">CA Point Mort / mois (0 perte)</div><div class="text-base font-black text-[#16325C] font-mono mt-0.5">${fmtMad(Math.round(breakEvenCa))}</div><div class="text-[10px] text-slate-500">≈ <b>${dossiersBreakEven} dossiers</b> / mois</div></div>
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><div class="text-[10px] text-blue-700 font-bold">CA Objectif (avec +${fmtMad(netGoal)} net)</div><div class="text-base font-black text-blue-900 font-mono mt-0.5">${fmtMad(Math.round(goalCa))}</div><div class="text-[10px] text-blue-800">≈ <b>${dossiersGoal} dossiers</b> / mois</div></div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] text-emerald-700 font-bold">Objectif CA / jour ouvré</div><div class="text-base font-black text-emerald-900 font-mono mt-0.5">${fmtMad(Math.round(dailyCaGoal))}</div><div class="text-[10px] text-emerald-800">Sur ${workDays} jours / mois</div></div>
+            <div class="p-3 rounded-xl bg-slate-900 text-white"><div class="text-[10px] text-slate-300 font-bold">CA Actif CRM (Cumul)</div><div class="text-base font-black text-sky-300 font-mono mt-0.5">${fmtMad(Math.round(realizedCa))}</div><div class="w-full h-1.5 rounded-full bg-white/20 mt-1.5 overflow-hidden"><div class="h-full ${progressBreakEvenPct>=100?'bg-emerald-400':'bg-sky-400'}" style="width:${progressBreakEvenPct}%"></div></div></div>
+          </div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="crm-card p-4 space-y-3">
-            <div class="font-extrabold text-slate-900 text-sm">Charges Fixes &amp; Salaires (Multi-Succursales)</div>
-            <table class="crm-table">
-              <thead><tr><th>SUCCURSALE</th><th>CATÉGORIE</th><th>LIBELLÉ</th><th>MONTANT</th><th>STATUT</th></tr></thead>
+
+        <!-- Charges Détaillées -->
+        <div class="crm-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-900 text-sm">Charges Détaillées (Mensuelles · Trimestrielles · Annuelles · Ponctuelles)</div>
+              <div class="text-[11px] text-slate-500">Ponctuelles actives : ${fmtMad(Math.round(totChargesPonct))} · Total lissé : <b>${fmtMad(Math.round(totChargesMonthly))}/mois</b></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${['Toutes','Mensuelle','Trimestrielle','Annuelle','Ponctuelle'].map(fr => `<button type="button" onclick="window._chgFreqFilter='${fr}'; renderApp()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${freqFilter===fr?'bg-[#16325C] text-white border-[#16325C]':'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${fr}</button>`).join('')}
+              <button type="button" onclick="openAddOrEditChargeModal(null)" class="btn-primary text-[11px] py-1 px-2.5">+ Charge</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="crm-table text-xs">
+              <thead><tr><th>SUCCURSALE</th><th>CATÉGORIE</th><th>LIBELLÉ</th><th>PÉRIODICITÉ</th><th class="text-right">MONTANT BRUT</th><th class="text-right">ÉQUIV. / MOIS</th><th>ÉCHÉANCE</th><th>STATUT</th><th class="text-right">ACTIONS</th></tr></thead>
               <tbody>
-                ${state.fixedCharges.map((c, cIdx) => `
+                ${filteredCharges.map(c => {
+                  const realIdx = state.fixedCharges.indexOf(c);
+                  const eqM = getMonthlyEquivalentCharge(c);
+                  return `
                   <tr>
                     <td>
-                      <select onchange="updateFixedChargeBranch(${cIdx}, this.value)" class="crm-input py-0.5 px-1.5 text-[11px] font-bold bg-white">
+                      <select onchange="updateFixedChargeBranch(${realIdx}, this.value)" class="crm-input py-0.5 px-1.5 text-[11px] font-bold bg-white">
                         ${['Agadir', 'Casablanca', 'Partagé (Siège)'].map(opt => `<option value="${opt}" ${(c.branch || 'Agadir') === opt ? 'selected' : ''}>${opt}</option>`).join('')}
                       </select>
                     </td>
-                    <td class="text-xs font-bold">${c.category}</td>
-                    <td class="text-xs">${c.label}</td>
-                    <td class="font-extrabold">${fmtMad(c.amount)}</td>
-                    <td><span class="badge ${c.paid?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-800'}">${c.paid?'Payé':'À payer'}</span></td>
-                  </tr>`).join('')}
+                    <td class="text-xs font-bold">${escapeHtml(c.category)}</td>
+                    <td class="text-xs font-semibold">${escapeHtml(c.label)}${c.note?`<div class="text-[10px] text-slate-400">${escapeHtml(c.note)}</div>`:''}</td>
+                    <td><span class="badge border ${freqBadge(c.frequency)} text-[10px] font-bold">${escapeHtml(c.frequency)}</span></td>
+                    <td class="text-right font-mono font-bold">${fmtMad(c.amount)}</td>
+                    <td class="text-right font-mono font-extrabold text-[#16325C]">${fmtMad(Math.round(eqM))}/m</td>
+                    <td class="text-[11px] font-mono text-slate-600">${escapeHtml(c.dueDate || '—')}</td>
+                    <td><button type="button" onclick="state.fixedCharges[${realIdx}].paid=!state.fixedCharges[${realIdx}].paid; saveCrmState(); renderApp()" class="badge cursor-pointer ${c.paid?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-800'}">${c.paid?'Payé':'À payer'}</button></td>
+                    <td class="text-right whitespace-nowrap">
+                      <button type="button" onclick="openAddOrEditChargeModal(${realIdx})" class="btn-secondary text-[10px] py-0.5 px-2">Modif.</button>
+                      <button type="button" onclick="state.fixedCharges.splice(${realIdx},1); saveCrmState(); renderApp()" class="btn-secondary text-[10px] py-0.5 px-2 text-rose-600 border-rose-200 ml-1">×</button>
+                    </td>
+                  </tr>`;
+                }).join('') || '<tr><td colspan="9" class="text-center py-4 text-slate-400">Aucune charge dans cette catégorie.</td></tr>'}
               </tbody>
             </table>
           </div>
-          <div class="crm-card p-4 space-y-3">
-            <div class="font-extrabold text-slate-900 text-sm">Performance Campagnes Publicitaires (CPL &amp; ROI)</div>
-            <table class="crm-table">
-              <thead><tr><th>CANAL</th><th>CAMPAGNE</th><th>DÉPENSE</th><th>LEADS (CPL)</th><th>VENTES</th><th>CA / ROAS</th></tr></thead>
+        </div>
+
+        <!-- Immobilisations & Amortissements -->
+        <div class="crm-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-slate-900 text-sm">Immobilisations &amp; Amortissements (Bureaux, Matériel IT, Aménagement)</div>
+              <div class="text-[11px] text-slate-500">Montant total investi : <b>${fmtMad(Math.round(totCapexCost))}</b> · Dotation mensuelle à récupérer : <b>${fmtMad(Math.round(totAmortMonthly))}/mois</b> · Valeur nette restante (VNC) : <b>${fmtMad(Math.round(totVnc))}</b></div>
+            </div>
+            <button type="button" onclick="openAddAmortizationModal()" class="btn-primary text-[11px] py-1 px-2.5">+ Immobilisation</button>
+          </div>
+          <div class="table-wrap">
+            <table class="crm-table text-xs">
+              <thead><tr><th>DÉSIGNATION</th><th>CATÉGORIE</th><th>SUCCURSALE</th><th>DATE ACHAT</th><th class="text-right">COÛT D'ACHAT</th><th class="text-center">DURÉE</th><th class="text-right">DOTATION / MOIS</th><th class="text-right">VNC RESTANTE</th><th>RÉCUPÉRÉ</th><th></th></tr></thead>
               <tbody>
-                ${state.adsCampaigns.map(a => `
+                ${amortRows.map(({ a, m }, ai) => `
                   <tr>
-                    <td><span class="badge bg-blue-100 text-blue-800">${a.channel}</span></td>
-                    <td class="font-bold text-xs">${a.campaign}</td>
-                    <td class="font-semibold">${fmtMad(a.spend)}</td>
-                    <td class="text-xs">${a.leads} <span class="text-slate-500">(${Math.round(a.spend/a.leads)} MAD)</span></td>
+                    <td class="font-bold text-slate-900">${escapeHtml(a.label)}</td>
+                    <td class="text-[11px]">${escapeHtml(a.category)}</td>
+                    <td class="text-[11px]">${escapeHtml(a.branch)}</td>
+                    <td class="font-mono text-[11px]">${escapeHtml(a.purchaseDate||'—')}</td>
+                    <td class="text-right font-mono font-bold">${fmtMad(m.cost)}</td>
+                    <td class="text-center font-mono">${m.months} m</td>
+                    <td class="text-right font-mono font-extrabold text-indigo-700">${fmtMad(Math.round(m.monthlyDotation))}/m</td>
+                    <td class="text-right font-mono font-bold text-slate-700">${fmtMad(Math.round(m.vnc))}</td>
+                    <td class="min-w-[110px]"><div class="flex items-center gap-1.5"><div class="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-indigo-600" style="width:${m.pctRecovered}%"></div></div><span class="text-[10px] font-mono font-bold">${m.pctRecovered}%</span></div></td>
+                    <td class="text-right"><button type="button" onclick="state.amortizations.splice(${ai},1); saveCrmState(); renderApp()" class="text-rose-600 font-bold text-xs px-1">×</button></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="10" class="text-center py-4 text-slate-400">Aucune immobilisation enregistrée.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Campagnes Ads -->
+        <div class="crm-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-slate-900 text-sm">Performance Campagnes Publicitaires (Budget: ${fmtMad(totSpend)} · CA: ${fmtMad(totRev)} · ROAS: ${(totRev/Math.max(1,totSpend)).toFixed(1)}x)</div>
+            <button type="button" onclick="openAddAdsCampaignModal()" class="btn-secondary text-[11px] py-1 px-2.5">+ Campagne Ads</button>
+          </div>
+          <div class="table-wrap">
+            <table class="crm-table text-xs">
+              <thead><tr><th>CANAL</th><th>CAMPAGNE</th><th>DÉPENSE</th><th>LEADS (CPL)</th><th>VENTES</th><th>CA / ROAS</th><th></th></tr></thead>
+              <tbody>
+                ${state.adsCampaigns.map((a, ai) => `
+                  <tr>
+                    <td><span class="badge bg-blue-100 text-blue-800">${escapeHtml(a.channel)}</span></td>
+                    <td class="font-bold text-xs">${escapeHtml(a.campaign)}</td>
+                    <td class="font-semibold font-mono">${fmtMad(a.spend)}</td>
+                    <td class="text-xs">${a.leads} <span class="text-slate-500">(${a.leads?Math.round(a.spend/a.leads):0} MAD)</span></td>
                     <td class="font-bold text-emerald-700">${a.bookings}</td>
-                    <td class="font-extrabold text-blue-800">${fmtMad(a.revenue)} (${(a.revenue/a.spend).toFixed(1)}x)</td>
+                    <td class="font-extrabold text-blue-800 font-mono">${fmtMad(a.revenue)} (${(a.revenue/Math.max(1,a.spend)).toFixed(1)}x)</td>
+                    <td class="text-right"><button type="button" onclick="state.adsCampaigns.splice(${ai},1); saveCrmState(); renderApp()" class="text-rose-600 font-bold">×</button></td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -43390,7 +44858,7 @@ function doPost(e) {
           <button onclick="state.rapportsTab='pnl_depart'; renderApp()" class="tab-btn">P&amp;L / Rentabilité Départ</button>
           <button onclick="state.rapportsTab='fournisseurs'; renderApp()" class="tab-btn">Comptes Fournisseurs Globaux (${state.supplierLedger.length})</button>
           <button onclick="state.rapportsTab='commissions'; renderApp()" class="tab-btn">Commissions Commerciaux &amp; Objectifs</button>
-          <button onclick="state.rapportsTab='charges_roi'; renderApp()" class="tab-btn">Charges Fixes &amp; Ads ROI</button>
+          <button onclick="state.rapportsTab='charges_roi'; renderApp()" class="tab-btn">Charges, Amortissements &amp; Seuil</button>
           <button onclick="state.rapportsTab='grand_livre'; renderApp()" class="tab-btn active">Grand Livre &amp; CGNC</button>
         </div>
 
