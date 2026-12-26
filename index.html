@@ -12467,6 +12467,7 @@
       if (state.visasTab === 'Suivi des visas') state.visasTab = 'Dossiers Visas';
       if (String(state.billetterieTab || '').includes('Stock Sièges')) state.billetterieTab = 'Disponibilités & Cut-offs';
       state.filters = { stockDest: 'ALL', stockHideRamJ9: true, ...(state.filters && typeof state.filters === 'object' ? state.filters : {}) };
+      if (state.filters.resCategory === 'SANS_PACK') state.filters.resCategory = 'FIT';
       state.coloadingOverrides = (state.coloadingOverrides && typeof state.coloadingOverrides === 'object') ? state.coloadingOverrides : {};
       state.activeBranchFilter = state.activeBranchFilter || 'ALL';
       state.activeBranch = state.activeBranchFilter === 'AGA' ? 'AGADIR' : (state.activeBranchFilter === 'CMN' ? 'CASABLANCA' : 'ALL');
@@ -20845,8 +20846,8 @@ function doPost(e) {
     function getResCategory(r) {
       if (r.isFit) return 'FIT';
       const pk = String(r.pack || '').toUpperCase();
-      if (pk.includes('SANS PACK') || pk.includes('SANS BILLET') || pk.includes('TERRESTRE') || pk.includes('VOL SEC') || r.specialCases?.flightMode === 'land_only' || r.billet === 'Sans billet') {
-        return 'SANS_PACK';
+      if (pk.includes('SANS PACK') || pk.includes('SANS BILLET') || pk.includes('TERRESTRE') || pk.includes('VOL SEC') || pk.includes('À LA CARTE') || pk.includes('A LA CARTE') || r.specialCases?.flightMode === 'land_only' || r.billet === 'Sans billet') {
+        return 'FIT';
       }
       return 'PACK';
     }
@@ -20941,7 +20942,6 @@ function doPost(e) {
 
       const cntAll = rf.cat.total;
       const cntPack = rf.cat.counts['PACK'] || 0;
-      const cntSansPack = rf.cat.counts['SANS_PACK'] || 0;
       const cntFit = rf.cat.counts['FIT'] || 0;
       const allPacks = rf.pack.options;
       const allDates = rf.date.options;
@@ -21126,7 +21126,6 @@ function doPost(e) {
               <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
                 <button onclick="state.filters.resCategory='ALL'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='ALL'?'bg-[#16325C] text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Tous (${cntAll})</button>
                 <button onclick="state.filters.resCategory='PACK'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='PACK'?'bg-blue-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Avec Pack (${cntPack})</button>
-                <button onclick="state.filters.resCategory='SANS_PACK'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='SANS_PACK'?'bg-amber-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Sans Pack (${cntSansPack})</button>
                 <button onclick="state.filters.resCategory='FIT'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='FIT'?'bg-indigo-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">À la Carte / FIT (${cntFit})</button>
                 ${(() => {
                   const cntCancelled = allUnified.filter(x => isResCancelled(x)).length;
