@@ -11087,9 +11087,11 @@
           director: 'RIDA BELAZIZ',
           website: 'https://travelino.site',
           instagram: '@agencetravelino',
-          facebook: 'Agence Travelino'
+          facebook: 'Agence Travelino',
+          country: 'MAROC'
         };
       }
+      if (!state.companyProfile.country) state.companyProfile.country = 'MAROC';
       if (!Array.isArray(state.branches) || !state.branches.length) {
         state.branches = [
           {
@@ -11097,6 +11099,7 @@
             name: 'Agadir',
             type: 'Siège Social',
             city: 'AGADIR',
+            country: 'MAROC',
             address: 'Rue El Maader, Imm Lkheir, 2ème étage, Bureau 13, Cité Salam, Agadir 80026',
             phone: '+212 661-537678 / +212 528-225398',
             whatsapp: '+212 661-537678',
@@ -11114,6 +11117,7 @@
             name: 'Casablanca',
             type: 'Succursale',
             city: 'CASABLANCA',
+            country: 'MAROC',
             address: "96 Boulevard Anfa, Résidence Printemps d'Anfa, 9ème étage, Bureau 93, Casablanca 20020",
             phone: '+212 661-537678',
             whatsapp: '+212 661-537678',
@@ -11128,6 +11132,7 @@
           }
         ];
       } else {
+        state.branches.forEach(b => { if (!b.country) b.country = 'MAROC'; });
         const aga = state.branches.find(b => b.id === 'AGA');
         if (aga) {
           if (!aga.address) aga.address = 'Rue El Maader, Imm Lkheir, 2ème étage, Bureau 13, Cité Salam, Agadir 80026';
@@ -11149,6 +11154,13 @@
           u.branch = (u.role === 'Accès Total (Admin)' || u.role === 'Supervision & Opérations') ? 'Agadir & Casablanca' : 'Agadir';
         }
       });
+    }
+
+    function getAgencyHomeCountry() {
+      const raw = state.companyProfile?.country
+        || (state.branches || []).find(b => b.active !== false && /siège/i.test(b.type || ''))?.country
+        || 'MAROC';
+      return typeof normalizeCountryAlias === 'function' ? normalizeCountryAlias(raw) : String(raw || 'MAROC').trim().toUpperCase();
     }
 
     function getBranchAssignmentOptions() {
@@ -11204,6 +11216,10 @@
       cp.website = (document.getElementById('cpWebsite')?.value || '').trim();
       cp.instagram = (document.getElementById('cpInstagram')?.value || '').trim();
       cp.facebook = (document.getElementById('cpFacebook')?.value || '').trim();
+      const cpCountryVal = document.getElementById('cpCountry')?.value;
+      if (cpCountryVal) {
+        cp.country = typeof normalizeCountryAlias === 'function' ? normalizeCountryAlias(cpCountryVal) : cpCountryVal.trim().toUpperCase();
+      }
       saveCrmState();
       logAudit('Paramètres société Travelino mis à jour');
       showToast('Informations société enregistrées !', 'success');
@@ -14490,12 +14506,47 @@ function doPost(e) {
           bebe: Number(h.bebe) || 0
         }));
       }
-      const mappedExcs = (p.excursions || []).map((e, i) => ({
-        id: 'ex_' + p.id + '_' + i,
-        name: e.name,
-        price: Number(e.salePrice ?? e.price) || 0,
-        buyPrice: Number(e.buyPrice) || 0
-      }));
+      const mappedExcs = (p.excursions || []).map((e, i) => {
+        const refDb = (state.refExcursions || []).find(rx => String(rx.name || '').trim().toUpperCase() === String(e.name || '').trim().toUpperCase());
+        return {
+          id: 'ex_' + p.id + '_' + i,
+          name: refDb ? refDb.name : e.name,
+          price: Number(refDb ? refDb.salePrice : (e.salePrice ?? e.price)) || 0,
+          buyPrice: Number(refDb ? refDb.buyPrice : e.buyPrice) || 0,
+          isForfait: false
+        };
+      });
+      if (!Array.isArray(p.excursionForfaits)) p.excursionForfaits = [];
+      if (!p.excursionForfaits.length && p.optionalBundle?.active && p.optionalBundle?.title && Number(p.optionalBundle?.price) > 0) {
+        p.excursionForfaits.push({
+          id: 'mig_' + Date.now(),
+          title: p.optionalBundle.title,
+          excNames: (p.excursions || []).map(x => x.name),
+          price: Number(p.optionalBundle.price) || 0,
+          sumIndividual: mappedExcs.reduce((s, x) => s + (Number(x.price) || 0), 0),
+          buyTotal: mappedExcs.reduce((s, x) => s + (Number(x.buyPrice) || 0), 0)
+        });
+      }
+      (p.excursionForfaits || []).forEach((f, idx) => {
+        const excNames = Array.isArray(f.excNames) ? f.excNames : [];
+        let sumSale = 0;
+        let sumBuy = 0;
+        excNames.forEach(nm => {
+          const refDb = (state.refExcursions || []).find(rx => String(rx.name || '').trim().toUpperCase() === String(nm || '').trim().toUpperCase());
+          const pkEx = (p.excursions || []).find(x => String(x.name || '').trim().toUpperCase() === String(nm || '').trim().toUpperCase());
+          sumSale += Number(refDb ? refDb.salePrice : (pkEx?.salePrice ?? pkEx?.price)) || 0;
+          sumBuy += Number(refDb ? refDb.buyPrice : pkEx?.buyPrice) || 0;
+        });
+        mappedExcs.push({
+          id: 'forf_' + p.id + '_' + idx,
+          name: 'FORFAIT : ' + (f.title || ('Groupé ' + (idx + 1))),
+          price: Number(f.price) || 0,
+          buyPrice: Number(sumBuy || f.buyTotal) || 0,
+          isForfait: true,
+          includedNames: excNames,
+          sumIndividual: Number(sumSale || f.sumIndividual) || 0
+        });
+      });
       state.packHotels[p.name] = mappedHotels;
       state.packExcursions[p.name] = mappedExcs;
       if (p.name.includes('ROYAL AIR MAROC')) {
@@ -18331,7 +18382,10 @@ function doPost(e) {
             t.ageCat = sl.effectiveAgeCat;
           }
         }
-        if (hObj) {
+        const keepLockedBase = Boolean(!r._isNew && !r._repriceBase && Number(t.bookedBasePrice) > 0);
+        if (keepLockedBase) {
+          t.price = Number(t.bookedBasePrice);
+        } else if (hObj) {
           const rmObj = (r.rooms || []).find(x => x.id === t.roomId);
           const uRt = String(rmObj?.type || r.room || 'DOUBLE').toUpperCase();
           const catMap = {
@@ -18350,14 +18404,20 @@ function doPost(e) {
           } else if (catMap[t.ageCat] !== undefined) {
             t.price = catMap[t.ageCat];
           }
+          if (!r._isNew && r._repriceBase) {
+            t.bookedBasePrice = Number(t.price) || 0;
+          }
         }
         baseSum += Number(t.price) || 0;
         (t.excursions || []).forEach(eid => {
+          const snap = t.excursionSnapshots && t.excursionSnapshots[eid];
           const eo = packExcs.find(x => x.id === eid);
-          if (eo) {
+          if (snap || eo) {
+            const effPrice = snap ? (Number(snap.price) || 0) : (Number(eo?.price) || 0);
+            const effName = snap?.name || eo?.name || eid;
             const isGift = isExcursionGifted(t, eid);
-            if (!isGift) excSum += eo.price;
-            excNames.add(eo.name.split('·')[0].trim() + (isGift ? ' (Offert)' : ''));
+            if (!isGift) excSum += effPrice;
+            excNames.add(String(effName).split('·')[0].trim() + (isGift ? ' (Offert)' : ''));
           }
         });
         addonSum += Number(t.addonPrice) || 0;
@@ -19819,7 +19879,7 @@ function doPost(e) {
               </div>
               <div>
                 <label class="font-bold block mb-1">Date départ *</label>
-                <select onchange="editResDraft.depart=this.value; renderEditResModalBody()" class="crm-input w-full">
+                <select onchange="editResDraft.depart=this.value; editResDraft._repriceBase=true; renderEditResModalBody()" class="crm-input w-full">
                   <option value="" ${!d.depart?'selected':''}>— Choisir une date —</option>
                   ${depOptions.map(dt => `<option value="${dt}" ${d.depart===dt?'selected':''}>${dt}</option>`).join('')}
                 </select>
@@ -19864,7 +19924,7 @@ function doPost(e) {
                   <thead><tr><th></th><th>Hôtel / Régime</th><th>Single</th><th>Double</th>${hasQuad ? '<th>Quad</th>' : ''}<th>Enf 4-11</th><th>Enf 2-4</th><th>Bébé 0-2</th></tr></thead>
                   <tbody>
                     ${displayHotels.length === 0 ? `<tr><td colspan="${hasQuad ? 8 : 7}" class="text-center py-3 text-slate-400">Aucun hôtel configuré dans ce pack — utilisez Hôtel Hors-Pack ci-dessous.</td></tr>` : displayHotels.map(h => `
-                      <tr class="cursor-pointer ${d.hotel===h.name?'bg-blue-50/70':''}" onclick="editResDraft.hotel='${String(h.name).replace(/'/g, "\\'")}'; renderEditResModalBody()">
+                      <tr class="cursor-pointer ${d.hotel===h.name?'bg-blue-50/70':''}" onclick="editResDraft.hotel='${String(h.name).replace(/'/g, "\\'")}'; editResDraft._repriceBase=true; renderEditResModalBody()">
                         <td><input type="radio" name="editResHotel" ${d.hotel===h.name?'checked':''} /></td>
                         <td class="font-bold text-slate-900">
                           <div>${escapeHtml(h.name)}</div>
@@ -19883,7 +19943,7 @@ function doPost(e) {
                           ${d.useHorsPackHotel ? `
                             <div class="flex flex-wrap items-center gap-2">
                               <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-extrabold">Filtre strict : ${packDestCodes.join(' + ')} (${strictCatalog.length} hôtels)</span>
-                              <select onchange="editResDraft.hotel=this.value; editResDraft.hotelOverride={oldHotel:'Pack',newHotel:this.value,reason:'Hôtel Hors-Pack (Demande client)',date:getTodayFr(),horsPack:true}; renderEditResModalBody()" class="crm-input text-xs bg-white font-bold">
+                              <select onchange="editResDraft.hotel=this.value; editResDraft._repriceBase=true; editResDraft.hotelOverride={oldHotel:'Pack',newHotel:this.value,reason:'Hôtel Hors-Pack (Demande client)',date:getTodayFr(),horsPack:true}; renderEditResModalBody()" class="crm-input text-xs bg-white font-bold">
                                 ${Object.keys(byCity).sort().map(ct => `<optgroup label="${escapeHtml(ct)}">${byCity[ct].map(hc => `<option value="${escapeHtml(hc.name + ' ' + hc.stars)}" ${d.hotel===hc.name+' '+hc.stars?'selected':''}>${escapeHtml(hc.name)} ${escapeHtml(hc.stars)}</option>`).join('')}</optgroup>`).join('')}
                               </select>
                               <div class="flex items-center gap-1">
@@ -20565,21 +20625,40 @@ function doPost(e) {
                       </div>
                     </div>
                     <div class="pt-1.5 border-t border-slate-200/70">
-                      <div class="text-[10px] font-bold text-purple-700 uppercase mb-1">Activités / Excursions extra (facturées ou offertes en cadeau) :</div>
-                      <div class="flex flex-wrap gap-2">
+                      <div class="text-[10px] font-bold text-purple-700 uppercase mb-1.5">Activités / Excursions extra &amp; Forfaits (facturées ou offertes en cadeau) :</div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         ${excs.map(ex => {
                           const checked = (t.excursions || []).includes(ex.id);
+                          const snap = checked && t.excursionSnapshots ? t.excursionSnapshots[ex.id] : null;
+                          const effPrice = snap ? (Number(snap.price) || 0) : (Number(ex.price) || 0);
+                          const effBuy = snap ? (Number(snap.buyPrice) || 0) : (Number(ex.buyPrice) || 0);
+                          const effName = snap?.name || ex.name;
                           const isGift = checked && isExcursionGifted(t, ex.id);
+                          const isForf = Boolean(ex.isForfait || snap?.isForfait);
+                          const savings = isForf && Number(ex.sumIndividual) > effPrice ? (Number(ex.sumIndividual) - effPrice) : 0;
+                          const maxDisc = Math.max(0, effPrice - effBuy);
+                          const showCostHint = state.currentRole !== 'Terrain (0 Prix)' && effBuy > 0;
                           const lblCls = isGift
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
-                            : (checked ? 'bg-purple-50 border-purple-300 text-purple-900 font-bold' : 'bg-white border-slate-200 text-slate-600');
+                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                            : (checked ? (isForf ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-purple-50 border-purple-300 text-purple-900') : 'bg-white border-slate-200 text-slate-700');
                           return `
-                            <div class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] ${lblCls}">
-                              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                <input type="checkbox" ${checked?'checked':''} onchange="editResToggleExc('${t.id}', '${ex.id}', this.checked)" />
-                                <span>${escapeHtml(ex.name.split('·')[0].trim())} ${isGift ? `<b class="text-emerald-700">(Offert · 0 DH)</b> <span class="line-through text-slate-400 font-normal text-[10px]">${ex.price} DH</span>` : `<b>(+${ex.price} DH)</b>`}</span>
-                              </label>
-                              ${checked ? `<button type="button" onclick="editResToggleExcGift('${t.id}', '${ex.id}')" class="ml-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold border transition ${isGift ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-amber-800 border-amber-300 hover:bg-amber-50'}" title="${isGift ? 'Repasser en payant' : 'Offrir en cadeau (0 DH client, coût achat gardé en marge)'}">${isGift ? '🎁 Offert' : 'Offrir'}</button>` : ''}
+                            <div class="rounded-lg border p-2 text-[11px] space-y-1 ${lblCls}">
+                              <div class="flex items-start justify-between gap-2">
+                                <label class="inline-flex items-start gap-2 cursor-pointer flex-1 min-w-0">
+                                  <input type="checkbox" class="mt-0.5 shrink-0" ${checked?'checked':''} onchange="editResToggleExc('${t.id}', '${ex.id}', this.checked)" />
+                                  <span class="whitespace-normal break-words leading-snug">
+                                    ${isForf ? `<span class="badge bg-amber-200 text-amber-950 text-[9px] font-extrabold mr-1">Forfait Groupé</span>` : ''}
+                                    <span class="font-bold">${escapeHtml(effName)}</span>
+                                    ${isGift
+                                      ? `<b class="text-emerald-700 ml-1">(Offert · 0 DH)</b> <span class="line-through text-slate-400 font-normal text-[10px]">${fmtMad(effPrice)}</span>`
+                                      : `<b class="ml-1 whitespace-nowrap">(+${fmtMad(effPrice)})</b>`}
+                                    ${snap ? `<span class="ml-1 text-[9px] font-mono text-slate-500" title="Tarif figé à la réservation">• figé</span>` : ''}
+                                  </span>
+                                </label>
+                                ${checked ? `<button type="button" onclick="editResToggleExcGift('${t.id}', '${ex.id}')" class="shrink-0 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold border transition ${isGift ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-amber-800 border-amber-300 hover:bg-amber-50'}" title="${isGift ? 'Repasser en payant' : 'Offrir en cadeau (0 DH client, coût achat gardé en marge)'}">${isGift ? 'Offert' : 'Offrir'}</button>` : ''}
+                              </div>
+                              ${isForf && Array.isArray(ex.includedNames) && ex.includedNames.length ? `<div class="pl-5 text-[10px] text-amber-900/90 whitespace-normal break-words">Inclut : ${ex.includedNames.map(nm => escapeHtml(nm)).join(' + ')}${savings > 0 ? ` <b class="text-emerald-700">(Économie -${fmtMad(savings)})</b>` : ''}</div>` : ''}
+                              ${showCostHint ? `<div class="pl-5 text-[9.5px] font-mono text-slate-500 border-t border-slate-200/60 pt-1">Coût achat réf. : <b>${fmtMad(effBuy)}</b> · Marge remise max : <b class="text-emerald-700">${fmtMad(maxDisc)}</b> <span class="font-sans italic">(lecture seule)</span></div>` : ''}
                             </div>`;
                         }).join('')}
                       </div>
@@ -21204,11 +21283,12 @@ function doPost(e) {
 
     function editResSetPack(packName) {
       editResDraft.pack = packName;
+      editResDraft._repriceBase = true;
       if (!packName) {
         editResDraft.depart = '';
         editResDraft.retour = '';
         editResDraft.hotel = '';
-        (editResDraft.travelers || []).forEach(t => { t.excursions = []; t.visaByCountry = {}; });
+        (editResDraft.travelers || []).forEach(t => { t.excursions = []; t.excursionSnapshots = {}; t.visaByCountry = {}; });
         renderEditResModalBody();
         return;
       }
@@ -21229,7 +21309,7 @@ function doPost(e) {
       } else if (hs[0]) {
         editResDraft.hotel = hs[0].name;
       }
-      (editResDraft.travelers || []).forEach(t => { t.excursions = []; t.visaByCountry = {}; });
+      (editResDraft.travelers || []).forEach(t => { t.excursions = []; t.excursionSnapshots = {}; t.visaByCountry = {}; });
       delete editResDraft.commAdultOverride;
       delete editResDraft.commChildOverride;
       delete editResDraft.commInfantOverride;
@@ -21263,7 +21343,7 @@ function doPost(e) {
       if (rm) {
         rm[field] = val;
         if (field === 'type') {
-          (editResDraft.travelers || []).filter(t => t.roomId === roomId).forEach(t => syncTravelerAgeTariff(editResDraft, t));
+          (editResDraft.travelers || []).filter(t => t.roomId === roomId).forEach(t => { delete t.bookedBasePrice; syncTravelerAgeTariff(editResDraft, t); });
         }
       }
       renderEditResModalBody();
@@ -21281,7 +21361,9 @@ function doPost(e) {
         ageCat: 'double',
         roomId: roomId,
         price: 8500,
+        bookedBasePrice: 0,
         excursions: [],
+        excursionSnapshots: {},
         addonType: 'Aucun',
         addonPrice: 0,
         fraisLabel: '',
@@ -21301,7 +21383,9 @@ function doPost(e) {
         ageCat: 'double',
         roomId: newRoomId,
         price: 8500,
+        bookedBasePrice: 0,
         excursions: [],
+        excursionSnapshots: {},
         addonType: 'Aucun',
         addonPrice: 0,
         fraisLabel: '',
@@ -21323,6 +21407,7 @@ function doPost(e) {
       const t = editResDraft.travelers.find(x => x.id === tid);
       if (!t || t.roomId === targetRoomId) return;
       t.roomId = targetRoomId;
+      delete t.bookedBasePrice;
       showToast(`${t.name} déplacé dans la chambre`, 'success');
       renderEditResModalBody();
     }
@@ -21335,6 +21420,9 @@ function doPost(e) {
       const t = editResDraft.travelers.find(x => x.id === tid);
       if (t) {
         t[field] = val;
+        if (field === 'ageCat') {
+          delete t.bookedBasePrice;
+        }
         if (field === 'name') {
           const clMatch = state.clients.find(c => c.name === val);
           t.passportExpiry = clMatch ? (clMatch.expiry || '') : '';
@@ -21343,6 +21431,7 @@ function doPost(e) {
           syncTravelerAgeTariff(editResDraft, t);
         }
         if (field === 'roomId') {
+          delete t.bookedBasePrice;
           syncTravelerAgeTariff(editResDraft, t);
         }
         if (field === 'name' && t.role === 'Principal') {
@@ -21359,10 +21448,28 @@ function doPost(e) {
       const t = editResDraft.travelers.find(x => x.id === tid);
       if (!t) return;
       t.excursions = t.excursions || [];
-      if (checked && !t.excursions.includes(excId)) t.excursions.push(excId);
-      if (!checked) {
+      if (!t.excursionSnapshots || typeof t.excursionSnapshots !== 'object') t.excursionSnapshots = {};
+      if (checked) {
+        if (!t.excursions.includes(excId)) t.excursions.push(excId);
+        if (!t.excursionSnapshots[excId]) {
+          const pkObj = findPackByName(editResDraft.pack);
+          const pkKey = pkObj ? pkObj.name : editResDraft.pack;
+          const packExcs = (state.packExcursions || {})[pkKey] || (state.packExcursions || {})[editResDraft.pack] || [];
+          const eo = packExcs.find(x => x.id === excId);
+          if (eo) {
+            t.excursionSnapshots[excId] = {
+              name: eo.name,
+              price: Number(eo.price) || 0,
+              buyPrice: Number(eo.buyPrice) || 0,
+              isForfait: Boolean(eo.isForfait),
+              lockedAt: getTodayFr()
+            };
+          }
+        }
+      } else {
         t.excursions = t.excursions.filter(x => x !== excId);
         if (Array.isArray(t.giftedExcursions)) t.giftedExcursions = t.giftedExcursions.filter(x => x !== excId);
+        delete t.excursionSnapshots[excId];
       }
       renderEditResModalBody();
     }
@@ -21632,6 +21739,27 @@ function doPost(e) {
         return;
       }
       recalcDossierTotals(editResDraft);
+      const pkSaveObj = findPackByName(editResDraft.pack);
+      const pkSaveKey = pkSaveObj ? pkSaveObj.name : editResDraft.pack;
+      const pkSaveExcs = (state.packExcursions || {})[pkSaveKey] || (state.packExcursions || {})[editResDraft.pack] || [];
+      (editResDraft.travelers || []).forEach(t => {
+        t.bookedBasePrice = Number(t.price) || 0;
+        if (!t.excursionSnapshots || typeof t.excursionSnapshots !== 'object') t.excursionSnapshots = {};
+        (t.excursions || []).forEach(eid => {
+          if (!t.excursionSnapshots[eid]) {
+            const eo = pkSaveExcs.find(x => x.id === eid);
+            if (eo) {
+              t.excursionSnapshots[eid] = {
+                name: eo.name,
+                price: Number(eo.price) || 0,
+                buyPrice: Number(eo.buyPrice) || 0,
+                isForfait: Boolean(eo.isForfait),
+                lockedAt: getTodayFr()
+              };
+            }
+          }
+        });
+      });
       const isNew = editResDraft._isNew;
       const addedPays = (editResDraft._modalPayments || []).filter(p => !p._existing);
       addedPays.forEach(p => {
@@ -21645,6 +21773,7 @@ function doPost(e) {
         state.paiements.unshift(cleanPay);
       });
       delete editResDraft._isNew;
+      delete editResDraft._repriceBase;
       delete editResDraft._activeTab;
       delete editResDraft._fraisDraftType;
       delete editResDraft._fraisDraftLabel;
@@ -23670,6 +23799,10 @@ function doPost(e) {
               <label class="font-bold text-slate-700 block mb-1">Réf. SWIFT / Avis de débit</label>
               <input id="vfxSwift" value="${escapeHtml(inv.swiftRef || 'SWIFT-' + Math.floor(10000+Math.random()*89999))}" class="crm-input w-full bg-white font-mono" />
             </div>
+            <div class="sm:col-span-2">
+              <label class="font-bold text-amber-800 block mb-1">Écart / ajustement tarifaire sur ce règlement (optionnel — ne modifie pas la Base DB)</label>
+              <input id="vfxTariffNote" value="${escapeHtml(inv.tariffOverrideNote || '')}" placeholder="Ex: Ajustement fournisseur sur ce départ uniquement (Base DB inchangée)" class="crm-input w-full bg-amber-50/40 border-amber-200 text-xs" />
+            </div>
           </div>
 
           <div id="vfxLiveBox" class="p-3 rounded-xl border bg-slate-50 border-slate-200 flex flex-wrap items-center justify-between gap-2"></div>
@@ -23725,6 +23858,7 @@ function doPost(e) {
       const realMad = Math.round(Number(document.getElementById('vfxRealMad')?.value) || 0);
       const fees = Math.max(0, Math.round(Number(document.getElementById('vfxFees')?.value) || 0));
       const swiftRef = (document.getElementById('vfxSwift')?.value || '').trim();
+      const tariffOverrideNote = (document.getElementById('vfxTariffNote')?.value || '').trim();
       const dateIso = document.getElementById('vfxDate')?.value || '';
       const dateFr = dateIso ? dateIso.split('-').reverse().join('/') : getTodayFr();
       if (!c || realMad <= 0 || (Number(inv.amount) || 0) <= 0) {
@@ -23747,6 +23881,7 @@ function doPost(e) {
       inv.fxVarianceMad = fxVarianceMad;
       inv.bankName = c.name;
       inv.swiftRef = swiftRef;
+      if (tariffOverrideNote) inv.tariffOverrideNote = tariffOverrideNote;
       inv.validatedAt = dateFr;
       inv.status = 'Payée';
 
@@ -23765,8 +23900,9 @@ function doPost(e) {
           method: 'Virement bancaire',
           amount: debitInCurr,
           currency: c.currency,
+          tariffOverrideNote: tariffOverrideNote || undefined,
           ref: swiftRef || inv.ref,
-          note: `${alreadyPaidBank ? 'Ajustement' : 'Règlement'} ${inv.supplier} (${inv.amount} ${inv.currency} @ taux réel ${realRate.toFixed(4)}${fees ? ', frais ' + fmtMad(fees) : ''} · écart ${fxVarianceMad >= 0 ? '+' : ''}${fxVarianceMad} MAD)`,
+          note: `${alreadyPaidBank ? 'Ajustement' : 'Règlement'} ${inv.supplier} (${inv.amount} ${inv.currency} @ taux réel ${realRate.toFixed(4)}${fees ? ', frais ' + fmtMad(fees) : ''} · écart ${fxVarianceMad >= 0 ? '+' : ''}${fxVarianceMad} MAD)${tariffOverrideNote ? ' · [Ajust. ponctuel : ' + tariffOverrideNote + ']' : ''}`,
           user: getActiveCrmUserLabel()
         });
         postGrandLivreEntry({
@@ -29880,8 +30016,13 @@ function doPost(e) {
       activeTravs.forEach(t => {
         (t.giftedExcursions || []).forEach(eid => {
           if ((t.excursions || []).includes(eid)) {
+            const snap = t.excursionSnapshots && t.excursionSnapshots[eid];
             const eo = packExcsCost.find(x => x.id === eid);
-            if (eo) giftedExcBuy += Math.max(0, Number(eo.buyPrice) || Math.round((Number(eo.price) || 0) * 0.65));
+            if (snap || eo) {
+              const effBuy = snap && Number(snap.buyPrice) > 0 ? Number(snap.buyPrice) : Number(eo?.buyPrice);
+              const effSale = snap ? Number(snap.price) : Number(eo?.price);
+              giftedExcBuy += Math.max(0, effBuy || Math.round((effSale || 0) * 0.65));
+            }
           }
         });
       });
@@ -30218,6 +30359,7 @@ function doPost(e) {
           <div id="psForAmtWrap" class="hidden"><label class="font-bold text-blue-800 block mb-1">Montant en devise facturée</label><input id="psForAmt" type="number" step="0.01" min="0" placeholder="Ex: 2000" oninput="updatePaySupplierFxPreview()" class="crm-input w-full font-mono font-bold bg-blue-50/40 border-blue-200" /></div>
           <div id="psFxPreview" class="hidden"></div>
           <div class="sm:col-span-2"><label class="font-bold text-slate-600 block mb-1">Référence virement / pièce / SWIFT</label><input id="psRef" value="FOUR-${Math.floor(1000+Math.random()*9000)}" class="crm-input w-full font-mono" /></div>
+          <div class="sm:col-span-2"><label class="font-bold text-amber-800 block mb-1">Écart / ajustement tarifaire sur ce règlement (optionnel — ne modifie pas la Base DB)</label><input id="psTariffNote" placeholder="Ex: Supplément +50 MAD/pax sur excursion Sapanca — appliqué à ce paiement uniquement" class="crm-input w-full bg-amber-50/40 border-amber-200 text-xs" /></div>
         </div>
       `, `<button onclick="closeModal()" class="btn-secondary">Annuler</button><button onclick="confirmPaySupplier('${s.id}')" class="btn-primary">Valider le règlement</button>`);
     }
@@ -30234,12 +30376,14 @@ function doPost(e) {
       const realFxRate = (forCur !== 'MAD' && forAmt > 0) ? Number((amtMad / forAmt).toFixed(4)) : null;
       const estFxRate = forCur !== 'MAD' ? (Number((state.refExchangeRates || {})[forCur] || (state.fxRates || {})[forCur]) || 1) : null;
       const fxVarianceMad = (realFxRate !== null && estFxRate !== null) ? (Math.round(forAmt * estFxRate) - amtMad) : null;
+      const tariffOverrideNote = (document.getElementById('psTariffNote')?.value || '').trim();
 
       s.paid += amtMad;
       s.lastRef = document.getElementById('psRef').value.trim();
       c.balanceNum = Math.round(((Number(c.balanceNum) || 0) - debitInCaisseCurr) * 100) / 100;
       c.balance = `${c.balanceNum.toLocaleString('fr-FR')} ${c.currency}`;
       const fxNoteSuffix = realFxRate !== null ? ` · ${forAmt} ${forCur} @ taux réel ${realFxRate.toFixed(4)} (écart ${fxVarianceMad >= 0 ? '+' : ''}${fxVarianceMad} MAD)` : '';
+      const tariffNoteSuffix = tariffOverrideNote ? ` · [Ajust. ponctuel : ${tariffOverrideNote}]` : '';
       state.caisseTransactions.unshift({
         id: 'MV-' + (100 + state.caisseTransactions.length + 1),
         date: getTodayFr(),
@@ -30253,8 +30397,9 @@ function doPost(e) {
         foreignCurrency: forCur !== 'MAD' ? forCur : undefined,
         realRate: realFxRate || undefined,
         fxVarianceMad: fxVarianceMad !== null ? fxVarianceMad : undefined,
+        tariffOverrideNote: tariffOverrideNote || undefined,
         ref: s.lastRef,
-        note: `Règlement ${s.name} (${s.category}) — ${fmtMad(amtMad)}${fxNoteSuffix}`,
+        note: `Règlement ${s.name} (${s.category}) — ${fmtMad(amtMad)}${fxNoteSuffix}${tariffNoteSuffix}`,
         user: getActiveCrmUserLabel()
       });
       postGrandLivreEntry({
@@ -31522,6 +31667,12 @@ function doPost(e) {
                 <div><label class="font-bold text-slate-600 block mb-1">Site web</label><input id="cpWebsite" value="${escapeHtml(cp.website||'')}" class="crm-input w-full" /></div>
                 <div><label class="font-bold text-slate-600 block mb-1">Instagram</label><input id="cpInstagram" value="${escapeHtml(cp.instagram||'')}" class="crm-input w-full" /></div>
                 <div><label class="font-bold text-slate-600 block mb-1">Facebook</label><input id="cpFacebook" value="${escapeHtml(cp.facebook||'')}" class="crm-input w-full" /></div>
+                <div>
+                  <label class="font-bold text-blue-800 block mb-1">Pays du siège (Référence National)</label>
+                  <select id="cpCountry" class="crm-input w-full font-bold bg-blue-50/40 border-blue-200 text-blue-950">
+                    ${Array.from(new Set(['MAROC', 'ALGERIE', 'FRANCE', ...(state.refCountries || [])])).map(co => `<option value="${escapeHtml(co)}" ${getAgencyHomeCountry()===co?'selected':''}>${escapeHtml(co)}</option>`).join('')}
+                  </select>
+                </div>
               </div>
               <div class="pt-2 flex flex-wrap gap-2">
                 <button type="button" onclick="saveCompanyProfileFromForm()" class="btn-primary">Enregistrer Société</button>
@@ -35522,6 +35673,39 @@ function doPost(e) {
       return agences[0]?.name || 'IDEAL TRAVEL MOROCCO';
     }
 
+    function snapshotExistingReservationsPrices() {
+      (state.reservations || []).forEach(r => {
+        if (!r || !Array.isArray(r.travelers)) return;
+        const packExcs = (state.packExcursions && state.packExcursions[r.pack]) || [];
+        r.travelers.forEach(t => {
+          if (!t || typeof t !== 'object') return;
+          if (!Number(t.bookedBasePrice) && Number(t.price) > 0) {
+            t.bookedBasePrice = Number(t.price);
+          }
+          if (!t.excursionSnapshots || typeof t.excursionSnapshots !== 'object') {
+            t.excursionSnapshots = {};
+          }
+          (t.excursions || []).forEach(eid => {
+            if (!t.excursionSnapshots[eid]) {
+              let exObj = packExcs.find(e => e.id === eid);
+              if (!exObj && Array.isArray(state.refExcursions)) {
+                exObj = state.refExcursions.find(e => String(e.id) === String(eid) || String(e.name || '') === String(eid));
+              }
+              if (exObj) {
+                t.excursionSnapshots[eid] = {
+                  name: exObj.name || String(eid),
+                  price: Number(exObj.price ?? exObj.salePrice) || 0,
+                  buyPrice: Number(exObj.buyPrice) || 0,
+                  isForfait: Boolean(exObj.isForfait),
+                  lockedAt: r.date || ''
+                };
+              }
+            }
+          });
+        });
+      });
+    }
+
     function ensureDefaultOnlinePlatformsAndCatalogs() {
       if (!Array.isArray(state.refDestinations)) state.refDestinations = [];
       if (!state.refDestinations.some(d => String(d.code || '').toUpperCase() === 'KLB')) {
@@ -35639,6 +35823,32 @@ function doPost(e) {
           });
         }
       });
+
+      // Ensure ALGERIE & National Morocco cities/destinations for strict home-country filtering
+      if (!Array.isArray(state.refCountries)) state.refCountries = ['MAROC'];
+      if (!state.refCountries.includes('ALGERIE')) state.refCountries.push('ALGERIE');
+      if (!state.refCountries.includes('FRANCE')) state.refCountries.push('FRANCE');
+      if (!Array.isArray(state.refCities)) state.refCities = [];
+      if (!state.refCityCountryMap || typeof state.refCityCountryMap !== 'object') state.refCityCountryMap = {};
+      ['CHEFCHAOUEN', 'AL HOCEIMA', 'OUARZAZATE', 'MERZOUGA', 'IFRANE', 'TAGHAZOUT', 'DAKHLA', 'TANGER', 'TETOUAN', 'MARRAKECH', 'AGADIR'].forEach(ct => {
+        if (!state.refCities.includes(ct)) state.refCities.push(ct);
+        state.refCityCountryMap[ct] = 'MAROC';
+      });
+      const defaultNationalDests = [
+        { code: 'NRD', name: 'NORD & RIF (TANGER / CHEFCHAOUEN / AL HOCEIMA)', country: 'MAROC', countries: ['MAROC'], cities: ['TANGER', 'TETOUAN', 'CHEFCHAOUEN', 'AL HOCEIMA'], airports: ['TNG'], airport: 'TNG', visaRequired: false, visaTypes: [] },
+        { code: 'MRZ', name: 'MERZOUGA & DÉSERT (OUARZAZATE / SAHARA)', country: 'MAROC', countries: ['MAROC'], cities: ['OUARZAZATE', 'MERZOUGA'], airports: ['OZZ'], airport: 'OZZ', visaRequired: false, visaTypes: [] },
+        { code: 'DAK', name: 'DAKHLA & LAGUNE ATLANTIQUE', country: 'MAROC', countries: ['MAROC'], cities: ['DAKHLA'], airports: ['VIL'], airport: 'VIL', visaRequired: false, visaTypes: [] },
+        { code: 'MRK', name: 'MARRAKECH & OURIKA', country: 'MAROC', countries: ['MAROC'], cities: ['MARRAKECH'], airports: ['RAK'], airport: 'RAK', visaRequired: false, visaTypes: [] },
+        { code: 'IFR', name: 'IFRANE & MOYEN ATLAS', country: 'MAROC', countries: ['MAROC'], cities: ['IFRANE'], airports: ['FEZ'], airport: 'FEZ', visaRequired: false, visaTypes: [] },
+        { code: 'AGA', name: 'AGADIR & TAGHAZOUT', country: 'MAROC', countries: ['MAROC'], cities: ['AGADIR', 'TAGHAZOUT'], airports: ['AGA'], airport: 'AGA', visaRequired: false, visaTypes: [] }
+      ];
+      defaultNationalDests.forEach(nd => {
+        if (!state.refDestinations.some(d => String(d.code || '').toUpperCase() === nd.code)) {
+          state.refDestinations.push(nd);
+        }
+      });
+
+      snapshotExistingReservationsPrices();
     }
 
     function isAgencyOnlinePlatform(a) {
@@ -37344,7 +37554,126 @@ function doPost(e) {
       renderPackEditorModal();
     }
     function removePackCityRow(idx) { if (_packDraft.cities.length <= 1) return; _packDraft.cities.splice(idx, 1); renderPackEditorModal(); }
-    function addPackItineraryRow() { const n = (_packDraft.itinerary?.length || 0) + 1; _packDraft.itinerary.push({ day: 'JOUR 0' + n, badge: 'Inclus', title: 'Programme Jour ' + n, desc: 'Détails en français...', titleAr: 'اليوم 0' + n, descAr: 'تفاصيل البرنامج بالعربية...' }); renderPackEditorModal(); }
+    const ITINERARY_DAYS_AR = [
+      '', 'اليوم الأول', 'اليوم الثاني', 'اليوم الثالث', 'اليوم الرابع', 'اليوم الخامس',
+      'اليوم السادس', 'اليوم السابع', 'اليوم الثامن', 'اليوم التاسع', 'اليوم العاشر',
+      'اليوم الحادي عشر', 'اليوم الثاني عشر', 'اليوم الثالث عشر', 'اليوم الرابع عشر', 'اليوم الخامس عشر',
+      'اليوم السادس عشر', 'اليوم السابع عشر', 'اليوم الثامن عشر', 'اليوم التاسع عشر', 'اليوم العشرون',
+      'اليوم الحادي والعشرون', 'اليوم الثاني والعشرون', 'اليوم الثالث والعشرون', 'اليوم الرابع والعشرون', 'اليوم الخامس والعشرون',
+      'اليوم السادس والعشرون', 'اليوم السابع والعشرون', 'اليوم الثامن والعشرون', 'اليوم التاسع والعشرون', 'اليوم الثلاثون'
+    ];
+    function getArabicDayLabel(n) {
+      const idx = Number(n) || 1;
+      return ITINERARY_DAYS_AR[idx] || ('اليوم ' + idx);
+    }
+    const ITINERARY_BADGE_PAIRS = [
+      { fr: 'Accueil', ar: 'الاستقبال' },
+      { fr: 'Inclus', ar: 'متضمن' },
+      { fr: 'Excursion', ar: 'رحلة سياحية' },
+      { fr: 'En Option', ar: 'اختياري' },
+      { fr: 'Journée Libre', ar: 'يوم حر' },
+      { fr: 'Transfert', ar: 'التنقل بين المدن' },
+      { fr: 'Ziyarat', ar: 'زيارة المزارات' },
+      { fr: 'Retour', ar: 'العودة والمغادرة' }
+    ];
+    const ITINERARY_STEP_PRESETS = [
+      { fr: 'Départ & Arrivée — Accueil à l\'aéroport', ar: 'المغادرة والوصول — الاستقبال بالمطار', badgeFr: 'Accueil' },
+      { fr: 'Tour de ville guidé & Découverte', ar: 'جولة سياحية مع مرشد لاكتشاف المدينة', badgeFr: 'Inclus' },
+      { fr: 'Excursion culturelle & Monuments', ar: 'رحلة ثقافية وزيارة المعالم التاريخية', badgeFr: 'Excursion' },
+      { fr: 'Croisière / Balade en bateau', ar: 'رحلة بحرية ممتعة', badgeFr: 'Inclus' },
+      { fr: 'Journée libre — Shopping & Détente', ar: 'يوم حر للتسوق والاستجمام', badgeFr: 'Journée Libre' },
+      { fr: 'Excursion optionnelle en supplément', ar: 'رحلة اختيارية إضافية', badgeFr: 'En Option' },
+      { fr: 'Transfert inter-villes & Installation à l\'hôtel', ar: 'التنقل بين المدن وتسجيل الدخول بالفندق', badgeFr: 'Transfert' },
+      { fr: 'Visite des lieux saints (Ziyarat)', ar: 'زيارة المزارات الدينية', badgeFr: 'Ziyarat' },
+      { fr: 'Safari / Aventure dans le désert', ar: 'سفاري ومغامرة في الصحراء', badgeFr: 'Excursion' },
+      { fr: 'Petit-déjeuner, Check-out & Vol retour', ar: 'فطور الصباح، تسجيل المغادرة والعودة', badgeFr: 'Retour' }
+    ];
+    const ITINERARY_INCLUS_TAGS = [
+      { fr: 'Petit-Déjeuner', ar: 'فطور الصباح' },
+      { fr: 'Déjeuner', ar: 'وجبة الغداء' },
+      { fr: 'Dîner', ar: 'وجبة العشاء' },
+      { fr: 'Transfert Aéroport', ar: 'النقل من/إلى المطار' },
+      { fr: 'Visite Guidée', ar: 'جولة سياحية مع مرشد' },
+      { fr: 'Guide Accompagnateur', ar: 'مرشد سياحي مرافق' },
+      { fr: 'Billet d\'Entrée', ar: 'تذاكر الدخول' },
+      { fr: 'Transport Touristique', ar: 'النقل السياحي' }
+    ];
+    function ensureItineraryRowSynced(it, fallbackIdx) {
+      if (!it || typeof it !== 'object') return it;
+      let num = Number(it.dayNum);
+      if (!num) {
+        const m = String(it.day || '').match(/(\d+)/);
+        num = m ? Number(m[1]) : (fallbackIdx + 1);
+      }
+      it.dayNum = num;
+      if (!it.day) it.day = 'Jour ' + num;
+      if (!it.dayAr) it.dayAr = getArabicDayLabel(num);
+      const bp = ITINERARY_BADGE_PAIRS.find(x => x.fr === it.badge) || ITINERARY_BADGE_PAIRS.find(x => x.ar === it.badgeAr) || ITINERARY_BADGE_PAIRS[1];
+      it.badge = bp.fr;
+      it.badgeAr = bp.ar;
+      if (!Array.isArray(it.tags)) it.tags = [];
+      return it;
+    }
+    function setPackItineraryDayNum(idx, n) {
+      const it = _packDraft?.itinerary?.[idx];
+      if (!it) return;
+      const num = Math.max(1, Math.min(30, Number(n) || (idx + 1)));
+      it.dayNum = num;
+      it.day = 'Jour ' + num;
+      it.dayAr = getArabicDayLabel(num);
+      renderPackEditorModal();
+    }
+    function setPackItineraryBadge(idx, badgeFr) {
+      const it = _packDraft?.itinerary?.[idx];
+      if (!it) return;
+      const bp = ITINERARY_BADGE_PAIRS.find(x => x.fr === badgeFr || x.ar === badgeFr) || ITINERARY_BADGE_PAIRS[1];
+      it.badge = bp.fr;
+      it.badgeAr = bp.ar;
+      renderPackEditorModal();
+    }
+    function setPackItineraryPreset(idx, presetIdx) {
+      const it = _packDraft?.itinerary?.[idx];
+      if (!it || presetIdx === '' || presetIdx === null || presetIdx === undefined) return;
+      const pr = ITINERARY_STEP_PRESETS[Number(presetIdx)];
+      if (!pr) return;
+      it.title = pr.fr;
+      it.titleAr = pr.ar;
+      const bp = ITINERARY_BADGE_PAIRS.find(x => x.fr === pr.badgeFr) || ITINERARY_BADGE_PAIRS[1];
+      it.badge = bp.fr;
+      it.badgeAr = bp.ar;
+      renderPackEditorModal();
+    }
+    function togglePackItineraryTag(idx, tagFr) {
+      const it = _packDraft?.itinerary?.[idx];
+      if (!it) return;
+      if (!Array.isArray(it.tags)) it.tags = [];
+      if (it.tags.includes(tagFr)) {
+        it.tags = it.tags.filter(t => t !== tagFr);
+      } else {
+        it.tags.push(tagFr);
+      }
+      renderPackEditorModal();
+    }
+    function addPackItineraryRow() {
+      if (!_packDraft) return;
+      if (!Array.isArray(_packDraft.itinerary)) _packDraft.itinerary = [];
+      const n = _packDraft.itinerary.length + 1;
+      const isFirst = n === 1;
+      const badgePair = isFirst ? ITINERARY_BADGE_PAIRS[0] : ITINERARY_BADGE_PAIRS[1];
+      _packDraft.itinerary.push({
+        dayNum: n,
+        day: 'Jour ' + n,
+        dayAr: getArabicDayLabel(n),
+        badge: badgePair.fr,
+        badgeAr: badgePair.ar,
+        tags: [],
+        title: isFirst ? 'Départ & Arrivée — Accueil' : 'Programme Jour ' + n,
+        titleAr: isFirst ? 'المغادرة والوصول — الاستقبال' : 'برنامج ' + getArabicDayLabel(n),
+        desc: '',
+        descAr: ''
+      });
+      renderPackEditorModal();
+    }
     function toggleHotelDateUnavail(hIdx, depDate, checked) {
       const h = _packDraft.hotelGrid[hIdx];
       if (!h) return;
@@ -37798,6 +38127,74 @@ function doPost(e) {
       renderPackEditorModal();
     }
 
+    function getDestinationsForPackCategory(cat) {
+      const all = Array.isArray(state.refDestinations) ? state.refDestinations : [];
+      const home = getAgencyHomeCountry();
+      const destCos = (d) => {
+        const list = typeof getDestCountries === 'function' ? getDestCountries(d) : (Array.isArray(d.countries) ? d.countries : (d.country ? [d.country] : []));
+        return list.map(co => (typeof normalizeCountryAlias === 'function' ? normalizeCountryAlias(co) : String(co || '').trim().toUpperCase())).filter(Boolean);
+      };
+      if (cat === 'Packs Nationaux') {
+        return all.filter(d => {
+          const cos = destCos(d);
+          return cos.length > 0 && cos.every(co => co === home);
+        });
+      }
+      if (cat === 'Packs Omra / Hajj') {
+        return all.filter(d => {
+          const cos = destCos(d);
+          return cos.includes('ARABIE SAOUDITE');
+        });
+      }
+      if (cat === 'Packs Internationaux') {
+        return all.filter(d => {
+          const cos = destCos(d);
+          return !(cos.length > 0 && cos.every(co => co === home));
+        });
+      }
+      return all;
+    }
+    function ensureNationalTransportDefaults(p) {
+      if (!p) return null;
+      if (!p.nationalTransport || typeof p.nationalTransport !== 'object') {
+        p.nationalTransport = {
+          mode: 'Autocar Grand Tourisme 51 pl.',
+          capacity: 51,
+          pickupPoints: ['Agadir — Massira', 'Casablanca — Casa Voyageurs', 'Marrakech — Gare']
+        };
+      }
+      if (!Array.isArray(p.nationalTransport.pickupPoints)) {
+        p.nationalTransport.pickupPoints = [];
+      }
+      return p.nationalTransport;
+    }
+    function setPackCategory(cat) {
+      if (!_packDraft) return;
+      _packDraft.cat = cat;
+      const allowed = getDestinationsForPackCategory(cat);
+      if (_packDraft.dest && !allowed.some(d => String(d.code || '') === String(_packDraft.dest))) {
+        _packDraft.dest = '';
+        _packDraft.cities = [];
+      }
+      if (cat === 'Packs Nationaux') {
+        ensureNationalTransportDefaults(_packDraft);
+      }
+      renderPackEditorModal();
+    }
+    function addNationalPickupPoint(val) {
+      if (!_packDraft) return;
+      const nt = ensureNationalTransportDefaults(_packDraft);
+      const clean = String(val || '').trim();
+      if (!clean) return;
+      if (!nt.pickupPoints.includes(clean)) nt.pickupPoints.push(clean);
+      renderPackEditorModal();
+    }
+    function removeNationalPickupPoint(idx) {
+      if (!_packDraft) return;
+      const nt = ensureNationalTransportDefaults(_packDraft);
+      nt.pickupPoints.splice(idx, 1);
+      renderPackEditorModal();
+    }
     function setPackSingleDest(code) {
       if (!_packDraft) return;
       if (!code) {
@@ -37944,6 +38341,85 @@ function doPost(e) {
       }
       renderPackEditorModal();
     }
+    window._packForfaitDraft = null;
+    function togglePackForfaitForm(openState) {
+      const next = (typeof openState === 'boolean') ? openState : !window._packForfaitDraft;
+      if (next) {
+        const defaultNames = (_packDraft?.excursions || []).slice(0, 2).map(x => x.name);
+        window._packForfaitDraft = { title: '', excNames: defaultNames, price: 0 };
+      } else {
+        window._packForfaitDraft = null;
+      }
+      renderPackEditorModal();
+    }
+    function addExcToForfaitDraft(excName) {
+      if (!window._packForfaitDraft || !excName) return;
+      if (!Array.isArray(window._packForfaitDraft.excNames)) window._packForfaitDraft.excNames = [];
+      if (!window._packForfaitDraft.excNames.includes(excName)) {
+        window._packForfaitDraft.excNames.push(excName);
+      }
+      renderPackEditorModal();
+    }
+    function removeExcFromForfaitDraft(excName) {
+      if (!window._packForfaitDraft) return;
+      window._packForfaitDraft.excNames = (window._packForfaitDraft.excNames || []).filter(nm => nm !== excName);
+      renderPackEditorModal();
+    }
+    function computeForfaitDraftTotals(draft) {
+      const names = Array.isArray(draft?.excNames) ? draft.excNames : [];
+      let sumSale = 0;
+      let sumBuy = 0;
+      names.forEach(nm => {
+        const refDb = (state.refExcursions || []).find(rx => String(rx.name || '').trim().toUpperCase() === String(nm || '').trim().toUpperCase());
+        const pkEx = (_packDraft?.excursions || []).find(x => String(x.name || '').trim().toUpperCase() === String(nm || '').trim().toUpperCase());
+        sumSale += Number(refDb ? refDb.salePrice : (pkEx?.salePrice ?? pkEx?.price)) || 0;
+        sumBuy += Number(refDb ? refDb.buyPrice : pkEx?.buyPrice) || 0;
+      });
+      return { sumSale, sumBuy };
+    }
+    function savePackForfaitDraft() {
+      if (!_packDraft || !window._packForfaitDraft) return false;
+      const d = window._packForfaitDraft;
+      const title = String(d.title || '').trim();
+      const excNames = Array.isArray(d.excNames) ? d.excNames.filter(Boolean) : [];
+      const price = Number(d.price) || 0;
+      const { sumSale, sumBuy } = computeForfaitDraftTotals(d);
+      if (excNames.length < 2) {
+        showToast('Sélectionnez au moins 2 activités pour créer un forfait groupé.', 'warn');
+        return false;
+      }
+      if (!title) {
+        showToast('Veuillez saisir un titre pour ce forfait groupé.', 'warn');
+        return false;
+      }
+      if (price <= 0) {
+        showToast('Le prix du forfait groupé doit être supérieur à 0 MAD.', 'warn');
+        return false;
+      }
+      if (price >= sumSale) {
+        showToast(`Prix invalide : le forfait (${price.toLocaleString('fr-FR')} MAD) doit être strictement inférieur à la somme des activités (${sumSale.toLocaleString('fr-FR')} MAD).`, 'error');
+        return false;
+      }
+      if (!Array.isArray(_packDraft.excursionForfaits)) _packDraft.excursionForfaits = [];
+      _packDraft.excursionForfaits.push({
+        id: 'forf_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        title,
+        excNames: excNames.slice(),
+        price,
+        sumIndividual: sumSale,
+        buyTotal: sumBuy
+      });
+      if (_packDraft.optionalBundle) _packDraft.optionalBundle.active = false;
+      window._packForfaitDraft = null;
+      showToast(`Forfait « ${title} » ajouté (-${(sumSale - price).toLocaleString('fr-FR')} MAD d'économie).`, 'success');
+      renderPackEditorModal();
+      return true;
+    }
+    function removePackForfait(idx) {
+      if (!_packDraft || !Array.isArray(_packDraft.excursionForfaits)) return;
+      _packDraft.excursionForfaits.splice(idx, 1);
+      renderPackEditorModal();
+    }
     function addPackHotelFromSelect(hotelId) {
       const h = state.hotelsCatalog.find(x => x.id === Number(hotelId));
       if (!h) return;
@@ -37998,16 +38474,19 @@ function doPost(e) {
           <div class="space-y-1.5">
             <div class="font-extrabold text-slate-900">Type de pack</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              ${[
-                { cat: 'Packs Omra / Hajj', title: 'Omra / Hajj', sub: 'Pèlerinage multi-villes : Makkah, Médine...' },
-                { cat: 'Packs Internationaux', title: 'International', sub: 'Voyages hors Maroc : Turquie, Dubaï, Tunisie, Égypte...' },
-                { cat: 'Packs Nationaux', title: 'National', sub: 'Voyages au Maroc : Agadir, Marrakech, Nord...' }
-              ].map(t => `
-                <button type="button" onclick="_packDraft.cat='${t.cat}'; renderPackEditorModal()" class="text-left p-3 rounded-xl border transition ${p.cat===t.cat ? 'bg-blue-50/70 border-blue-500 ring-1 ring-blue-500' : 'bg-white border-slate-200 hover:border-slate-300'}">
-                  <div class="font-extrabold text-slate-900">${t.title}</div>
-                  <div class="text-[10px] text-slate-500 mt-0.5">${t.sub}</div>
-                </button>
-              `).join('')}
+              ${(() => {
+                const homeCo = getAgencyHomeCountry();
+                return [
+                  { cat: 'Packs Omra / Hajj', title: 'Omra / Hajj', sub: 'Pèlerinage multi-villes : Makkah, Médine...' },
+                  { cat: 'Packs Internationaux', title: 'International', sub: `Voyages hors ${homeCo} : Turquie, Dubaï, Tunisie, Égypte...` },
+                  { cat: 'Packs Nationaux', title: 'National', sub: `Voyages internes — ${homeCo} uniquement` }
+                ].map(t => `
+                  <button type="button" onclick="setPackCategory('${t.cat}')" class="text-left p-3 rounded-xl border transition ${p.cat===t.cat ? 'bg-blue-50/70 border-blue-500 ring-1 ring-blue-500' : 'bg-white border-slate-200 hover:border-slate-300'}">
+                    <div class="font-extrabold text-slate-900">${t.title}</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(t.sub)}</div>
+                  </button>
+                `).join('');
+              })()}
             </div>
           </div>
 
@@ -38029,15 +38508,22 @@ function doPost(e) {
                 <input value="${p.name}" oninput="_packDraft.name=this.value.toUpperCase()" placeholder="EX: DUBAI NOV&DEC 2026 07N - ROYAL AIR MAROC" class="crm-input w-full bg-white font-bold uppercase" />
               </div>
               <div class="sm:col-span-6">
-                <div class="flex items-center justify-between gap-2 mb-1">
-                  <label class="text-[10px] font-bold text-slate-500">Destination * (1 seule — Base DB)</label>
-                  <button type="button" onclick="togglePackNewDestForm()" class="px-2 py-0.5 rounded-md bg-[#16325C] hover:bg-[#0f2547] text-white text-[10px] font-extrabold transition">${p._showNewDestForm ? 'Fermer' : '+ Nouvelle destination DB'}</button>
-                </div>
-                <select onchange="if(this.value==='__CREATE__'){togglePackNewDestForm(true); this.value='${escapeHtml(p.dest||'')}';} else {setPackSingleDest(this.value);}" class="crm-input w-full bg-white font-bold ${!p.dest ? 'border-amber-400 bg-amber-50/40 text-amber-950' : 'text-slate-800'}">
-                  <option value="" ${!p.dest?'selected':''}>— Choisir d’abord une destination (DB) —</option>
-                  ${state.refDestinations.map(d => `<option value="${escapeHtml(d.code)}" ${(p.dest||'')===d.code?'selected':''}>${escapeHtml(d.code)} — ${escapeHtml(d.name)}${d.country ? ' (' + escapeHtml(d.country) + ')' : ''}</option>`).join('')}
-                  <option value="__CREATE__">+ Créer une nouvelle destination dans la DB...</option>
-                </select>
+                ${(() => {
+                  const homeCo = getAgencyHomeCountry();
+                  const filteredDests = getDestinationsForPackCategory(p.cat);
+                  return `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <label class="text-[10px] font-bold text-slate-500">Destination * ${p.cat === 'Packs Nationaux' ? `(${escapeHtml(homeCo)} uniquement)` : '(1 seule — Base DB)'}</label>
+                      <button type="button" onclick="togglePackNewDestForm()" class="px-2 py-0.5 rounded-md bg-[#16325C] hover:bg-[#0f2547] text-white text-[10px] font-extrabold transition">${p._showNewDestForm ? 'Fermer' : '+ Nouvelle destination DB'}</button>
+                    </div>
+                    <select onchange="if(this.value==='__CREATE__'){togglePackNewDestForm(true); this.value='${escapeHtml(p.dest||'')}';} else {setPackSingleDest(this.value);}" class="crm-input w-full bg-white font-bold ${!p.dest ? 'border-amber-400 bg-amber-50/40 text-amber-950' : 'text-slate-800'}">
+                      <option value="" ${!p.dest?'selected':''}>${filteredDests.length ? '— Choisir d’abord une destination (DB) —' : `— Aucune destination ${escapeHtml(homeCo)} en DB —`}</option>
+                      ${filteredDests.map(d => `<option value="${escapeHtml(d.code)}" ${(p.dest||'')===d.code?'selected':''}>${escapeHtml(d.code)} — ${escapeHtml(d.name)}${d.country ? ' (' + escapeHtml(d.country) + ')' : ''}</option>`).join('')}
+                      <option value="__CREATE__">+ Créer une nouvelle destination dans la DB...</option>
+                    </select>
+                    ${!filteredDests.length && p.cat === 'Packs Nationaux' ? `<div class="mt-1 text-[10px] text-amber-800 font-semibold">Aucune destination nationale configurée pour <b>${escapeHtml(homeCo)}</b>. Vérifiez « Paramètres → Général → Pays du siège » ou créez une destination DB pour ${escapeHtml(homeCo)}.</div>` : ''}
+                  `;
+                })()}
               </div>
               ${p._showNewDestForm ? (() => {
                 const pkCos = window._pkDestDraft?.countries || [];
@@ -38197,9 +38683,17 @@ function doPost(e) {
                   </div>
                 </div>
 
-                <!-- Visas du Pack (Hérités de la Destination — Inclusion uniquement) -->
+                <!-- Visas du Pack (Hérités de la Destination — Inclusion uniquement ; masqué pour National) -->
                 <div class="sm:col-span-12 space-y-2">
-                  ${(() => {
+                  ${p.cat === 'Packs Nationaux' ? `
+                    <div class="px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="badge bg-emerald-700 text-white text-[10px] font-extrabold">Voyage National — ${escapeHtml(getAgencyHomeCountry())}</span>
+                        <span class="font-bold text-emerald-950 text-[11px]">CIN uniquement (sans visa ni passeport requis)</span>
+                      </div>
+                      <span class="text-[10px] text-emerald-800">Renseignez la CIN du participant lors de la réservation.</span>
+                    </div>
+                  ` : (() => {
                     const syncedVcs = syncPackVisaConfigs(p) || [];
                     const reqVcs = syncedVcs.filter(x => x.requiredForMa);
                     const incCount = reqVcs.filter(x => x.packMode === 'included').length;
@@ -38447,9 +38941,9 @@ function doPost(e) {
                                     ${(cs.hotelIds || []).map(hid => {
                                       const hObj = state.hotelsCatalog.find(x => x.id === Number(hid));
                                       if (!hObj) return '';
-                                      return `<div class="px-2 py-1 rounded-lg bg-white border border-slate-200 flex items-center justify-between text-[10px] font-bold text-slate-800">
-                                        <span class="truncate">${escapeHtml(hObj.name)} <span class="text-amber-700 font-normal">${escapeHtml(hObj.stars)}</span></span>
-                                        ${cs.hotelIds.length > 1 ? `<button type="button" onclick="removeHotelFromOmraCityStay(${dIdx},${cIdx},${hObj.id})" class="text-slate-400 hover:text-rose-600 ml-1">×</button>` : ''}
+                                      return `<div class="px-2 py-1 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-1.5 text-[10px] font-bold text-slate-800">
+                                        <span class="whitespace-normal break-words leading-snug">${escapeHtml(hObj.name)} <span class="text-amber-700 font-normal">${escapeHtml(hObj.stars)}</span></span>
+                                        ${cs.hotelIds.length > 1 ? `<button type="button" onclick="removeHotelFromOmraCityStay(${dIdx},${cIdx},${hObj.id})" class="text-slate-400 hover:text-rose-600 ml-1 shrink-0">×</button>` : ''}
                                       </div>`;
                                     }).join('')}
                                     <select onchange="if(this.value){addHotelToOmraCityStay(${dIdx},${cIdx},this.value); this.value='';}" class="crm-input w-full py-1 text-[10px] bg-white text-blue-700 font-semibold">
@@ -38462,17 +38956,17 @@ function doPost(e) {
                           </div>
                         </div>
 
-                        <!-- C. TARIFS DE CETTE DATE (COMBINAISONS HÔTELS PAR VILLE + REPAS À COCHER + PRIX/COMM) -->
+                        <!-- C. TARIFS DE CETTE DATE (COMBINAISONS HÔTELS PAR VILLE + REPAS À COCHER SOUS L'HÔTEL + PRIX/COMM) -->
                         <div class="space-y-2 pt-1">
                           <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="font-extrabold text-slate-800">Tarifs de cette date (${od.packages.length} proposition${od.packages.length>1?'s':''} — Repas à cocher : PDJ / Ftour / Shour…)</div>
+                            <div class="font-extrabold text-slate-800">Tarifs de cette date (${od.packages.length} proposition${od.packages.length>1?'s':''} — Repas empilés sous l'hôtel)</div>
                             <button type="button" onclick="addOmraPackageRow(${dIdx})" class="btn-primary text-[11px] py-1 px-2.5">+ Ajouter une proposition</button>
                           </div>
                           <div class="table-wrap border border-slate-200 rounded-xl overflow-x-auto">
                             <table class="crm-table text-xs w-full">
                               <thead>
                                 <tr>
-                                  ${od.cityStays.map(cs => `<th class="whitespace-nowrap">Hôtel ${escapeHtml(cs.city)}</th><th class="whitespace-nowrap">Repas ${escapeHtml(cs.city)} (à cocher)</th>`).join('')}
+                                  ${od.cityStays.map(cs => `<th class="min-w-[240px] whitespace-nowrap">Hôtel &amp; Repas — ${escapeHtml(cs.city)}</th>`).join('')}
                                   ${p.roomCats.map(rc => `<th class="text-center whitespace-nowrap">${rc.label}<div class="text-[9px] font-normal text-slate-400">Prix / Comm.</div></th>`).join('')}
                                   <th></th>
                                 </tr>
@@ -38482,15 +38976,18 @@ function doPost(e) {
                                   <tr>
                                     ${od.cityStays.map(cs => {
                                       const allowedHotels = (cs.hotelIds || []).map(id => state.hotelsCatalog.find(x => x.id === Number(id))).filter(Boolean);
+                                      const selHotel = allowedHotels.find(h => Number(pk.hotels?.[cs.city]) === h.id) || allowedHotels[0] || null;
                                       const safeCity = cs.city.replace(/'/g, "\\'");
                                       return `
-                                        <td class="min-w-[140px]">
-                                          <select onchange="_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].hotels['${safeCity}']=Number(this.value)" class="crm-input w-full py-1 text-[10px] font-bold bg-white">
+                                        <td class="min-w-[240px] align-top">
+                                          <select onchange="_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].hotels['${safeCity}']=Number(this.value); renderPackEditorModal()" class="crm-input w-full py-1 text-[10.5px] font-bold bg-white">
                                             ${allowedHotels.map(h => `<option value="${h.id}" ${Number(pk.hotels?.[cs.city])===h.id?'selected':''}>${escapeHtml(h.name)}</option>`).join('')}
                                           </select>
-                                        </td>
-                                        <td class="min-w-[165px]">
-                                          ${renderMealCheckboxesHtml(pk.meals?.[cs.city], `toggleOmraPkgMeal(${dIdx}, ${pIdx}, '${safeCity}', this.value, this.checked)`)}
+                                          ${selHotel ? `<div class="text-[10.5px] font-extrabold text-slate-900 whitespace-normal break-words leading-snug mt-1">${escapeHtml(selHotel.name)}${selHotel.stars ? ` <span class="text-amber-700 font-normal">${escapeHtml(selHotel.stars)}</span>` : ''}</div>` : ''}
+                                          <div class="pt-1.5 mt-1.5 border-t border-slate-100">
+                                            <div class="text-[9px] font-bold uppercase tracking-wide text-slate-400 mb-0.5">Repas à cocher :</div>
+                                            ${renderMealCheckboxesHtml(pk.meals?.[cs.city], `toggleOmraPkgMeal(${dIdx}, ${pIdx}, '${safeCity}', this.value, this.checked)`)}
+                                          </div>
                                         </td>`;
                                     }).join('')}
                                     ${p.roomCats.map(rc => `
@@ -38517,6 +39014,49 @@ function doPost(e) {
                 <button type="button" onclick="addOmraDepartureCard()" class="btn-secondary text-[11px] py-1.5 px-3">+ Ajouter une date de départ Omra</button>
               </div>
             ` : `
+            ${p.cat === 'Packs Nationaux' ? (() => {
+              const nt = ensureNationalTransportDefaults(p);
+              const modes = ['Autocar Grand Tourisme 51 pl.', 'Minibus VIP 17 pl.', '4×4 Sahara', 'Vol Domestique', 'Train ONCF', 'Hébergement seul'];
+              return `
+                <div class="p-3.5 rounded-xl bg-teal-50/50 border border-teal-200 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-extrabold text-teal-950 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-teal-700 text-white font-extrabold text-[10px] inline-flex items-center justify-center">🚌</span>
+                        <span>Transport &amp; Points de Ramassage (National — ${escapeHtml(getAgencyHomeCountry())})</span>
+                      </div>
+                      <div class="text-[10.5px] text-teal-900/80">Structure adaptée aux programmes locaux (ex: Autocar 51 places, points de départ / ramassage, CIN uniquement).</div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                    <div class="sm:col-span-6">
+                      <label class="text-[10px] font-bold text-teal-900 block mb-0.5">Mode de transport</label>
+                      <select onchange="ensureNationalTransportDefaults(_packDraft).mode=this.value; if(this.value.includes('51')) ensureNationalTransportDefaults(_packDraft).capacity=51; else if(this.value.includes('17')) ensureNationalTransportDefaults(_packDraft).capacity=17; renderPackEditorModal()" class="crm-input w-full py-1.5 text-[11px] font-bold bg-white">
+                        ${modes.map(m => `<option value="${escapeHtml(m)}" ${nt.mode===m?'selected':''}>${escapeHtml(m)}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label class="text-[10px] font-bold text-teal-900 block mb-0.5">Capacité (places)</label>
+                      <input type="number" min="1" value="${Number(nt.capacity)||51}" oninput="ensureNationalTransportDefaults(_packDraft).capacity=Number(this.value)||0" class="crm-input w-full py-1.5 text-[11px] font-bold bg-white text-center" />
+                    </div>
+                    <div class="sm:col-span-4 flex gap-1.5">
+                      <input id="natPickupInput" placeholder="Ajouter point (ex: Massira, Gare...)" class="crm-input flex-1 py-1.5 text-[11px] bg-white" onkeydown="if(event.key==='Enter'){event.preventDefault(); addNationalPickupPoint(this.value);}" />
+                      <button type="button" onclick="addNationalPickupPoint(document.getElementById('natPickupInput')?.value)" class="btn-primary text-[11px] py-1.5 px-2.5 whitespace-nowrap">+ Point</button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold text-teal-900">Points de ramassage :</span>
+                    ${nt.pickupPoints.length ? nt.pickupPoints.map((pt, ptIdx) => `
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-teal-300 text-teal-950 text-[10.5px] font-bold">
+                        ${escapeHtml(pt)}
+                        <button type="button" onclick="removeNationalPickupPoint(${ptIdx})" class="text-teal-600 hover:text-rose-600 font-bold">×</button>
+                      </span>
+                    `).join('') : `<span class="text-[10px] text-slate-500 italic">Aucun point défini</span>`}
+                  </div>
+                </div>
+              `;
+            })() : ''}
+            ${(p.cat !== 'Packs Nationaux' || ensureNationalTransportDefaults(p).mode === 'Vol Domestique') ? `
             <!-- Vol & Bagages par défaut (appliqués à toutes les dates sauf exception) -->
             <div class="p-3.5 rounded-xl bg-sky-50/40 border border-sky-200 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -38531,6 +39071,7 @@ function doPost(e) {
               </div>
               ${renderPackFlightFieldsGrid(getEffectiveDepartureFlight(p, null), 'setPackDefaultFlightField', false)}
             </div>
+            ` : ''}
 
             <!-- Dates des départs (Calendrier + Séjour par ville De → À + Exceptions) -->
             <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
@@ -39045,37 +39586,43 @@ function doPost(e) {
             const packCityNames = getPackDmcCityOptions(p);
             const scopedExcs = getPackCityScopedExcursions(p);
             const cityLabelTxt = packCityNames.length ? packCityNames.join(' · ') : (p.dest || '—');
+            if (!Array.isArray(p.excursionForfaits)) p.excursionForfaits = [];
+            const fDraft = window._packForfaitDraft;
+            const fTotals = fDraft ? computeForfaitDraftTotals(fDraft) : { sumSale: 0, sumBuy: 0 };
+            const fPrice = fDraft ? (Number(fDraft.price) || 0) : 0;
+            const fDiff = fTotals.sumSale - fPrice;
+            const fPct = fTotals.sumSale > 0 ? Math.round((fDiff / fTotals.sumSale) * 100) : 0;
+            const fPriceInvalid = fDraft && fPrice > 0 && fTotals.sumSale > 0 && fPrice >= fTotals.sumSale;
             return `
-          <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="font-extrabold text-slate-900">Activités / Excursions non incluses <span class="badge bg-slate-100 text-slate-600 ml-1">${p.excursions.length}</span></div>
-                <div class="text-[10.5px] text-slate-500">Filtré strictement sur les villes du pack : <b class="text-slate-700">${escapeHtml(cityLabelTxt)}</b>.</div>
+                <div class="text-[10.5px] text-slate-500">Filtré strictement sur les villes du pack : <b class="text-slate-700">${escapeHtml(cityLabelTxt)}</b> · Tarifs gérés exclusivement dans <b>Base Référentiels (DB) → Activités</b>.</div>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" onclick="openReferentialsModal('excursions')" class="btn-secondary text-[11px] py-1 px-2.5 border-indigo-200 text-indigo-700 bg-indigo-50/50">Gérer Catalogue Excursions DB</button>
                 ${scopedExcs.length ? `
                   <select onchange="if(this.value){addPackExcursionFromSelect(this.value); this.value='';}" class="crm-input py-1 text-[11px] font-semibold text-blue-700 border-blue-200 bg-blue-50/40">
                     <option value="">+ Ajouter activité (${escapeHtml(cityLabelTxt)})</option>
-                    ${scopedExcs.map(ex => `<option value="${escapeHtml(ex.name)}">[${escapeHtml(ex.city || ex.dest)}] ${escapeHtml(ex.name)} (Achat ${ex.buyPrice} / Vente ${ex.salePrice} MAD)</option>`).join('')}
+                    ${scopedExcs.map(ex => `<option value="${escapeHtml(ex.name)}">[${escapeHtml(ex.city || ex.dest)}] ${escapeHtml(ex.name)} — Vente ${Number(ex.salePrice||0).toLocaleString('fr-FR')} MAD</option>`).join('')}
                   </select>
                 ` : ''}
               </div>
             </div>
 
-            <!-- Sélecteur rapide en 1 clic des excursions des villes du Pack -->
+            <!-- Sélecteur rapide en 1 clic des excursions des villes du Pack (lecture seule, sans prix d'achat) -->
             ${scopedExcs.length ? `
               <div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-200 space-y-1.5">
                 <div class="text-[10px] font-extrabold uppercase tracking-wide text-indigo-900">Activités disponibles pour ${escapeHtml(cityLabelTxt)} — Cliquer pour activer / retirer :</div>
                 <div class="flex flex-wrap gap-1.5">
                   ${scopedExcs.map(ex => {
                     const isSel = (p.excursions || []).some(x => x.name === ex.name);
-                    const marge = (Number(ex.salePrice)||0) - (Number(ex.buyPrice)||0);
                     return `
-                      <button type="button" onclick="togglePackExcursionFromDb(${ex.id})" title="${escapeHtml(String(ex.details || ''))}" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold transition text-left ${isSel ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50'}">
+                      <button type="button" onclick="togglePackExcursionFromDb(${ex.id})" title="${escapeHtml(String(ex.details || ''))}" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold transition text-left whitespace-normal break-words ${isSel ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50'}">
                         <span>${isSel ? '✓ ' : '+ '}${escapeHtml(ex.name)}</span>
-                        <span class="ml-1 text-[9.5px] opacity-80">${escapeHtml(ex.city || ex.dest)}</span>
-                        <span class="ml-1.5 text-[9.5px] font-mono ${isSel ? 'text-indigo-100' : 'text-slate-500'}">Achat ${ex.buyPrice} | Vente ${ex.salePrice} (+${marge})</span>
+                        <span class="ml-1 text-[9.5px] opacity-80">(${escapeHtml(ex.city || ex.dest)})</span>
+                        <span class="ml-1.5 text-[9.5px] font-mono ${isSel ? 'text-indigo-100' : 'text-slate-500'}">Vente ${Number(ex.salePrice||0).toLocaleString('fr-FR')} MAD</span>
                       </button>`;
                   }).join('')}
                 </div>
@@ -39085,65 +39632,233 @@ function doPost(e) {
                 Aucune activité extra trouvée en DB pour <b>${escapeHtml(cityLabelTxt)}</b>. Ajoutez-en depuis « Gérer Catalogue Excursions DB ».
               </div>
             `}
-            <div class="space-y-1.5">
-              ${p.excursions.map((e, idx) => {
-                const rowOpts = scopedExcs.some(x => x.name === e.name) ? scopedExcs : [{ dest: p.dest, city: cityLabelTxt, name: e.name }, ...scopedExcs];
+
+            <!-- Tableau lecture seule (noms complets, tarifs verrouillés DB) -->
+            ${p.excursions.length ? `
+              <div class="table-wrap border border-slate-200 rounded-xl overflow-x-auto">
+                <table class="crm-table text-xs w-full">
+                  <thead>
+                    <tr>
+                      <th class="w-8 text-center">#</th>
+                      <th class="min-w-[240px]">ACTIVITÉ (NOM COMPLET — BASE DB)</th>
+                      <th class="whitespace-nowrap">VILLE &amp; DURÉE</th>
+                      <th class="min-w-[180px]">DÉTAILS</th>
+                      <th class="text-right whitespace-nowrap">TARIF VENTE (DB)</th>
+                      <th class="w-10 text-center"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${p.excursions.map((e, idx) => {
+                      const refDb = (state.refExcursions || []).find(rx => String(rx.name || '').trim().toUpperCase() === String(e.name || '').trim().toUpperCase());
+                      const fullName = refDb ? refDb.name : e.name;
+                      const cityTxt = refDb ? (refDb.city || refDb.dest || cityLabelTxt) : cityLabelTxt;
+                      const durTxt = refDb?.duration ? ` · ${escapeHtml(refDb.duration)}` : '';
+                      const detailsTxt = (refDb?.details || e.details || '—');
+                      const saleVal = Number(refDb ? refDb.salePrice : (e.salePrice ?? e.price)) || 0;
+                      return `
+                        <tr>
+                          <td class="text-center font-mono text-slate-400 font-bold">${idx + 1}</td>
+                          <td class="font-bold text-slate-900 whitespace-normal break-words leading-snug">${escapeHtml(fullName)}</td>
+                          <td class="text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(cityTxt)}${durTxt}</td>
+                          <td class="text-[11px] text-slate-500 whitespace-normal break-words leading-snug">${escapeHtml(detailsTxt)}</td>
+                          <td class="text-right whitespace-nowrap font-mono font-extrabold text-slate-900">${saleVal.toLocaleString('fr-FR')} MAD</td>
+                          <td class="text-center"><button type="button" onclick="removePackExcursionRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5" title="Retirer du pack">×</button></td>
+                        </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="text-[10px] text-slate-500 italic">Lecture seule : pour modifier un tarif ou une description, passez par « Base Référentiels (DB) → Activités ». Les réservations déjà créées conservent toujours leur tarif historique.</div>
+            ` : ''}
+
+            <!-- Multi-Forfait Programmes Payants Groupés -->
+            <div class="p-3 rounded-xl bg-amber-50/40 border border-amber-200 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-amber-950 text-[11.5px]">Forfaits Programmes Payants Groupés (${p.excursionForfaits.length})</div>
+                  <div class="text-[10px] text-amber-900/80">Regroupez 2 activités ou plus à un tarif réduit (strictement inférieur à la somme individuelle).</div>
+                </div>
+                <button type="button" onclick="togglePackForfaitForm()" class="px-2.5 py-1 rounded-lg ${fDraft ? 'bg-slate-200 text-slate-800' : 'bg-amber-600 hover:bg-amber-700 text-white'} text-[11px] font-bold transition">
+                  ${fDraft ? 'Annuler' : '+ Créer un Forfait Groupé'}
+                </button>
+              </div>
+
+              ${fDraft ? (() => {
+                const pickPool = scopedExcs.length ? scopedExcs : (p.excursions || []).map(x => ({ name: x.name, city: cityLabelTxt, salePrice: Number(x.salePrice ?? x.price) || 0 }));
+                const selNames = Array.isArray(fDraft.excNames) ? fDraft.excNames : [];
                 return `
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center bg-slate-50/60 p-1.5 rounded-lg border border-slate-200">
-                  <div class="sm:col-span-7 flex items-center gap-1.5">
-                    <button type="button" onclick="removePackExcursionRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1">×</button>
-                    <select onchange="setPackExcursionFromDb(${idx}, this.value)" class="crm-input flex-1 py-1 text-[11px] font-semibold bg-white">
-                      ${rowOpts.map(ex => `<option value="${escapeHtml(ex.name)}" ${e.name===ex.name?'selected':''}>[${escapeHtml(ex.city || ex.dest)}] ${escapeHtml(ex.name)}</option>`).join('')}
-                    </select>
-                  </div>
-                  <div class="sm:col-span-2"><input type="number" value="${e.buyPrice||0}" oninput="_packDraft.excursions[${idx}].buyPrice=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] bg-white" title="Prix d'achat (MAD)" placeholder="Achat" /></div>
-                  <div class="sm:col-span-3"><input type="number" value="${e.salePrice||0}" oninput="_packDraft.excursions[${idx}].salePrice=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] font-bold bg-white" title="Prix de vente (MAD)" placeholder="Vente MAD" /></div>
-                </div>`;
-              }).join('')}
-            </div>`;
+                  <div class="p-3 rounded-xl bg-white border border-amber-300 space-y-2.5">
+                    <div class="space-y-1">
+                      <label class="text-[10px] font-extrabold text-slate-700 uppercase block">1. Sélectionner les activités incluses (min. 2) :</label>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${pickPool.map(ex => {
+                          const active = selNames.includes(ex.name);
+                          return `<button type="button" onclick="${active ? `removeExcFromForfaitDraft('${escapeHtml(ex.name).replace(/'/g, "\\'")}')` : `addExcToForfaitDraft('${escapeHtml(ex.name).replace(/'/g, "\\'")}')`}" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold transition whitespace-normal break-words text-left ${active ? 'bg-amber-600 text-white border-amber-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50'}">
+                            ${active ? '✓ ' : '+ '}${escapeHtml(ex.name)} <span class="font-mono opacity-80">(${Number(ex.salePrice||0).toLocaleString('fr-FR')} MAD)</span>
+                          </button>`;
+                        }).join('')}
+                      </div>
+                      ${selNames.length ? `
+                        <div class="flex flex-wrap items-center gap-1 pt-1">
+                          <span class="text-[10px] text-slate-500 font-bold mr-1">Retenues :</span>
+                          ${selNames.map(nm => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 text-[10px] font-bold">${escapeHtml(nm)} <button type="button" onclick="removeExcFromForfaitDraft('${escapeHtml(nm).replace(/'/g, "\\'")}')" class="text-amber-700 hover:text-rose-600">×</button></span>`).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                      <div class="sm:col-span-5">
+                        <label class="text-[10px] font-bold text-slate-600 block mb-0.5">2. Titre du forfait *</label>
+                        <input value="${escapeHtml(fDraft.title || '')}" oninput="window._packForfaitDraft.title=this.value" placeholder="Ex: Pack Découverte 3 Excursions" class="crm-input w-full py-1.5 text-[11px] font-bold bg-white" />
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Somme individuelle</label>
+                        <div class="px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 font-mono font-extrabold text-[11px] text-slate-700 text-center">${fTotals.sumSale.toLocaleString('fr-FR')} MAD</div>
+                      </div>
+                      <div class="sm:col-span-3">
+                        <label class="text-[10px] font-bold text-amber-900 block mb-0.5">3. Prix Forfait Réduit (MAD) *</label>
+                        <input type="number" min="0" value="${fDraft.price || ''}" oninput="window._packForfaitDraft.price=Number(this.value)||0; renderPackEditorModal()" placeholder="Doit être < ${fTotals.sumSale}" class="crm-input w-full py-1.5 text-[11px] font-extrabold bg-white ${fPriceInvalid ? 'border-rose-500 bg-rose-50 text-rose-900' : ''}" />
+                      </div>
+                      <div class="sm:col-span-2">
+                        <button type="button" onclick="savePackForfaitDraft()" class="btn-primary w-full py-1.5 text-[11px]">+ Ajouter</button>
+                      </div>
+                    </div>
+                    ${fPriceInvalid ? `
+                      <div class="p-2 rounded-lg bg-rose-50 border border-rose-300 text-[11px] font-bold text-rose-800">
+                        Prix illogique : le forfait (${fPrice.toLocaleString('fr-FR')} MAD) doit être strictement inférieur à la somme individuelle (${fTotals.sumSale.toLocaleString('fr-FR')} MAD).
+                      </div>
+                    ` : (fPrice > 0 && fTotals.sumSale > 0 && fPrice < fTotals.sumSale ? `
+                      <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
+                        Économie client : -${fDiff.toLocaleString('fr-FR')} MAD (-${fPct}%) par rapport à la somme individuelle (${fTotals.sumSale.toLocaleString('fr-FR')} MAD).
+                      </div>
+                    ` : '')}
+                  </div>`;
+              })() : ''}
+
+              ${p.excursionForfaits.length ? `
+                <div class="space-y-1.5">
+                  ${p.excursionForfaits.map((f, fIdx) => {
+                    const names = Array.isArray(f.excNames) ? f.excNames : [];
+                    const sumInd = Number(f.sumIndividual) || 0;
+                    const prVal = Number(f.price) || 0;
+                    const sav = sumInd - prVal;
+                    return `
+                      <div class="p-2.5 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-1 flex-1 min-w-[200px]">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="badge bg-amber-100 text-amber-950 border border-amber-300 text-[9.5px] font-extrabold">Forfait Groupé</span>
+                            <span class="font-extrabold text-slate-900 text-[11.5px]">${escapeHtml(f.title)}</span>
+                          </div>
+                          <div class="flex flex-wrap gap-1">
+                            ${names.map(nm => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9.5px] font-semibold">${escapeHtml(nm)}</span>`).join('')}
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-2 whitespace-nowrap">
+                          <div class="text-right">
+                            <div class="font-mono font-extrabold text-emerald-800 text-[12px]">${prVal.toLocaleString('fr-FR')} MAD</div>
+                            ${sumInd > 0 ? `<div class="text-[9.5px] text-slate-500 font-mono"><span class="line-through">${sumInd.toLocaleString('fr-FR')}</span> ${sav > 0 ? `(-${sav.toLocaleString('fr-FR')} MAD)` : ''}</div>` : ''}
+                          </div>
+                          <button type="button" onclick="removePackForfait(${fIdx})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 text-sm" title="Supprimer ce forfait">×</button>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>
+              ` : `<div class="text-[10.5px] text-amber-800/80 italic">Aucun forfait groupé configuré pour ce pack.</div>`}
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+              <label class="font-extrabold text-slate-800 text-[11px] block">Taxes / Pourboires sur place &amp; Remarques</label>
+              <input value="${p.localTaxes || ''}" oninput="_packDraft.localTaxes=this.value" placeholder="Ex: Tourism Dirham Dubaï, Pourboires Égypte 15 USD..." class="crm-input w-full py-1 text-[11px] bg-white" />
+            </div>
+          </div>`;
           })()}
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <div class="p-2.5 rounded-lg bg-amber-50/40 border border-amber-200 space-y-1.5">
-                <label class="font-extrabold text-amber-900 text-[11px] flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" ${p.optionalBundle?.active?'checked':''} onchange="_packDraft.optionalBundle={...(_packDraft.optionalBundle||{}), active:this.checked}; renderPackEditorModal()" /> Forfait Programme Payant Groupé (ex: 1.300 DH)
-                </label>
-                <div class="flex gap-1.5">
-                  <input value="${p.optionalBundle?.title||''}" ${!p.optionalBundle?.active?'disabled':''} oninput="_packDraft.optionalBundle.title=this.value" placeholder="Titre du forfait" class="crm-input flex-1 py-1 text-[11px] bg-white" />
-                  <input type="number" value="${p.optionalBundle?.price||0}" ${!p.optionalBundle?.active?'disabled':''} oninput="_packDraft.optionalBundle.price=Number(this.value)||0" placeholder="MAD" class="crm-input w-24 py-1 text-[11px] bg-white font-bold" />
-                </div>
+          <!-- 8. PROGRAMME JOUR PAR JOUR FR / AR (CASCADING SYNCHRONISÉ) -->
+          <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-slate-900">Programme Jour par Jour FR / AR (${(p.itinerary||[]).length} jours)</div>
+                <div class="text-[10px] text-slate-500">Synchronisation automatique : Jour, Statut (Accueil/الاستقبال, Inclus/متضمن…), Modèles &amp; Tags Inclus cascadent instantanément entre FR et AR.</div>
               </div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <label class="font-extrabold text-slate-800 text-[11px] block">Taxes / Pourboires sur place &amp; Remarques</label>
-                <input value="${p.localTaxes || ''}" oninput="_packDraft.localTaxes=this.value" placeholder="Ex: Tourism Dirham Dubaï, Pourboires Égypte 15 USD..." class="crm-input w-full py-1 text-[11px] bg-white" />
-              </div>
-            </div>
-          </div>
-
-          <!-- 8. PROGRAMME JOUR PAR JOUR FR / AR (COLLAPSIBLE) -->
-          <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="font-extrabold text-slate-900">Programme Jour par Jour FR / AR (${(p.itinerary||[]).length} jours)</div>
               <div class="flex items-center gap-1.5">
-                ${_packShowItinerary ? `<button type="button" onclick="addPackItineraryRow()" class="btn-secondary text-[11px] py-1 px-2">+ Jour</button>` : ''}
+                ${_packShowItinerary ? `<button type="button" onclick="addPackItineraryRow()" class="btn-secondary text-[11px] py-1 px-2.5 border-blue-200 text-blue-700 bg-blue-50/50">+ Ajouter un jour</button>` : ''}
                 <button type="button" onclick="_packShowItinerary=!_packShowItinerary; renderPackEditorModal()" class="btn-secondary text-[11px] py-1 px-2.5">${_packShowItinerary ? 'Masquer' : 'Afficher'}</button>
               </div>
             </div>
             ${_packShowItinerary ? `
-              <div class="space-y-1.5">
-                ${(p.itinerary || []).map((it, idx) => `
-                  <div class="p-2 rounded-lg bg-white border border-slate-200 space-y-1">
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
-                      <input value="${it.day}" oninput="_packDraft.itinerary[${idx}].day=this.value" class="crm-input sm:col-span-2 py-1 font-mono font-bold text-[11px]" />
-                      <select onchange="_packDraft.itinerary[${idx}].badge=this.value" class="crm-input sm:col-span-3 py-1 font-bold text-[11px]">
-                        ${['Accueil','Inclus','En Option','Journée Libre','Retour'].map(bg => `<option value="${bg}" ${(it.badge||'Inclus')===bg?'selected':''}>${bg}</option>`).join('')}
-                      </select>
-                      <input value="${it.title||''}" oninput="_packDraft.itinerary[${idx}].title=this.value" class="crm-input sm:col-span-3 py-1 font-bold text-[11px]" placeholder="Titre FR" />
-                      <input value="${it.titleAr||''}" dir="rtl" oninput="_packDraft.itinerary[${idx}].titleAr=this.value" class="crm-input sm:col-span-3 py-1 font-bold text-[11px]" placeholder="العنوان بالعربية" />
-                      <button type="button" onclick="removePackItineraryRow(${idx})" class="sm:col-span-1 text-rose-500 font-bold text-right px-1">×</button>
+              <div class="space-y-2.5">
+                ${(p.itinerary || []).map((it, idx) => {
+                  ensureItineraryRowSynced(it, idx);
+                  const dayNum = Number(it.dayNum) || (idx + 1);
+                  const selTags = Array.isArray(it.tags) ? it.tags : [];
+                  return `
+                  <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="badge bg-[#16325C] text-white text-[10px] font-mono font-bold">${escapeHtml(it.day)} ↔ ${escapeHtml(it.dayAr)}</span>
+                        <select onchange="setPackItineraryPreset(${idx}, this.value); this.value='';" class="crm-input py-0.5 text-[10.5px] font-semibold bg-indigo-50/50 border-indigo-200 text-indigo-800">
+                          <option value="">Modèle d'étape rapide (FR ↔ AR)...</option>
+                          ${ITINERARY_STEP_PRESETS.map((pr, pi) => `<option value="${pi}">${escapeHtml(pr.fr)} ↔ ${escapeHtml(pr.ar)}</option>`).join('')}
+                        </select>
+                      </div>
+                      <button type="button" onclick="removePackItineraryRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold text-xs px-1.5" title="Supprimer ce jour">× Retirer</button>
                     </div>
-                  </div>
-                `).join('')}
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <!-- COLONNE GAUCHE : FRANÇAIS (LTR) -->
+                      <div dir="ltr" class="p-2.5 rounded-lg bg-sky-50/40 border border-sky-200 space-y-1.5">
+                        <div class="text-[9.5px] font-extrabold uppercase tracking-wide text-sky-900">Français (FR)</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <div>
+                            <label class="text-[9px] font-bold text-slate-500 block mb-0.5">Jour</label>
+                            <select onchange="setPackItineraryDayNum(${idx}, this.value)" class="crm-input w-full py-1 text-[11px] font-bold bg-white">
+                              ${Array.from({ length: 30 }, (_, di) => di + 1).map(n => `<option value="${n}" ${dayNum===n?'selected':''}>Jour ${n}</option>`).join('')}
+                            </select>
+                          </div>
+                          <div>
+                            <label class="text-[9px] font-bold text-slate-500 block mb-0.5">Statut / Badge</label>
+                            <select onchange="setPackItineraryBadge(${idx}, this.value)" class="crm-input w-full py-1 text-[11px] font-bold bg-white">
+                              ${ITINERARY_BADGE_PAIRS.map(bp => `<option value="${escapeHtml(bp.fr)}" ${it.badge===bp.fr?'selected':''}>${escapeHtml(bp.fr)}</option>`).join('')}
+                            </select>
+                          </div>
+                        </div>
+                        <input value="${escapeHtml(it.title||'')}" oninput="_packDraft.itinerary[${idx}].title=this.value" class="crm-input w-full py-1 font-bold text-[11px] bg-white" placeholder="Titre du programme (FR)" />
+                        <textarea rows="2" oninput="_packDraft.itinerary[${idx}].desc=this.value" class="crm-input w-full py-1 text-[11px] bg-white leading-snug" placeholder="Détails du programme (saisie manuelle FR)...">${escapeHtml(it.desc||'')}</textarea>
+                        ${selTags.length ? `<div class="flex flex-wrap gap-1 pt-0.5">${selTags.map(tf => `<span class="badge bg-sky-100 text-sky-900 text-[9.5px] font-bold">✓ ${escapeHtml(tf)}</span>`).join('')}</div>` : ''}
+                      </div>
+
+                      <!-- COLONNE DROITE : ARABE (RTL) -->
+                      <div dir="rtl" class="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200 space-y-1.5">
+                        <div class="text-[9.5px] font-extrabold tracking-wide text-emerald-900">العربية (AR)</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                          <div>
+                            <label class="text-[9px] font-bold text-slate-500 block mb-0.5">اليوم</label>
+                            <select onchange="setPackItineraryDayNum(${idx}, this.value)" class="crm-input w-full py-1 text-[11px] font-bold bg-white">
+                              ${Array.from({ length: 30 }, (_, di) => di + 1).map(n => `<option value="${n}" ${dayNum===n?'selected':''}>${escapeHtml(getArabicDayLabel(n))}</option>`).join('')}
+                            </select>
+                          </div>
+                          <div>
+                            <label class="text-[9px] font-bold text-slate-500 block mb-0.5">الحالة / النوع</label>
+                            <select onchange="setPackItineraryBadge(${idx}, this.value)" class="crm-input w-full py-1 text-[11px] font-bold bg-white">
+                              ${ITINERARY_BADGE_PAIRS.map(bp => `<option value="${escapeHtml(bp.fr)}" ${it.badgeAr===bp.ar?'selected':''}>${escapeHtml(bp.ar)}</option>`).join('')}
+                            </select>
+                          </div>
+                        </div>
+                        <input value="${escapeHtml(it.titleAr||'')}" dir="rtl" oninput="_packDraft.itinerary[${idx}].titleAr=this.value" class="crm-input w-full py-1 font-bold text-[11px] bg-white" placeholder="عنوان البرنامج بالعربية" />
+                        <textarea rows="2" dir="rtl" oninput="_packDraft.itinerary[${idx}].descAr=this.value" class="crm-input w-full py-1 text-[11px] bg-white leading-snug" placeholder="تفاصيل البرنامج (كتابة يدوية بالعربية)...">${escapeHtml(it.descAr||'')}</textarea>
+                        ${selTags.length ? `<div class="flex flex-wrap gap-1 pt-0.5">${selTags.map(tf => { const tg = ITINERARY_INCLUS_TAGS.find(x => x.fr === tf); return `<span class="badge bg-emerald-100 text-emerald-900 text-[9.5px] font-bold">✓ ${escapeHtml(tg ? tg.ar : tf)}</span>`; }).join('')}</div>` : ''}
+                      </div>
+                    </div>
+
+                    <!-- Tags Inclus du jour synchronisés FR ↔ AR -->
+                    <div class="pt-1 flex flex-wrap items-center gap-1">
+                      <span class="text-[9.5px] font-extrabold text-slate-500 uppercase mr-1">Inclus du jour :</span>
+                      ${ITINERARY_INCLUS_TAGS.map(tg => {
+                        const on = selTags.includes(tg.fr);
+                        return `<button type="button" onclick="togglePackItineraryTag(${idx}, '${escapeHtml(tg.fr).replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full border text-[10px] font-bold transition ${on ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-blue-50'}">${on ? '✓ ' : '+ '}${escapeHtml(tg.fr)} · ${escapeHtml(tg.ar)}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>`;
+                }).join('')}
               </div>
             ` : ''}
           </div>
