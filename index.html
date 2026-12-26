@@ -15500,31 +15500,25 @@ function doPost(e) {
                 <table class="crm-table text-xs">
                   <thead>
                     <tr>
-                      <th>MODE DE PAIEMENT</th>
-                      <th>RÈGLE / TYPE</th>
-                      <th>CAISSES &amp; BANQUES COMPATIBLES (CLIC POUR LIER / DÉLIER)</th>
-                      <th class="text-center">NB</th>
-                      <th class="text-right">ACTIONS</th>
+                      <th class="whitespace-nowrap align-bottom">MODE DE PAIEMENT</th>
+                      ${activeCaissesRef.map(c => `<th class="text-center align-bottom px-1.5" style="min-width:74px;"><div class="text-[10px] font-extrabold leading-tight text-slate-800">${escapeHtml(c.name)}</div><div class="text-[9px] font-semibold text-slate-400">${escapeHtml(c.type || '')}</div></th>`).join('')}
+                      <th class="text-right align-bottom">ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody>
                     ${(state.refPaymentMethods || []).map((m, idx) => {
                       const rule = getPaymentModeRuleLabel(m);
                       const safeM = String(m).replace(/'/g, "\\'");
-                      const linkedCount = activeCaissesRef.filter(c => getAllowedModesForCaisse(c).some(x => String(x).toLowerCase() === String(m).toLowerCase())).length;
                       return `
                       <tr>
-                        <td class="font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(m)}</td>
-                        <td class="whitespace-nowrap"><span class="badge ${rule.cls} border text-[10px] font-bold">${escapeHtml(rule.label)}</span></td>
-                        <td>
-                          <div class="flex flex-wrap gap-1 min-w-[260px]">
-                            ${activeCaissesRef.map(c => {
-                              const isLinked = getAllowedModesForCaisse(c).some(x => String(x).toLowerCase() === String(m).toLowerCase());
-                              return `<button type="button" onclick="togglePaymentModeOnCaisse('${safeM}', ${c.id})" title="${isLinked ? 'Cliquer pour délier' : 'Cliquer pour lier'}" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${isLinked ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100' : 'bg-white border-dashed border-slate-300 text-slate-400 hover:text-slate-700 hover:border-slate-400'}">${isLinked ? '✓ ' : '+ '}${escapeHtml(c.name)}</button>`;
-                            }).join('')}
-                          </div>
-                        </td>
-                        <td class="text-center font-mono font-extrabold ${linkedCount ? 'text-emerald-700' : 'text-rose-600'}">${linkedCount}</td>
+                        <td class="whitespace-nowrap"><div class="font-extrabold text-slate-900">${escapeHtml(m)}</div><span class="badge ${rule.cls} border text-[9px] font-bold">${escapeHtml(rule.label)}</span></td>
+                        ${activeCaissesRef.map(c => {
+                          const ok = isPaymentModeCompatibleWithCaisseType(m, c.type);
+                          const isLinked = getAllowedModesForCaisse(c).some(x => String(x).toLowerCase() === String(m).toLowerCase());
+                          return ok
+                            ? `<td class="text-center"><input type="checkbox" ${isLinked ? 'checked' : ''} onchange="togglePaymentModeOnCaisse('${safeM}', ${c.id})" class="accent-emerald-600 w-4 h-4 cursor-pointer" title="${escapeHtml(m)} sur ${escapeHtml(c.name)}" /></td>`
+                            : `<td class="text-center text-slate-300" title="Incompatible avec le type « ${escapeHtml(c.type || '')} »">—</td>`;
+                        }).join('')}
                         <td class="text-right whitespace-nowrap">
                           <button type="button" onclick="renameRefPaymentMode(${idx})" class="btn-secondary text-[10px] py-0.5 px-2 text-blue-700 border-blue-200">Renommer</button>
                           <button type="button" onclick="deleteRefPaymentMode(${idx})" class="btn-secondary text-[10px] py-0.5 px-2 text-rose-600 border-rose-200 ml-1">Suppr.</button>
@@ -15533,6 +15527,14 @@ function doPost(e) {
                     }).join('')}
                   </tbody>
                 </table>
+              </div>
+              <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="font-extrabold text-amber-900">Chèques : compte de dépôt unique</span>
+                <select onchange="state.chequeDepositCaisseId = this.value ? Number(this.value) : null; saveCrmState(); showToast('Compte de dépôt chèques enregistré','success')" class="crm-input py-1 text-xs bg-white font-bold">
+                  <option value="">— Choisir la banque —</option>
+                  ${activeCaissesRef.filter(c => String(c.type||'').toLowerCase().includes('banque')).map(c => `<option value="${c.id}" ${String(state.chequeDepositCaisseId)===String(c.id)?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}
+                </select>
+                <span class="text-slate-600">Les chèques reçus à CASA ou AGADIR sont déposés sur ce même compte : pas de doublon, la caisse espèces ne reçoit jamais le montant.</span>
               </div>
             </div>
             <div class="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
@@ -28704,7 +28706,7 @@ function doPost(e) {
           <div><label class="font-bold text-slate-600 block mb-1">N° Chèque *</label><input id="chqNum" placeholder="CHQ-..." class="crm-input w-full font-mono uppercase" /></div>
           <div><label class="font-bold text-slate-600 block mb-1">Émetteur (Client / Agence)</label><input id="chqEmit" placeholder="Nom client ou agence" class="crm-input w-full uppercase" /></div>
           <div><label class="font-bold text-slate-600 block mb-1">Banque émettrice</label><input id="chqBank" value="ATTIJARIWAFA BANK" class="crm-input w-full uppercase" /></div>
-          <div><label class="font-bold text-slate-600 block mb-1">Compte de dépôt (DB)</label><select id="chqDep" class="crm-input w-full font-bold">${bankCaisses.map(c => `<option value="${c.name}">${c.name}</option>`).join('')}</select></div>
+          <div><label class="font-bold text-slate-600 block mb-1">Compte de dépôt (DB)</label><select id="chqDep" class="crm-input w-full font-bold">${bankCaisses.map(c => `<option value="${c.name}" ${String(state.chequeDepositCaisseId)===String(c.id)?'selected':''}>${c.name}</option>`).join('')}</select></div>
           <div><label class="font-bold text-slate-600 block mb-1">Montant (MAD) *</label><input id="chqAmt" type="number" value="10000" class="crm-input w-full font-mono font-bold" /></div>
           <div><label class="font-bold text-slate-600 block mb-1">Date d'échéance</label><input id="chqDue" type="date" value="2026-12-28" class="crm-input w-full" /></div>
         </div>
@@ -30220,12 +30222,12 @@ function doPost(e) {
         <div class="space-y-3 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="sm:col-span-2">
-              <label class="font-bold text-slate-600 block mb-1">Nom de la caisse / banque (MAJUSCULES) *</label>
-              <input id="ncName" placeholder="Ex: BANQUE POPULAIRE - AGADIR" class="crm-input w-full uppercase font-bold" />
-            </div>
-            <div>
-              <label class="font-bold text-slate-600 block mb-1">Type (DB) *</label>
+              <label class="font-bold text-slate-600 block mb-1">1. Type (Banque / Caisse espèces / Banque en ligne…) *</label>
               <select id="ncType" onchange="onNewCaisseTypeChange(this.value)" class="crm-input w-full">${state.refCaisseTypes.map(t => `<option value="${t}">${t}</option>`).join('')}</select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="font-bold text-slate-600 block mb-1">2. Nom (MAJUSCULES) *</label>
+              <input id="ncName" placeholder="Ex: BANQUE POPULAIRE - AGADIR" class="crm-input w-full uppercase font-bold" />
             </div>
             <div>
               <label class="font-bold text-slate-600 block mb-1">Devise (DB) *</label>
@@ -30237,7 +30239,7 @@ function doPost(e) {
                 ${(state.refPaymentMethods || []).map(m => {
                   const defChecked = getDefaultAllowedModesForCaisseType(state.refCaisseTypes[0] || 'Espèces').includes(m);
                   return `<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-800 cursor-pointer">
-                    <input type="checkbox" name="ncModes" value="${escapeHtml(m)}" ${defChecked?'checked':''} />
+                    <input type="checkbox" name="ncModes" value="${escapeHtml(m)}" ${defChecked?'checked':''} ${isPaymentModeCompatibleWithCaisseType(m, state.refCaisseTypes[0] || 'Espèces')?'':'disabled'} />
                     <span>${escapeHtml(m)}</span>
                   </label>`;
                 }).join('')}
@@ -30263,7 +30265,7 @@ function doPost(e) {
       const currency = document.getElementById('ncCurrency').value;
       const balanceNum = Number(document.getElementById('ncBal').value || 0);
       const rib = (document.getElementById('ncRib').value || '').trim() || '—';
-      const ncModes = Array.from(document.querySelectorAll('input[name="ncModes"]:checked')).map(cb => cb.value);
+      const ncModes = Array.from(document.querySelectorAll('input[name="ncModes"]:checked')).map(cb => cb.value).filter(m => isPaymentModeCompatibleWithCaisseType(m, type));
       state.caisses.push({
         id: Math.max(0, ...state.caisses.map(x => x.id)) + 1,
         name, type, balanceNum,
@@ -32743,9 +32745,23 @@ function doPost(e) {
       return { label: 'Mode standard', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
     }
 
+    function isPaymentModeCompatibleWithCaisseType(mode, type) {
+      const m = String(mode || '').toLowerCase();
+      const t = String(type || '').toLowerCase();
+      const isCashType = t.includes('espèce') || t.includes('espece') || t.includes('caisse');
+      const isBankType = t.includes('banque') || t.includes('bank');
+      const cashModes = ['espèces', 'especes', 'wafacash', 'cashplus', 'western union'];
+      const bankModes = ['virement bancaire', 'versement', 'tpe / carte'];
+      if (m === 'chèque' || m === 'cheque') return isBankType || isCashType; // chèque reçu en caisse, déposé sur le compte unique
+      if (cashModes.includes(m)) return isCashType;
+      if (bankModes.includes(m)) return !isCashType;
+      return true; // mode personnalisé : libre
+    }
+
     function togglePaymentModeOnCaisse(modeName, caisseId) {
       const c = (state.caisses || []).find(x => String(x.id) === String(caisseId));
       if (!c) return;
+      if (!isPaymentModeCompatibleWithCaisseType(modeName, c.type)) { showToast(`« ${modeName} » est incompatible avec le type « ${c.type} »`, 'warn'); return; }
       const cur = getAllowedModesForCaisse(c);
       const low = String(modeName || '').toLowerCase();
       const exists = cur.some(x => String(x || '').toLowerCase() === low);
@@ -32878,7 +32894,10 @@ function doPost(e) {
     function onNewCaisseTypeChange(newType) {
       const defs = getDefaultAllowedModesForCaisseType(newType);
       document.querySelectorAll('input[name="ncModes"]').forEach(cb => {
-        cb.checked = defs.includes(cb.value);
+        const ok = isPaymentModeCompatibleWithCaisseType(cb.value, newType);
+        cb.disabled = !ok;
+        cb.checked = ok && defs.includes(cb.value);
+        if (cb.parentElement) cb.parentElement.style.opacity = ok ? '1' : '0.35';
       });
     }
 
@@ -39513,8 +39532,8 @@ function doPost(e) {
                                         <div class="space-y-1">
                                           <input type="number" value="${prVal}" onchange="_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].prices['${rc.key}']=Number(this.value)||0; renderPackEditorModal()" class="crm-input w-full py-1 text-center font-bold text-[11px] bg-white" title="Prix MAD" />
                                           ${renderPackCellB2bNetHtml(p, prVal, revCm, partCm)}
-                                          ${_packShowDateCommOverride && p.sources?.b2bReseller ? `<input type="number" value="${revCm}" onchange="if(!_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms)_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms={}; _packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms['${rc.key}']=Math.max(0,Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-0.5 text-center text-[9.5px] text-purple-700 bg-purple-50/40 border-purple-200 font-semibold" title="Comm. Vente B2B (MAD)" />` : ''}
-                                          ${_packShowDateCommOverride && p.sources?.b2bPartner ? `<input type="number" value="${partCm}" onchange="if(!_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms)_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms={}; _packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms['${rc.key}']=Math.max(0,Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-0.5 text-center text-[9.5px] text-teal-800 bg-teal-50/40 border-teal-200 font-semibold" title="Comm. Partenaire / Achat (MAD)" />` : ''}
+                                          ${_packShowDateCommOverride && p.sources?.b2bReseller ? `<input type="number" value="${revCm}" onchange="if(!_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms)_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms={}; _packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms['${rc.key}']=Math.max(0,Number(this.value)||0); renderPackEditorModal()" class="crm-input block mx-auto w-[64px] h-[18px] py-0 px-1 text-center text-[9px] leading-none text-purple-700 bg-purple-50/40 border-purple-200 font-medium rounded" title="Comm. Vente B2B (MAD)" />` : ''}
+                                          ${_packShowDateCommOverride && p.sources?.b2bPartner ? `<input type="number" value="${partCm}" onchange="if(!_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms)_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms={}; _packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms['${rc.key}']=Math.max(0,Number(this.value)||0); renderPackEditorModal()" class="crm-input block mx-auto w-[64px] h-[18px] py-0 px-1 text-center text-[9px] leading-none text-teal-800 bg-teal-50/40 border-teal-200 font-medium rounded" title="Comm. Partenaire / Achat (MAD)" />` : ''}
                                         </div>
                                       </td>`;
                                     }).join('')}
@@ -39916,8 +39935,8 @@ function doPost(e) {
                                     <div class="space-y-1">
                                       <input type="number" value="${pr}" onchange="setPackCellPrice(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value); renderPackEditorModal()" class="crm-input w-full py-1 text-center font-bold text-[11px] bg-white" title="Prix Vente (MAD)" />
                                       ${renderPackCellB2bNetHtml(p, pr, revCm, partCm)}
-                                      ${_packShowDateCommOverride && p.sources?.b2bReseller ? `<input type="number" value="${revCm}" onchange="setPackCellComm(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input w-full py-0.5 text-center text-[9.5px] text-purple-700 bg-purple-50/40 border-purple-200 font-semibold" title="Comm. Vente B2B (MAD)" />` : ''}
-                                      ${_packShowDateCommOverride && p.sources?.b2bPartner ? `<input type="number" value="${partCm}" onchange="setPackCellPartnerComm(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input w-full py-0.5 text-center text-[9.5px] text-teal-800 bg-teal-50/40 border-teal-200 font-semibold" title="Comm. Partenaire / Achat (MAD)" />` : ''}
+                                      ${_packShowDateCommOverride && p.sources?.b2bReseller ? `<input type="number" value="${revCm}" onchange="setPackCellComm(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input block mx-auto w-[64px] h-[18px] py-0 px-1 text-center text-[9px] leading-none text-purple-700 bg-purple-50/40 border-purple-200 font-medium rounded" title="Comm. Vente B2B (MAD)" />` : ''}
+                                      ${_packShowDateCommOverride && p.sources?.b2bPartner ? `<input type="number" value="${partCm}" onchange="setPackCellPartnerComm(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input block mx-auto w-[64px] h-[18px] py-0 px-1 text-center text-[9px] leading-none text-teal-800 bg-teal-50/40 border-teal-200 font-medium rounded" title="Comm. Partenaire / Achat (MAD)" />` : ''}
                                     </div>
                                   `}
                                 </td>`;
