@@ -11727,13 +11727,38 @@
       renderEditResModalBody();
     }
 
+    function getB2bPartnerTicketCheck(resObj, t, pkFl, overrideSupp = null, overrideAirline = null) {
+      const isB2bPartner = (resObj?.source === 'B2B Partenaire');
+      const expectedSupplier = String(resObj?.agence || pkFl?.packObj?.partnerConfig?.supplier || '').trim();
+      const expectedAirline = String(pkFl?.airline || '').trim();
+      const actualSupplier = String(overrideSupp ?? t?._draftPackSupplier ?? t?.ticketSupplier ?? '').trim();
+      const actualAirline = String(overrideAirline ?? t?._draftPackAirline ?? t?.ticketAirline ?? '').trim();
+      const norm = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
+      const supplierMismatch = Boolean(isB2bPartner && expectedSupplier && actualSupplier && norm(actualSupplier) !== norm(expectedSupplier));
+      const airlineMismatch = Boolean(isB2bPartner && expectedAirline && actualAirline && norm(actualAirline) !== norm(expectedAirline));
+      return {
+        isB2bPartner,
+        expectedSupplier,
+        expectedAirline,
+        actualSupplier,
+        actualAirline,
+        supplierMismatch,
+        airlineMismatch,
+        hasMismatch: supplierMismatch || airlineMismatch
+      };
+    }
+
     function editResAssignPackIncluded(travId) {
       if (!editResDraft) return;
       const t = (editResDraft.travelers || []).find(x => x.id === travId);
       if (!t || !t.name) { showToast('Choisissez d\'abord le client avant d\'assigner', 'warn'); return; }
       const pkFl = getPackFlightParamsForRes(editResDraft.pack, editResDraft.depart);
-      const ag = document.getElementById('tkPackAgSel_' + travId)?.value || pkFl.defaultPackAgency;
-      const al = document.getElementById('tkPackAlSel_' + travId)?.value || pkFl.airline;
+      const fallbackAg = (editResDraft.source === 'B2B Partenaire' && (editResDraft.agence || pkFl.packObj?.partnerConfig?.supplier))
+        ? (editResDraft.agence || pkFl.packObj?.partnerConfig?.supplier)
+        : pkFl.defaultPackAgency;
+      const ag = document.getElementById('tkPackAgSel_' + travId)?.value || t._draftPackSupplier || fallbackAg;
+      const al = document.getElementById('tkPackAlSel_' + travId)?.value || t._draftPackAirline || pkFl.airline;
+      const chk = getB2bPartnerTicketCheck(editResDraft, t, pkFl, ag, al);
       t.ticketAssigned = true;
       t.ticketStatus = 'Assigné';
       t.ticketBuySource = 'Inclus dans Pack Agence';
@@ -11744,8 +11769,14 @@
       t.ticketLotRef = 'INCLUS PACK';
       t._tkChanging = false;
       t._tkShowNewStock = false;
+      delete t._draftPackSupplier;
+      delete t._draftPackAirline;
       syncSingleTravelerTicketToState(editResDraft, t, pkFl);
-      showToast(`Billet assigné à ${t.name} (Inclus dans le Pack · ${ag})`, 'success');
+      if (chk.isB2bPartner && chk.hasMismatch) {
+        showToast(`Billet assigné à ${t.name} avec alerte contradiction B2B Partenaire (${ag} ≠ ${chk.expectedSupplier || chk.expectedAirline})`, 'warn');
+      } else {
+        showToast(`Billet assigné à ${t.name} (Inclus dans le Pack · ${ag})`, 'success');
+      }
       renderEditResModalBody();
     }
 
@@ -14492,19 +14523,32 @@ function doPost(e) {
         });
       }
       if (!mappedHotels.length) {
-        mappedHotels = (p.hotelGrid || []).map(h => ({
-          name: h.name,
-          city: cityLabel,
-          board: typeof formatMealArray === 'function' ? formatMealArray(h.meals !== undefined ? h.meals : h.board) : (h.board || ''),
-          single: Number(h.single) || 0,
-          double: Number(h.double) || 0,
-          triple: Number(h.triple) || 0,
-          quad: Number(h.quad) || 0,
-          quint: Number(h.quint) || 0,
-          enf411: Number(h.enf4_11 ?? h.enf411) || 0,
-          enf24: Number(h.enf2_4 ?? h.enf24) || 0,
-          bebe: Number(h.bebe) || 0
-        }));
+        mappedHotels = (p.hotelGrid || []).map((h, hi) => {
+          const defBoard = typeof formatMealArray === 'function' ? formatMealArray(h.meals !== undefined ? h.meals : h.board) : (h.board || '');
+          const dateBoards = {};
+          (p.departures || []).forEach(dp => {
+            if (!dp?.depart) return;
+            if (typeof getEffectivePackHotelMeals === 'function') {
+              dateBoards[dp.depart] = formatMealArray(getEffectivePackHotelMeals(p, hi, dp.depart));
+            } else {
+              dateBoards[dp.depart] = defBoard;
+            }
+          });
+          return {
+            name: h.name,
+            city: cityLabel,
+            board: defBoard,
+            dateBoards,
+            single: Number(h.single) || 0,
+            double: Number(h.double) || 0,
+            triple: Number(h.triple) || 0,
+            quad: Number(h.quad) || 0,
+            quint: Number(h.quint) || 0,
+            enf411: Number(h.enf4_11 ?? h.enf411) || 0,
+            enf24: Number(h.enf2_4 ?? h.enf24) || 0,
+            bebe: Number(h.bebe) || 0
+          };
+        });
       }
       const mappedExcs = (p.excursions || []).map((e, i) => {
         const refDb = (state.refExcursions || []).find(rx => String(rx.name || '').trim().toUpperCase() === String(e.name || '').trim().toUpperCase());
@@ -19928,7 +19972,11 @@ function doPost(e) {
                         <td><input type="radio" name="editResHotel" ${d.hotel===h.name?'checked':''} /></td>
                         <td class="font-bold text-slate-900">
                           <div>${escapeHtml(h.name)}</div>
-                          ${(h.board || h.mealsSummary) ? `<div class="mt-0.5"><span class="badge bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-bold">${escapeHtml(h.mealsSummary || h.board)}</span></div>` : ''}
+                          ${(() => {
+                            const effB = (d.depart && h.dateBoards && h.dateBoards[d.depart]) ? h.dateBoards[d.depart] : (h.mealsSummary || h.board || '');
+                            const isExc = Boolean(d.depart && h.dateBoards && h.dateBoards[d.depart] && h.board && h.dateBoards[d.depart] !== h.board);
+                            return effB ? `<div class="mt-0.5"><span class="badge ${isExc ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'} border text-[9px] font-bold">${escapeHtml(effB)}${isExc ? ' (période)' : ''}</span></div>` : '';
+                          })()}
                         </td>
                         <td>${fmtMad(h.single)}</td><td class="font-bold text-blue-700">${fmtMad(h.double)}</td>${hasQuad ? `<td>${h.quad > 0 ? fmtMad(h.quad) : '—'}</td>` : ''}<td>${fmtMad(h.enf411)}</td><td>${fmtMad(h.enf24)}</td><td>${fmtMad(h.bebe)}</td>
                       </tr>
@@ -20323,11 +20371,14 @@ function doPost(e) {
                               const isJ10Alert = isAssigned && !isIssued && !hasOcrErr && daysToDep !== null && daysToDep <= 10;
                               const tkBuySource = t.ticketBuySource !== undefined ? t.ticketBuySource : (existingTk?.buySource || 'Fournisseur Billetterie');
                               const isPackInc = tkBuySource === 'Inclus dans Pack Agence' || (existingTk?.packIncluded === true && Number(existingTk?.buyPrice) === 0);
-                              const tkAirline = t.ticketAirline || existingTk?.airline || pkFl.airline;
-                              const tkSupp = t.ticketSupplier || existingTk?.supplier || pkFl.defaultPackAgency;
+                              const isB2bPartRes = (d.source === 'B2B Partenaire');
+                              const partnerDefSupp = isB2bPartRes ? (d.agence || pkFl.packObj?.partnerConfig?.supplier || pkFl.defaultPackAgency) : pkFl.defaultPackAgency;
+                              const tkAirline = t._draftPackAirline || t.ticketAirline || existingTk?.airline || pkFl.airline;
+                              const tkSupp = t._draftPackSupplier || t.ticketSupplier || existingTk?.supplier || partnerDefSupp;
                               const tkBuy = isPackInc ? 0 : (t.ticketBuyPrice !== undefined ? t.ticketBuyPrice : (existingTk?.buyPrice || 0));
                               const tkLotRef = t.ticketLotRef || existingTk?.lotRef || '';
-                              const tkMode = t._tkMode || (isPackInc ? 'pack' : 'stock');
+                              const tkMode = t._tkMode || ((isPackInc || (isB2bPartRes && !isAssigned)) ? 'pack' : 'stock');
+                              const partnerTkChk = getB2bPartnerTicketCheck(d, t, pkFl, tkSupp, tkAirline);
                               const showNewStock = t._tkShowNewStock !== undefined ? t._tkShowNewStock : (depLots.length === 0 && tkMode === 'stock');
                               const showSelector = !isAssigned || !!t._tkChanging;
                               const airlineList = Array.from(new Set([pkFl.airline, ...(state.refAirlines || []).map(a => a.name)].filter(Boolean)));
@@ -20353,7 +20404,7 @@ function doPost(e) {
                                   ${Array.isArray(pkFl.pnrGroupsSummary) && pkFl.pnrGroupsSummary.length ? `<div class="w-full flex flex-wrap gap-1.5 pt-1 mt-0.5 border-t border-slate-200/70">${pkFl.pnrGroupsSummary.map((pg, pgi) => `<span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${['bg-blue-50 text-blue-900 border-blue-200','bg-purple-50 text-purple-900 border-purple-200','bg-teal-50 text-teal-900 border-teal-200','bg-amber-50 text-amber-900 border-amber-200'][pgi%4]}">${escapeHtml(pg.label)}${pg.pnrRef ? ' [' + escapeHtml(pg.pnrRef) + ']' : ''}${pg.supplier ? ' (' + escapeHtml(pg.supplier) + ')' : ''} : ${escapeHtml(pg.legsText || '—')}</span>`).join('')}</div>` : ''}
                                 </div>
                                 ${!showSelector ? `
-                                  <div class="flex items-center justify-between gap-2 flex-wrap bg-white rounded-lg border border-sky-200 px-2.5 py-2 text-[11px]">
+                                  <div class="flex items-center justify-between gap-2 flex-wrap bg-white rounded-lg border ${isPackInc && partnerTkChk.isB2bPartner && partnerTkChk.hasMismatch ? 'border-rose-400 bg-rose-50/30' : 'border-sky-200'} px-2.5 py-2 text-[11px]">
                                     <div class="space-y-1 flex-1 min-w-[220px]">
                                       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700">
                                         <span><b class="text-slate-900">${escapeHtml(tkAirline)}</b></span>
@@ -20361,6 +20412,11 @@ function doPost(e) {
                                         <span>Coût : <b class="${isPackInc?'text-indigo-700':'text-emerald-700'}">${isPackInc ? '0 MAD (Inclus coût Pack)' : fmtMad(tkBuy) + ' (Comptabilisé)'}</b></span>
                                         ${existingTk?.pnr ? `<span>PNR : <b class="text-blue-700">${escapeHtml(existingTk.pnr)}</b></span>` : ''}
                                       </div>
+                                      ${isPackInc && partnerTkChk.isB2bPartner ? (partnerTkChk.hasMismatch ? `
+                                        <div class="p-1.5 rounded-md bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">
+                                          ⚠ Contradiction B2B Partenaire : ${partnerTkChk.supplierMismatch ? `billet inclus assigné à « ${escapeHtml(partnerTkChk.actualSupplier)} » ≠ fournisseur B2B Partenaire (« ${escapeHtml(partnerTkChk.expectedSupplier)} »)` : ''}${partnerTkChk.supplierMismatch && partnerTkChk.airlineMismatch ? ' · ' : ''}${partnerTkChk.airlineMismatch ? `compagnie « ${escapeHtml(partnerTkChk.actualAirline)} » ≠ compagnie du pack (« ${escapeHtml(partnerTkChk.expectedAirline)} »)` : ''}.
+                                        </div>
+                                      ` : (partnerTkChk.expectedSupplier ? `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9.5px] font-bold">✓ Conforme au fournisseur B2B Partenaire (${escapeHtml(partnerTkChk.expectedSupplier)}) &amp; compagnie (${escapeHtml(partnerTkChk.expectedAirline)})</div>` : '')) : ''}
                                       ${t.ticketCustomFlight && Array.isArray(t.ticketSegments) && t.ticketSegments.length ? `
                                         <div class="flex flex-wrap gap-1 pt-0.5">
                                           ${t.ticketSegments.map(s => {
@@ -20500,18 +20556,25 @@ function doPost(e) {
                                     })() : ''}
 
                                     ${t._tkCustomFlight ? '' : (tkMode === 'pack' ? `
-                                      <div class="flex flex-wrap lg:flex-nowrap gap-2 items-end bg-indigo-50/40 p-2 rounded-lg border border-indigo-200">
-                                        <div class="flex-1 min-w-[210px]">
-                                          <label class="text-[9.5px] font-bold text-indigo-900 block mb-0.5">Agence Fournisseur du Pack</label>
-                                          <select id="tkPackAgSel_${t.id}" ${!t.name?'disabled':''} class="crm-input w-full text-[11px] py-1.5 bg-white">${allFournisseurOptionsHtml(tkSupp)}</select>
+                                      <div class="space-y-2 bg-indigo-50/40 p-2 rounded-lg border ${partnerTkChk.isB2bPartner && partnerTkChk.hasMismatch ? 'border-rose-400 bg-rose-50/40' : 'border-indigo-200'}">
+                                        <div class="flex flex-wrap lg:flex-nowrap gap-2 items-end">
+                                          <div class="flex-1 min-w-[210px]">
+                                            <label class="text-[9.5px] font-bold text-indigo-900 block mb-0.5">Agence Fournisseur du Pack</label>
+                                            <select id="tkPackAgSel_${t.id}" ${!t.name?'disabled':''} onchange="editResUpdateTraveler('${t.id}', '_draftPackSupplier', this.value)" class="crm-input w-full text-[11px] py-1.5 bg-white ${partnerTkChk.supplierMismatch ? 'border-rose-400' : ''}">${allFournisseurOptionsHtml(tkSupp)}</select>
+                                          </div>
+                                          <div class="flex-1 min-w-[200px]">
+                                            <label class="text-[9.5px] font-bold text-indigo-900 block mb-0.5">Compagnie Aérienne</label>
+                                            <select id="tkPackAlSel_${t.id}" ${!t.name?'disabled':''} onchange="editResUpdateTraveler('${t.id}', '_draftPackAirline', this.value)" class="crm-input w-full text-[11px] py-1.5 bg-white ${partnerTkChk.airlineMismatch ? 'border-rose-400' : ''}">${airlineOptionsHtml(tkAirline)}</select>
+                                          </div>
+                                          <div class="shrink-0">
+                                            <button type="button" ${!t.name?'disabled':''} onclick="editResAssignPackIncluded('${t.id}')" class="btn-primary text-[11px] py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 whitespace-nowrap">Assigner (0 MAD)</button>
+                                          </div>
                                         </div>
-                                        <div class="flex-1 min-w-[200px]">
-                                          <label class="text-[9.5px] font-bold text-indigo-900 block mb-0.5">Compagnie Aérienne</label>
-                                          <select id="tkPackAlSel_${t.id}" ${!t.name?'disabled':''} class="crm-input w-full text-[11px] py-1.5 bg-white">${airlineOptionsHtml(tkAirline)}</select>
-                                        </div>
-                                        <div class="shrink-0">
-                                          <button type="button" ${!t.name?'disabled':''} onclick="editResAssignPackIncluded('${t.id}')" class="btn-primary text-[11px] py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 whitespace-nowrap">Assigner (0 MAD)</button>
-                                        </div>
+                                        ${partnerTkChk.isB2bPartner ? (partnerTkChk.hasMismatch ? `
+                                          <div class="p-1.5 rounded-md bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">
+                                            ⚠ Contradiction B2B Partenaire : ${partnerTkChk.supplierMismatch ? `le billet inclus est assigné à « ${escapeHtml(partnerTkChk.actualSupplier)} » alors que le fournisseur B2B Partenaire du pack est « ${escapeHtml(partnerTkChk.expectedSupplier)} »` : ''}${partnerTkChk.supplierMismatch && partnerTkChk.airlineMismatch ? ' · ' : ''}${partnerTkChk.airlineMismatch ? `compagnie « ${escapeHtml(partnerTkChk.actualAirline)} » ≠ compagnie du pack (« ${escapeHtml(partnerTkChk.expectedAirline)} »)` : ''}. Vérifiez avant validation.
+                                          </div>
+                                        ` : (partnerTkChk.expectedSupplier ? `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">✓ Conforme au fournisseur B2B Partenaire (${escapeHtml(partnerTkChk.expectedSupplier)}) &amp; compagnie (${escapeHtml(partnerTkChk.expectedAirline)})</div>` : '')) : ''}
                                       </div>
                                     ` : `
                                       ${depLots.length > 0 ? `
@@ -20935,6 +20998,15 @@ function doPost(e) {
                       <option value="" ${!d.agence?'selected':''}>— Choisir l'agence partenaire —</option>
                       ${partnerAgences.map(a => `<option value="${escapeHtml(a.name)}" ${d.agence===a.name?'selected':''}>${escapeHtml(a.name)}${agTag(a)}</option>`).join('')}
                     </select>
+                    ${(() => {
+                      const pkFlSec6 = getPackFlightParamsForRes(d.pack, d.depart);
+                      const conflicts = (d.travelers || []).filter(tr => {
+                        const isInc = tr.ticketAssigned && tr.ticketBuySource === 'Inclus dans Pack Agence';
+                        return isInc && getB2bPartnerTicketCheck(d, tr, pkFlSec6, tr.ticketSupplier, tr.ticketAirline).hasMismatch;
+                      });
+                      if (!conflicts.length) return '';
+                      return `<div class="mt-1.5 p-2 rounded-lg bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">⚠ Attention : ${conflicts.length} billet(s) inclus assigné(s) présente(nt) une contradiction avec « ${escapeHtml(d.agence || 'Partenaire')} » (${conflicts.map(c => `${escapeHtml(c.name)} : ${escapeHtml(c.ticketSupplier || '—')}`).join(', ')}).</div>`;
+                    })()}
                   </div>
                   <div class="sm:col-span-2">
                     <label class="font-bold block mb-1 text-teal-900">Comm. Travelino / pax (MAD)${hasPartOverrides ? ' <span class="text-[10px] font-normal text-amber-700">(override par âge actif)</span>' : ''}</label>
@@ -22431,23 +22503,11 @@ function doPost(e) {
     function openResDocsHubModal(resId) {
       const r = (state.reservations || []).find(x => String(x.id) === String(resId));
       if (!r) return;
-      const docs = [
-        ['BVG', 'Bon de voyage', `openTravelinoDocModal('${r.id}','BVG')`],
-        ['FCT', 'Facture', `openTravelinoDocModal('${r.id}','FCT')`],
-        ['DVS', 'Devis', `openTravelinoDocModal('${r.id}','DVS')`],
-        ['VCH', 'Voucher hôtel', `openVoucherModal('${r.id}')`],
-        ['ATT', 'Attestation de voyage', `openTravelinoDocModal('${r.id}','ATT')`],
-        ['ODC', 'Office des Changes (dotation)', `openOfficeChangesModal('res','${r.id}')`],
-        ['PRT', 'Carnet de voyage / Portail client', `openTravelPortalModal('${r.id}')`]
-      ];
-      const rows = docs.map(([c, l, fn]) => `<tr class="border-b border-slate-100"><td class="py-2 pr-3"><span class="badge bg-slate-100 text-slate-700 text-[10px] font-extrabold">${c}</span></td><td class="py-2 pr-3 text-[12.5px] font-semibold text-slate-800">${l}</td><td class="py-2 text-right"><button type="button" onclick="closeModal(); ${fn}" class="btn-secondary !py-1 !px-2 text-[11px]"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Visualiser</button></td></tr>`).join('');
-      openModal(`Documents du dossier · ${r.id} · ${escapeHtml(r.client || '')}`, `<table class="w-full">${rows}</table>`);
+      openTravelinoDocModal(r.id, 'BVG');
     }
 
     function openFitDocsHubModal(fitId) {
-      const docs = [['VCH', 'Voucher individuel'], ['FCT', 'Facture'], ['BVS', 'Bon de service']];
-      const rows = docs.map(([c, l]) => `<tr class="border-b border-slate-100"><td class="py-2 pr-3"><span class="badge bg-slate-100 text-slate-700 text-[10px] font-extrabold">${c}</span></td><td class="py-2 pr-3 text-[12.5px] font-semibold text-slate-800">${l}</td><td class="py-2 text-right"><button type="button" onclick="closeModal(); openFitDocPreview('${fitId}','${c}')" class="btn-secondary !py-1 !px-2 text-[11px]"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Visualiser</button></td></tr>`).join('');
-      openModal(`Documents du dossier FIT · ${fitId}`, `<table class="w-full">${rows}</table>`);
+      openFitDocPreview(fitId, 'BVS');
     }
 
     function renderReservations() {
@@ -25574,6 +25634,12 @@ function doPost(e) {
       const reste = Math.max(0, totSale - (Number(f.paid)||0));
       const file = `${docCode} - ${f.client.toUpperCase()}_${f.id}.pdf`;
       openModal(`${docCode === 'VCH' ? 'Voucher Individuel FIT (I)' : docCode === 'FCT' ? 'Facture FIT' : 'Bon de Service FIT (BVS)'} — ${f.id}`, `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 mb-2.5 text-xs">
+          <div class="font-mono font-bold text-slate-800 text-[11px]">${file}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${[['BVS','Bon de Service'],['VCH','Voucher Hôtel'],['FCT','Facture']].map(([cd, lb]) => `<button type="button" onclick="openFitDocPreview('${f.id}','${cd}')" class="px-2.5 py-1 rounded-lg font-bold text-[10px] ${docCode===cd?'bg-[#16325C] text-white':'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${cd} · ${lb}</button>`).join('')}
+          </div>
+        </div>
         <div class="border border-slate-300 rounded-xl bg-white p-5 space-y-4 text-xs">
           <div class="bg-[#16325C] text-white rounded-lg px-4 py-2.5 flex items-center justify-between">
             <div><div class="font-extrabold text-sm">${docCode==='VCH'?'VOUCHER INDIVIDUEL (FIT / I)':docCode==='FCT'?'FACTURE — VOYAGE À LA CARTE':'BON DE SERVICE — VOYAGE SUR-MESURE (FIT)'}</div><div class="text-[10px] text-sky-200">${f.type} · ${f.dest} (${f.depart} → ${f.retour})</div></div>
@@ -26667,10 +26733,190 @@ function doPost(e) {
       return best;
     }
 
+    function parseAnyDateToObj(str) {
+      const s = String(str || '').trim();
+      if (!s) return null;
+      let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      return null;
+    }
+
+    function findLinkedResForVisa(v) {
+      if (!v) return null;
+      const list = state.reservations || [];
+      if (v.resId) {
+        const byId = list.find(r => String(r.id) === String(v.resId));
+        if (byId) return byId;
+      }
+      const clU = String(v.client || '').trim().toUpperCase();
+      return list.find(r => {
+        const matchClient = String(r.client || '').trim().toUpperCase() === clU || (r.travelers || []).some(t => String(t.name || '').trim().toUpperCase() === clU);
+        if (!matchClient) return false;
+        if (v.pack && String(r.pack || '') === String(v.pack)) return true;
+        if (v.entree && String(r.depart || '') === String(v.entree)) return true;
+        return false;
+      }) || null;
+    }
+
+    function evaluateVisaDocItem(v, item, cl, linkedRes) {
+      const lbl = String(item?.label || '');
+      const lLow = lbl.toLowerCase();
+      const extraDocs = Array.isArray(v?.extraDocs) ? v.extraDocs : [];
+      const depStr = v?.entree || linkedRes?.depart || '';
+      const depDate = parseAnyDateToObj(depStr);
+
+      if (/passeport|passport/i.test(lbl)) {
+        const passNum = String(cl?.passport || '').trim();
+        const expStr = String(cl?.expiry || cl?.exp || '').trim();
+        const expDate = parseAnyDateToObj(expStr);
+        const monthsValid = (depDate && expDate) ? ((expDate.getTime() - depDate.getTime()) / (1000 * 60 * 60 * 24 * 30.4375)) : null;
+        const valid6m = monthsValid !== null ? monthsValid >= 6 : false;
+        const extraPass = extraDocs.find(ed => /passeport|passport/i.test(`${ed.type || ''} ${ed.name || ''}`));
+        const fileName = item?.fileName || cl?.passportScan || cl?.passportFile || extraPass?.name || '';
+        const hasFile = Boolean(fileName);
+        let reason = '';
+        if (!passNum || !expDate) reason = `N° ou date d'expiration passeport manquant(e) en fiche client.`;
+        else if (!depDate) reason = `Date de départ introuvable pour vérifier la règle ≥ 6 mois.`;
+        else if (!valid6m) reason = `Passeport expirant dans ${monthsValid.toFixed(1)} mois par rapport au départ (${depStr}) — minimum 6 mois requis.`;
+        else if (!hasFile) reason = `Scan du passeport non importé (importez le scan pour valider).`;
+        return {
+          kind: 'passport',
+          canValidate: Boolean(passNum && valid6m && hasFile),
+          hasFile,
+          fileName,
+          sourceLabel: hasFile ? `Scan : ${fileName}` : 'Scan passeport requis',
+          monthsValid,
+          valid6m,
+          expStr,
+          depStr,
+          reason
+        };
+      }
+
+      if (/billet|vol|ticket/i.test(lbl)) {
+        const clU = String(v?.client || '').trim().toUpperCase();
+        const sysTk = (state.billets || []).find(b =>
+          String(b.client || '').trim().toUpperCase() === clU &&
+          ((linkedRes && b.resId === linkedRes.id) || (v?.pack && b.pack === v.pack) || b.status === 'Émis' || b.status === 'Assigné')
+        );
+        const extraTk = extraDocs.find(ed => /billet|vol|ticket/i.test(`${ed.type || ''} ${ed.name || ''}`));
+        const fileName = item?.fileName || extraTk?.name || '';
+        const hasSys = Boolean(sysTk);
+        const hasFile = Boolean(fileName);
+        return {
+          kind: 'ticket',
+          canValidate: hasSys || hasFile,
+          hasFile: hasSys || hasFile,
+          fileName,
+          sourceLabel: hasSys ? `Système (${sysTk.pnr || sysTk.id})` : (hasFile ? `Fichier : ${fileName}` : 'Billet requis'),
+          reason: (hasSys || hasFile) ? '' : `Aucun billet assigné/émis trouvé dans le système ni importé pour « ${lbl} ».`
+        };
+      }
+
+      if (/photo/i.test(lbl)) {
+        const extraPh = extraDocs.find(ed => /photo/i.test(`${ed.type || ''} ${ed.name || ''}`));
+        const fileName = item?.fileName || extraPh?.name || (cl?.photo ? 'photo_fiche_client' : '');
+        const hasFile = Boolean(fileName || cl?.photo);
+        return {
+          kind: 'photo',
+          canValidate: hasFile,
+          hasFile,
+          fileName,
+          sourceLabel: item?.fileName ? `Fichier : ${item.fileName}` : (cl?.photo ? 'Photo DB Client' : (extraPh ? `Fichier : ${extraPh.name}` : 'Photo requise')),
+          reason: hasFile ? '' : `Aucune photo d'identité importée ni disponible dans la fiche client.`
+        };
+      }
+
+      if (/h[ôo]tel|h[ée]bergement|voucher/i.test(lbl)) {
+        const extraHt = extraDocs.find(ed => /h[ôo]tel|h[ée]bergement|voucher/i.test(`${ed.type || ''} ${ed.name || ''}`));
+        const hasSys = Boolean(linkedRes?.hotel);
+        const fileName = item?.fileName || extraHt?.name || '';
+        const hasFile = Boolean(fileName);
+        return {
+          kind: 'hotel',
+          canValidate: hasSys || hasFile,
+          hasFile: hasSys || hasFile,
+          fileName,
+          sourceLabel: hasSys ? `Réservation (${linkedRes.hotel})` : (hasFile ? `Fichier : ${fileName}` : 'Justif. hôtel requis'),
+          reason: (hasSys || hasFile) ? '' : `Aucune réservation d'hôtel liée ni voucher importé pour « ${lbl} ».`
+        };
+      }
+
+      const firstWord = lLow.split(/\s+/).filter(w => w.length >= 4)[0] || '';
+      const extraMatch = extraDocs.find(ed => {
+        const et = `${ed.type || ''} ${ed.name || ''}`.toLowerCase();
+        return firstWord && et.includes(firstWord);
+      });
+      const cinScan = /cin|identit/i.test(lbl) ? (cl?.cinScan || '') : '';
+      const fileName = item?.fileName || cinScan || extraMatch?.name || '';
+      const hasFile = Boolean(fileName);
+      return {
+        kind: 'other',
+        canValidate: hasFile,
+        hasFile,
+        fileName,
+        sourceLabel: hasFile ? `Fichier : ${fileName}` : 'Upload requis',
+        reason: hasFile ? '' : `Importez le justificatif « ${lbl} » avant de valider cette pièce.`
+      };
+    }
+
+    function syncVisaChecklistVerification(v) {
+      if (!v) return;
+      const cl = state.clients.find(c => c.name === v.client);
+      const linkedRes = findLinkedResForVisa(v);
+      const list = Array.isArray(v.checklist) ? v.checklist : [];
+      list.forEach(item => {
+        const ev = evaluateVisaDocItem(v, item, cl, linkedRes);
+        if (!ev.canValidate) {
+          item.ok = false;
+        }
+      });
+      const okCount = list.filter(i => i.ok).length;
+      const missing = list.length - okCount;
+      v.docs = list.length === 0 ? 'Complet' : (missing === 0 ? `Complet (${okCount}/${list.length})` : `Manque ${missing} pièce${missing > 1 ? 's' : ''}`);
+    }
+
+    function uploadVisaChecklistItemFile(ref, idx, inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const v = state.visas.find(x => x.ref === ref);
+      if (!v || !v.checklist || !v.checklist[idx]) return;
+      const item = v.checklist[idx];
+      const cl = state.clients.find(c => c.name === v.client);
+      const linkedRes = findLinkedResForVisa(v);
+      item.fileName = file.name;
+      item.fileDate = typeof getTodayFr === 'function' ? getTodayFr() : '';
+      item._verifiedByUpload = true;
+      if (!v.extraDocs) v.extraDocs = [];
+      if (!v.extraDocs.some(ed => ed.name === file.name && ed.type === item.label)) {
+        v.extraDocs.push({ name: file.name, type: item.label, date: item.fileDate });
+      }
+      const ev = evaluateVisaDocItem(v, item, cl, linkedRes);
+      item.ok = ev.canValidate;
+      syncVisaChecklistVerification(v);
+      if (file.size <= 2 * 1024 * 1024 && /^image\//.test(file.type || '')) {
+        const reader = new FileReader();
+        reader.onload = () => { item.filePreview = reader.result; if (typeof saveCrmState === 'function') saveCrmState(); openVisaChecklistModal(ref); };
+        reader.readAsDataURL(file);
+      }
+      if (typeof saveCrmState === 'function') saveCrmState();
+      if (ev.canValidate) {
+        showToast(`Pièce « ${item.label} » importée et vérifiée (${file.name})`, 'success');
+      } else {
+        showToast(`Fichier « ${file.name} » importé, mais validation bloquée : ${ev.reason}`, 'warn');
+      }
+      openVisaChecklistModal(ref);
+      renderApp();
+    }
+
     function openVisaChecklistModal(ref) {
       const v = state.visas.find(x => x.ref === ref);
       if (!v) return;
       const cl = state.clients.find(c => c.name === v.client);
+      const linkedRes = findLinkedResForVisa(v);
+      syncVisaChecklistVerification(v);
       const list = v.checklist || [];
       const extraDocs = v.extraDocs || [];
       const travelers = v.travelers && v.travelers.length ? v.travelers : [{ name: v.client, type: v.type, buyPrice: v.buyPrice || 0, salePrice: v.salePrice || 0 }];
@@ -26682,6 +26928,7 @@ function doPost(e) {
       const resteSup = Math.max(0, buyTot - supPaid);
       const marge = saleTot - buyTot;
       const missingDocs = list.filter(i => !i.ok).map(i => i.label);
+      const passEval = evaluateVisaDocItem(v, { label: 'Passeport' }, cl, linkedRes);
 
       // Refund calculation if Refusé
       const policy = v.refundPolicy || 'Non remboursable';
@@ -26760,25 +27007,54 @@ function doPost(e) {
             </div>
           </div>
 
-          <!-- Documents DB Client + Pièces complémentaires (Relevé bancaire, Attestation...) -->
+          <!-- Documents DB Client + Contrôle Passeport ≥ 6 mois + Checklist vérifiée -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
-              <div class="font-extrabold text-slate-800">1. Documents Client (Base DB) &amp; Checklist</div>
-              <div class="p-2 rounded-lg bg-blue-50/60 border border-blue-200 text-[11px] space-y-1">
-                <div class="font-bold text-blue-900">Récupéré automatiquement depuis la fiche Client :</div>
-                <div class="flex justify-between"><span>Passeport : <b class="font-mono">${cl?.passport || 'Non renseigné'}</b></span><span class="badge ${cl?.expStatus==='ok'?'bg-emerald-100 text-emerald-800':'bg-rose-100 text-rose-700'} text-[9px]">Exp: ${cl?.exp || '—'}</span></div>
-                <div class="flex justify-between"><span>Photo d'identité :</span><span class="badge ${cl?.photo?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'} text-[9px]">${cl?.photo?'Disponible (DB)':'À ajouter fiche client'}</span></div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-extrabold text-slate-800">1. Contrôle &amp; Vérification des Pièces</div>
+                <span class="badge ${missingDocs.length ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'} text-[9.5px] font-bold">${escapeHtml(v.docs)}</span>
               </div>
-              <div class="space-y-1">
-                ${list.map((item, idx) => `
-                  <label class="flex items-center justify-between p-1.5 rounded-lg border cursor-pointer text-[11px] ${item.ok?'bg-emerald-50/50 border-emerald-200':'bg-slate-50 border-slate-200'}">
-                    <span class="flex items-center gap-1.5 font-semibold ${item.ok?'text-emerald-900':'text-slate-700'}">
-                      <input type="checkbox" ${item.ok?'checked':''} onchange="toggleVisaDoc('${v.ref}', ${idx}, this.checked)" />
-                      ${item.label} ${item.fromDb ? '<span class="badge bg-blue-100 text-blue-700 text-[9px]">DB Client</span>' : ''}
-                    </span>
-                    <span class="text-[10px] font-bold ${item.ok?'text-emerald-700':'text-amber-700'}">${item.ok?'OK':'Manquant'}</span>
-                  </label>
-                `).join('')}
+              <div class="p-2.5 rounded-lg border text-[11px] space-y-1 ${passEval.valid6m ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-300'}">
+                <div class="font-extrabold ${passEval.valid6m ? 'text-emerald-900' : 'text-rose-900'}">Contrôle Passeport (Règle ≥ 6 mois à la date de départ)</div>
+                <div class="flex flex-wrap justify-between gap-1 text-[10.5px]">
+                  <span>N° : <b class="font-mono">${escapeHtml(cl?.passport || 'Non renseigné')}</b></span>
+                  <span>Départ : <b class="font-mono">${escapeHtml(passEval.depStr || '—')}</b></span>
+                  <span>Exp : <b class="font-mono">${escapeHtml(passEval.expStr || '—')}</b></span>
+                </div>
+                <div class="text-[10.5px] font-extrabold ${passEval.valid6m ? 'text-emerald-800' : 'text-rose-800'}">
+                  ${passEval.monthsValid === null
+                    ? '⚠ Date de départ ou expiration passeport manquante — vérification impossible'
+                    : (passEval.valid6m
+                      ? `✓ Valide +${passEval.monthsValid.toFixed(1)} mois après le départ`
+                      : `⚠ Moins de 6 mois (+${passEval.monthsValid.toFixed(1)} mois) — Bloquant`)}
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                ${list.map((item, idx) => {
+                  const ev = evaluateVisaDocItem(v, item, cl, linkedRes);
+                  const pillCls = ev.canValidate
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : (ev.kind === 'passport' && ev.monthsValid !== null && !ev.valid6m
+                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                      : 'bg-amber-100 text-amber-900 border-amber-200');
+                  return `
+                  <div class="p-2 rounded-lg border space-y-1 ${item.ok && ev.canValidate ? 'bg-emerald-50/50 border-emerald-200' : (!ev.canValidate ? 'bg-rose-50/20 border-slate-200' : 'bg-slate-50 border-slate-200')}">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                      <label class="flex items-center gap-1.5 font-semibold cursor-pointer ${item.ok && ev.canValidate ? 'text-emerald-900' : 'text-slate-700'}">
+                        <input type="checkbox" ${item.ok && ev.canValidate ? 'checked' : ''} onchange="toggleVisaDoc('${v.ref}', ${idx}, this.checked)" />
+                        <span>${escapeHtml(item.label)}</span>
+                      </label>
+                      <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold whitespace-nowrap ${pillCls}">${ev.canValidate ? '✓ ' : '⚠ '}${escapeHtml(ev.sourceLabel)}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 text-[9.5px]">
+                      <span class="${ev.canValidate ? 'text-emerald-700' : 'text-rose-700 font-semibold'}">${ev.canValidate ? 'Pièce vérifiée — validation autorisée' : escapeHtml(ev.reason)}</span>
+                      <label class="px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-700 hover:bg-blue-50 font-bold cursor-pointer whitespace-nowrap">
+                        + Importer
+                        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,image/*,application/pdf" class="hidden" onchange="uploadVisaChecklistItemFile('${v.ref}', ${idx}, this)" />
+                      </label>
+                    </div>
+                  </div>`;
+                }).join('')}
               </div>
             </div>
 
@@ -26836,12 +27112,30 @@ function doPost(e) {
 
     function updateVisaStatus(ref, newStatus) {
       const v = state.visas.find(x => x.ref === ref);
-      if (!v) return;
+      if (!v) return false;
+      const strictStatuses = ['Déposé fournisseur / Consulat', 'Approuvé (PDF reçu)', 'Envoyé au client'];
+      if (strictStatuses.includes(newStatus)) {
+        const cl = state.clients.find(c => c.name === v.client);
+        const linkedRes = findLinkedResForVisa(v);
+        syncVisaChecklistVerification(v);
+        const list = Array.isArray(v.checklist) ? v.checklist : [];
+        const blockedLabels = list.filter(item => {
+          const ev = evaluateVisaDocItem(v, item, cl, linkedRes);
+          return !ev.canValidate || !item.ok;
+        }).map(item => item.label);
+        if (blockedLabels.length > 0) {
+          showToast(`Impossible de passer à « ${newStatus} » : pièces manquantes ou non vérifiées (${blockedLabels.join(', ')}).`, 'error');
+          openVisaChecklistModal(ref);
+          renderApp();
+          return false;
+        }
+      }
       v.status = newStatus;
       logAudit(`Statut Visa ${ref} changé en : ${newStatus}`);
       showToast(`Dossier ${ref} → ${newStatus}`, newStatus === 'Refusé' ? 'warn' : 'success');
       openVisaChecklistModal(ref);
       renderApp();
+      return true;
     }
 
     function uploadVisaExtraDoc(ref, inputEl) {
@@ -26849,15 +27143,22 @@ function doPost(e) {
       if (!file) return;
       const v = state.visas.find(x => x.ref === ref);
       if (!v) return;
+      const cl = state.clients.find(c => c.name === v.client);
+      const linkedRes = findLinkedResForVisa(v);
       const docType = document.getElementById('visaExtraDocType')?.value || 'Justificatif';
       if (!v.extraDocs) v.extraDocs = [];
       v.extraDocs.push({ name: file.name, type: docType, date: getTodayFr() });
-      // Auto-check matching checklist item if found
+      const firstWord = docType.toLowerCase().split(' ')[0];
       (v.checklist || []).forEach(c => {
-        if (docType.toLowerCase().split(' ')[0] && c.label.toLowerCase().includes(docType.toLowerCase().split(' ')[0])) c.ok = true;
+        if (firstWord && c.label.toLowerCase().includes(firstWord)) {
+          const ev = evaluateVisaDocItem(v, c, cl, linkedRes);
+          c.ok = ev.canValidate;
+          if (!ev.canValidate && ev.reason) {
+            showToast(`Fichier « ${file.name} » ajouté, mais « ${c.label} » reste bloqué : ${ev.reason}`, 'warn');
+          }
+        }
       });
-      const missing = (v.checklist || []).filter(i => !i.ok).length;
-      v.docs = missing === 0 ? 'Complet' : `Manque ${missing} doc${missing>1?'s':''}`;
+      syncVisaChecklistVerification(v);
       logAudit(`Document ajouté au dossier Visa ${ref} : ${docType} (${file.name})`);
       showToast(`Document "${file.name}" ajouté au dossier !`, 'success');
       openVisaChecklistModal(ref);
@@ -27002,12 +27303,26 @@ function doPost(e) {
 
     function toggleVisaDoc(ref, idx, checked) {
       const v = state.visas.find(x => x.ref === ref);
-      if (!v || !v.checklist || !v.checklist[idx]) return;
-      v.checklist[idx].ok = checked;
-      const missing = v.checklist.filter(i => !i.ok).length;
-      v.docs = missing === 0 ? 'Complet' : `Manque ${missing} doc${missing>1?'s':''}`;
+      if (!v || !v.checklist || !v.checklist[idx]) return false;
+      const item = v.checklist[idx];
+      if (checked) {
+        const cl = state.clients.find(c => c.name === v.client);
+        const linkedRes = findLinkedResForVisa(v);
+        const ev = evaluateVisaDocItem(v, item, cl, linkedRes);
+        if (!ev.canValidate) {
+          item.ok = false;
+          syncVisaChecklistVerification(v);
+          showToast(ev.reason || `Importez d'abord un justificatif vérifié pour « ${item.label} ».`, 'error');
+          openVisaChecklistModal(ref);
+          renderApp();
+          return false;
+        }
+      }
+      item.ok = Boolean(checked);
+      syncVisaChecklistVerification(v);
       openVisaChecklistModal(ref);
       renderApp();
+      return true;
     }
 
     let _vtSuppliersDraft = [];
@@ -29238,7 +29553,20 @@ function doPost(e) {
               <div class="text-[10px] text-slate-500">Dossier Drive : <strong>${cltFolder}</strong> · ${meta.sub}</div>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${['BVG','BVS','FCT','PFM','DVS','PMT','AVO','ATT'].map(dt => `<button onclick="openTravelinoDocModal('${r.id}','${dt}')" class="px-2 py-1 rounded-lg font-bold text-[10px] ${docType===dt?'bg-[#16325C] text-white':'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${dt}</button>`).join('')}
+              ${[
+                ['BVG', 'Bon de voyage'],
+                ['FCT', 'Facture'],
+                ['PFM', 'Proforma'],
+                ['DVS', 'Devis'],
+                ['ATT', 'Attestation'],
+                ['PMT', 'Reçu'],
+                ['AVO', 'Avoir'],
+                ['BVS', 'Bon service']
+              ].map(([dt, lbl]) => `<button type="button" onclick="openTravelinoDocModal('${r.id}','${dt}')" class="px-2 py-1 rounded-lg font-bold text-[10px] transition ${docType===dt?'bg-[#16325C] text-white shadow-sm':'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${dt} · ${lbl}</button>`).join('')}
+              <span class="w-px h-5 bg-slate-300 mx-0.5 self-center hidden sm:inline-block"></span>
+              <button type="button" onclick="openVoucherModal('${r.id}')" class="px-2 py-1 rounded-lg font-bold text-[10px] bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100">VCH · Voucher Hôtel</button>
+              <button type="button" onclick="openOfficeChangesModal('res','${r.id}')" class="px-2 py-1 rounded-lg font-bold text-[10px] bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100">IGOC · Office des Changes</button>
+              <button type="button" onclick="openTravelPortalModal('${r.id}')" class="px-2 py-1 rounded-lg font-bold text-[10px] bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100">Portail Client</button>
             </div>
           </div>
           ${pmtWarning}
@@ -37553,6 +37881,39 @@ function doPost(e) {
       arr[target] = tmp;
       renderPackEditorModal();
     }
+    window._dragPackCityIdx = null;
+    window._dragOmraStay = null;
+    function reorderPackCityRow(fromIdx, toIdx) {
+      const arr = _packDraft?.cities || [];
+      const f = Number(fromIdx);
+      const t = Number(toIdx);
+      if (isNaN(f) || isNaN(t) || f === t || f < 0 || t < 0 || f >= arr.length || t >= arr.length) return;
+      const [moved] = arr.splice(f, 1);
+      arr.splice(t, 0, moved);
+      window._dragPackCityIdx = null;
+      renderPackEditorModal();
+    }
+    function reorderOmraCityStay(dIdx, fromIdx, toIdx) {
+      const od = _packDraft?.omraDepartures?.[dIdx];
+      if (!od || !Array.isArray(od.cityStays)) return;
+      const f = Number(fromIdx);
+      const t = Number(toIdx);
+      if (isNaN(f) || isNaN(t) || f === t || f < 0 || t < 0 || f >= od.cityStays.length || t >= od.cityStays.length) return;
+      const [moved] = od.cityStays.splice(f, 1);
+      od.cityStays.splice(t, 0, moved);
+      let cursor = od.depart || '';
+      od.cityStays.forEach(cs => {
+        const n = Math.max(1, Number(cs.nights) || 1);
+        if (cursor) {
+          cs.checkIn = cursor;
+          cs.checkOut = typeof addDaysFr === 'function' ? addDaysFr(cursor, n) : cs.checkOut;
+          cursor = cs.checkOut;
+        }
+      });
+      if (cursor) od.retour = cursor;
+      window._dragOmraStay = null;
+      renderPackEditorModal();
+    }
     function removePackCityRow(idx) { if (_packDraft.cities.length <= 1) return; _packDraft.cities.splice(idx, 1); renderPackEditorModal(); }
     const ITINERARY_DAYS_AR = [
       '', 'اليوم الأول', 'اليوم الثاني', 'اليوم الثالث', 'اليوم الرابع', 'اليوم الخامس',
@@ -37926,31 +38287,50 @@ function doPost(e) {
       if (_packDraft.hotelGrid[hIdx]) _packDraft.hotelGrid[hIdx][catKey] = num;
     }
 
+    window._packShowDateCommOverride = false;
     function getPackCellComm(p, hIdx, depDate, catKey) {
       const k = `${depDate}__${hIdx}__${catKey}`;
       if (p.dateCellComms && p.dateCellComms[k] !== undefined) return Number(p.dateCellComms[k]) || 0;
       const h = (p.hotelGrid || [])[hIdx];
+      const useHotel = h && (h.customCommMode === true || (h.customCommMode === undefined && (h.commAdult !== undefined || h.commChild411 !== undefined || h.commChild24 !== undefined || h.commInfant !== undefined)));
       if (catKey === 'bebe') {
-        if (h && h.commInfant !== undefined && h.commInfant !== '') return Number(h.commInfant) || 0;
+        if (useHotel && h.commInfant !== undefined && h.commInfant !== '') return Number(h.commInfant) || 0;
         return p.b2b?.commInfant !== undefined ? Number(p.b2b.commInfant) : 0;
       }
       if (catKey === 'enf2_4') {
-        if (h && h.commChild24 !== undefined && h.commChild24 !== '') return Number(h.commChild24) || 0;
+        if (useHotel && h.commChild24 !== undefined && h.commChild24 !== '') return Number(h.commChild24) || 0;
         if (p.b2b?.commChild24 !== undefined) return Number(p.b2b.commChild24);
         return p.b2b?.commChild !== undefined ? Number(p.b2b.commChild) : 500;
       }
       if (catKey === 'enf4_11') {
-        if (h && h.commChild411 !== undefined && h.commChild411 !== '') return Number(h.commChild411) || 0;
+        if (useHotel && h.commChild411 !== undefined && h.commChild411 !== '') return Number(h.commChild411) || 0;
         return p.b2b?.commChild !== undefined ? Number(p.b2b.commChild) : 500;
       }
-      if (h && h.commAdult !== undefined && h.commAdult !== '') return Number(h.commAdult) || 0;
+      if (useHotel && h.commAdult !== undefined && h.commAdult !== '') return Number(h.commAdult) || 0;
       return p.b2b?.commAdult !== undefined ? Number(p.b2b.commAdult) : 700;
+    }
+
+    function getPackCellPartnerComm(p, hIdx, depDate, catKey) {
+      const k = `${depDate}__${hIdx}__${catKey}`;
+      if (p.dateCellPartnerComms && p.dateCellPartnerComms[k] !== undefined) return Number(p.dateCellPartnerComms[k]) || 0;
+      const h = (p.hotelGrid || [])[hIdx];
+      const useHotel = h && h.customCommMode === true;
+      const pc = p.partnerConfig || {};
+      const defAd = pc.commPartenaire !== undefined ? Number(pc.commPartenaire) : 0;
+      const def411 = pc.commChild !== undefined ? Number(pc.commChild) : defAd;
+      const def24 = pc.commChild24 !== undefined ? Number(pc.commChild24) : def411;
+      const defInf = pc.commInfant !== undefined ? Number(pc.commInfant) : 0;
+      if (catKey === 'bebe') return (useHotel && h.partCommInfant !== undefined && h.partCommInfant !== '') ? (Number(h.partCommInfant) || 0) : defInf;
+      if (catKey === 'enf2_4') return (useHotel && h.partCommChild24 !== undefined && h.partCommChild24 !== '') ? (Number(h.partCommChild24) || 0) : def24;
+      if (catKey === 'enf4_11') return (useHotel && h.partCommChild411 !== undefined && h.partCommChild411 !== '') ? (Number(h.partCommChild411) || 0) : def411;
+      return (useHotel && h.partCommAdult !== undefined && h.partCommAdult !== '') ? (Number(h.partCommAdult) || 0) : defAd;
     }
 
     function setHotelAgeComm(hIdx, field, val) {
       if (!_packDraft || !_packDraft.hotelGrid || !_packDraft.hotelGrid[hIdx]) return;
       const num = Math.max(0, Number(val) || 0);
       const h = _packDraft.hotelGrid[hIdx];
+      h.customCommMode = true;
       h[field] = num;
       if (!_packDraft.dateCellComms) _packDraft.dateCellComms = {};
       const mapKeys = field === 'commAdult' ? ['single', 'double', 'triple', 'quad', 'quint']
@@ -37961,6 +38341,61 @@ function doPost(e) {
         mapKeys.forEach(ck => { _packDraft.dateCellComms[`${d.depart}__${hIdx}__${ck}`] = num; });
       });
       renderPackEditorModal();
+    }
+
+    function setHotelPartnerAgeComm(hIdx, field, val) {
+      if (!_packDraft || !_packDraft.hotelGrid || !_packDraft.hotelGrid[hIdx]) return;
+      const num = Math.max(0, Number(val) || 0);
+      const h = _packDraft.hotelGrid[hIdx];
+      h.customCommMode = true;
+      h[field] = num;
+      if (!_packDraft.dateCellPartnerComms) _packDraft.dateCellPartnerComms = {};
+      const mapKeys = field === 'partCommAdult' ? ['single', 'double', 'triple', 'quad', 'quint']
+        : field === 'partCommChild411' ? ['enf4_11']
+        : field === 'partCommChild24' ? ['enf2_4']
+        : ['bebe'];
+      (_packDraft.departures || []).forEach(d => {
+        mapKeys.forEach(ck => { _packDraft.dateCellPartnerComms[`${d.depart}__${hIdx}__${ck}`] = num; });
+      });
+      renderPackEditorModal();
+    }
+
+    function togglePackHotelCustomComm(hIdx, checked) {
+      const h = _packDraft?.hotelGrid?.[hIdx];
+      if (!h) return;
+      h.customCommMode = Boolean(checked);
+      if (!checked) {
+        delete h.commAdult; delete h.commChild411; delete h.commChild24; delete h.commInfant;
+        delete h.partCommAdult; delete h.partCommChild411; delete h.partCommChild24; delete h.partCommInfant;
+        if (_packDraft.dateCellComms) {
+          Object.keys(_packDraft.dateCellComms).forEach(k => { if (k.includes(`__${hIdx}__`)) delete _packDraft.dateCellComms[k]; });
+        }
+        if (_packDraft.dateCellPartnerComms) {
+          Object.keys(_packDraft.dateCellPartnerComms).forEach(k => { if (k.includes(`__${hIdx}__`)) delete _packDraft.dateCellPartnerComms[k]; });
+        }
+      }
+      renderPackEditorModal();
+    }
+
+    function renderPackCellB2bNetHtml(p, pr, revComm, partComm) {
+      const price = Number(pr) || 0;
+      if (price <= 0) return '';
+      const hasRev = Boolean(p?.sources?.b2bReseller);
+      const hasPart = Boolean(p?.sources?.b2bPartner);
+      if (!hasRev && !hasPart) return '';
+      const parts = [];
+      if (hasRev) {
+        const netRev = Math.max(0, price - (Number(revComm) || 0));
+        parts.push(`<div class="text-[9.5px] font-mono font-bold text-purple-800 bg-purple-50/80 border border-purple-200 rounded px-1 py-0.5 leading-tight text-center" title="Prix (${price}) - Comm. Vente B2B (${revComm})">Vente B2B: <b>${netRev.toLocaleString('fr-FR')}</b></div>`);
+      }
+      if (hasPart) {
+        const netPart = Math.max(0, price - (Number(partComm) || 0));
+        parts.push(`<div class="text-[9.5px] font-mono font-bold text-teal-800 bg-teal-50/80 border border-teal-200 rounded px-1 py-0.5 leading-tight text-center" title="Prix (${price}) - Comm. Partenaire (${partComm})">Achat Part.: <b>${netPart.toLocaleString('fr-FR')}</b></div>`);
+      }
+      if (hasRev && hasPart && (Number(partComm) || 0) > 0 && (Number(revComm) || 0) >= (Number(partComm) || 0)) {
+        parts.push(`<div class="text-[8.5px] font-extrabold text-rose-700 text-center">⚠ Marge ≤ 0</div>`);
+      }
+      return parts.join('');
     }
 
     function resolveHotelAgeCommissions(packObj, hotelName, depDate) {
@@ -37997,6 +38432,18 @@ function doPost(e) {
       } else {
         _packDraft.dateCellComms[`${depDate}__${hIdx}__${catKey}`] = num;
       }
+      renderPackEditorModal();
+    }
+
+    function setPackCellPartnerComm(hIdx, depDate, catKey, val) {
+      const num = Number(val) || 0;
+      if (!_packDraft.dateCellPartnerComms) _packDraft.dateCellPartnerComms = {};
+      if (_packDraft.rateMode === 'uniform') {
+        (_packDraft.departures || []).forEach(d => { _packDraft.dateCellPartnerComms[`${d.depart}__${hIdx}__${catKey}`] = num; });
+      } else {
+        _packDraft.dateCellPartnerComms[`${depDate}__${hIdx}__${catKey}`] = num;
+      }
+      renderPackEditorModal();
     }
 
     function addPackCityHotel(city, hotelId) {
@@ -38116,6 +38563,54 @@ function doPost(e) {
       if (!h) return;
       h.meals = _toggleMealKeyInArray(h.meals !== undefined ? h.meals : h.board, mealKey, checked);
       h.board = formatMealArray(h.meals);
+      renderPackEditorModal();
+    }
+
+    window._packEditBoardDateIdx = null;
+    function applyPackHotelMealPreset(hIdx, presetMealsArr) {
+      const h = _packDraft?.hotelGrid?.[hIdx];
+      if (!h) return;
+      h.meals = Array.isArray(presetMealsArr) ? presetMealsArr.slice() : [];
+      h.board = formatMealArray(h.meals);
+      renderPackEditorModal();
+    }
+    function applyActiveHotelMealToAll() {
+      const h = _packDraft?.hotelGrid?.[_packActiveHotelIdx];
+      if (!h) return;
+      const srcMeals = normalizeMealArray(h.meals !== undefined ? h.meals : h.board);
+      const srcBoard = formatMealArray(srcMeals);
+      (_packDraft.hotelGrid || []).forEach(row => {
+        row.meals = srcMeals.slice();
+        row.board = srcBoard;
+      });
+      if (typeof showToast === 'function') showToast(`Régime « ${srcBoard} » appliqué à tous les hôtels du pack`, 'success');
+      renderPackEditorModal();
+    }
+    function getEffectivePackHotelMeals(p, hIdx, depDate) {
+      const k = `${depDate}__${hIdx}`;
+      if (p?.dateHotelMeals && Object.prototype.hasOwnProperty.call(p.dateHotelMeals, k)) {
+        return normalizeMealArray(p.dateHotelMeals[k]);
+      }
+      const h = p?.hotelGrid?.[hIdx];
+      return normalizeMealArray(h?.meals !== undefined ? h.meals : h?.board);
+    }
+    function togglePackDateHotelMeal(hIdx, depDate, mealKey, checked) {
+      if (!_packDraft || !depDate) return;
+      if (!_packDraft.dateHotelMeals || typeof _packDraft.dateHotelMeals !== 'object') _packDraft.dateHotelMeals = {};
+      const k = `${depDate}__${hIdx}`;
+      const cur = getEffectivePackHotelMeals(_packDraft, hIdx, depDate);
+      _packDraft.dateHotelMeals[k] = _toggleMealKeyInArray(cur, mealKey, checked);
+      renderPackEditorModal();
+    }
+    function applyPackDateHotelMealPreset(hIdx, depDate, presetMealsArr) {
+      if (!_packDraft || !depDate) return;
+      if (!_packDraft.dateHotelMeals || typeof _packDraft.dateHotelMeals !== 'object') _packDraft.dateHotelMeals = {};
+      _packDraft.dateHotelMeals[`${depDate}__${hIdx}`] = Array.isArray(presetMealsArr) ? presetMealsArr.slice() : [];
+      renderPackEditorModal();
+    }
+    function clearPackDateHotelMeal(hIdx, depDate) {
+      if (!_packDraft?.dateHotelMeals) return;
+      delete _packDraft.dateHotelMeals[`${depDate}__${hIdx}`];
       renderPackEditorModal();
     }
 
@@ -38612,7 +39107,7 @@ function doPost(e) {
               ${p.dest ? `
                 <div class="sm:col-span-12">
                   <div class="flex items-center justify-between gap-2 mb-1">
-                    <label class="text-[10px] font-bold text-slate-500">Villes / Étapes par ordre (uniquement les villes de ${escapeHtml(p.dest)} — répétition autorisée)</label>
+                    <label class="text-[10px] font-bold text-slate-500">Villes / Étapes par ordre (uniquement les villes de ${escapeHtml(p.dest)} — Glisser-déposer pour réordonner · répétition autorisée)</label>
                     <button type="button" onclick="addPackCityRow()" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10.5px] font-bold">+ Ajouter une étape</button>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 min-h-[42px]">
@@ -38623,9 +39118,16 @@ function doPost(e) {
                         const effectiveCity = destAllowedCities.includes(curCity) ? curCity : (destAllowedCities[0] || curCity);
                         if (c.city !== effectiveCity) c.city = effectiveCity;
                         return `
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50/80 border border-sky-200 text-sky-950 text-xs font-bold">
+                        <div draggable="true"
+                          ondragstart="window._dragPackCityIdx=${ci}; this.classList.add('opacity-50')"
+                          ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-500')"
+                          ondragleave="this.classList.remove('ring-2','ring-blue-500')"
+                          ondrop="event.preventDefault(); this.classList.remove('ring-2','ring-blue-500'); reorderPackCityRow(window._dragPackCityIdx, ${ci})"
+                          ondragend="this.classList.remove('opacity-50'); window._dragPackCityIdx=null"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50/80 border border-sky-200 text-sky-950 text-xs font-bold transition cursor-grab active:cursor-grabbing" title="Glisser-déposer pour changer l'ordre">
+                          <span class="text-slate-400 hover:text-slate-700 font-extrabold select-none tracking-tighter text-[11px] leading-none">⋮⋮</span>
                           <span class="px-1.5 py-0.5 rounded bg-[#16325C] text-white text-[10px] font-extrabold">${ci + 1}</span>
-                          <select onchange="_packDraft.cities[${ci}].city=this.value; renderPackEditorModal()" class="bg-white border border-sky-200 rounded px-2 py-1 outline-none font-bold text-xs text-slate-800">
+                          <select onchange="_packDraft.cities[${ci}].city=this.value; renderPackEditorModal()" class="bg-white border border-sky-200 rounded px-2 py-1 outline-none font-bold text-xs text-slate-800 cursor-pointer">
                             ${destAllowedCities.map(ct => `<option value="${escapeHtml(ct)}" ${effectiveCity===ct?'selected':''}>${escapeHtml(ct)}</option>`).join('')}
                           </select>
                           <input type="number" min="1" max="60" value="${c.nights}" oninput="_packDraft.cities[${ci}].nights=Number(this.value)||1" class="w-16 min-w-[64px] bg-white border border-sky-200 rounded px-2 py-1 text-center font-mono font-bold text-xs text-slate-900" title="Nombre de nuits" />
@@ -38924,9 +39426,15 @@ function doPost(e) {
                             ${od.cityStays.map((cs, cIdx) => {
                               const dbChoices = getHotelsForCityStrict(cs.city);
                               return `
-                                <div class="p-3 rounded-xl border space-y-2 ${cityPalette[cIdx % cityPalette.length]}">
+                                <div draggable="true"
+                                  ondragstart="window._dragOmraStay={dIdx:${dIdx},cIdx:${cIdx}}; this.classList.add('opacity-50')"
+                                  ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-500')"
+                                  ondragleave="this.classList.remove('ring-2','ring-blue-500')"
+                                  ondrop="event.preventDefault(); this.classList.remove('ring-2','ring-blue-500'); if(window._dragOmraStay && window._dragOmraStay.dIdx===${dIdx}) reorderOmraCityStay(${dIdx}, window._dragOmraStay.cIdx, ${cIdx})"
+                                  ondragend="this.classList.remove('opacity-50'); window._dragOmraStay=null"
+                                  class="p-3 rounded-xl border space-y-2 transition cursor-grab active:cursor-grabbing ${cityPalette[cIdx % cityPalette.length]}" title="Glisser-déposer pour changer l'ordre des villes">
                                   <div class="flex items-center justify-between">
-                                    <span class="font-extrabold text-slate-900 uppercase text-[11px]">${escapeHtml(cs.city)} <span class="text-[9.5px] font-semibold text-slate-500">(${(cs.hotelIds||[]).length} hôt.)</span></span>
+                                    <span class="font-extrabold text-slate-900 uppercase text-[11px] inline-flex items-center gap-1"><span class="text-slate-400 font-extrabold select-none tracking-tighter text-[11px]">⋮⋮</span><span class="px-1 py-0.5 rounded bg-[#16325C] text-white text-[9px] font-bold">${cIdx + 1}</span> ${escapeHtml(cs.city)} <span class="text-[9.5px] font-semibold text-slate-500">(${(cs.hotelIds||[]).length} hôt.)</span></span>
                                     <div class="flex items-center gap-1.5">
                                       <input type="number" min="1" value="${cs.nights}" onchange="setOmraCityStayNights(${dIdx}, ${cIdx}, this.value)" class="w-16 min-w-[64px] px-2 py-1 text-center bg-white border border-slate-200 rounded font-bold text-xs" />
                                       <span class="text-[10px] text-slate-600">nuits</span>
@@ -38956,18 +39464,24 @@ function doPost(e) {
                           </div>
                         </div>
 
-                        <!-- C. TARIFS DE CETTE DATE (COMBINAISONS HÔTELS PAR VILLE + REPAS À COCHER SOUS L'HÔTEL + PRIX/COMM) -->
+                        <!-- C. TARIFS DE CETTE DATE (COMBINAISONS HÔTELS PAR VILLE + REPAS À COCHER SOUS L'HÔTEL + PRIX/NET B2B) -->
                         <div class="space-y-2 pt-1">
                           <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="font-extrabold text-slate-800">Tarifs de cette date (${od.packages.length} proposition${od.packages.length>1?'s':''} — Repas empilés sous l'hôtel)</div>
-                            <button type="button" onclick="addOmraPackageRow(${dIdx})" class="btn-primary text-[11px] py-1 px-2.5">+ Ajouter une proposition</button>
+                            <div class="flex flex-wrap items-center gap-2">
+                              ${(p.sources?.b2bReseller || p.sources?.b2bPartner) ? `
+                                <label class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer bg-slate-50 px-2 py-1 rounded border border-slate-200">
+                                  <input type="checkbox" ${_packShowDateCommOverride?'checked':''} onchange="_packShowDateCommOverride=this.checked; renderPackEditorModal()" /> Exceptions comm. par ligne
+                                </label>` : ''}
+                              <button type="button" onclick="addOmraPackageRow(${dIdx})" class="btn-primary text-[11px] py-1 px-2.5">+ Ajouter une proposition</button>
+                            </div>
                           </div>
                           <div class="table-wrap border border-slate-200 rounded-xl overflow-x-auto">
                             <table class="crm-table text-xs w-full">
                               <thead>
                                 <tr>
                                   ${od.cityStays.map(cs => `<th class="min-w-[240px] whitespace-nowrap">Hôtel &amp; Repas — ${escapeHtml(cs.city)}</th>`).join('')}
-                                  ${p.roomCats.map(rc => `<th class="text-center whitespace-nowrap">${rc.label}<div class="text-[9px] font-normal text-slate-400">Prix / Comm.</div></th>`).join('')}
+                                  ${p.roomCats.map(rc => `<th class="text-center whitespace-nowrap">${rc.label}<div class="text-[9px] font-normal text-slate-400">${(p.sources?.b2bReseller || p.sources?.b2bPartner) ? 'Prix / Net B2B' : 'Prix (MAD)'}</div></th>`).join('')}
                                   <th></th>
                                 </tr>
                               </thead>
@@ -38990,14 +39504,20 @@ function doPost(e) {
                                           </div>
                                         </td>`;
                                     }).join('')}
-                                    ${p.roomCats.map(rc => `
-                                      <td class="p-1 min-w-[82px]">
+                                    ${p.roomCats.map(rc => {
+                                      const prVal = Number(pk.prices?.[rc.key]) || 0;
+                                      const revCm = (pk.comms && pk.comms[rc.key] !== undefined && pk.comms[rc.key] !== '') ? (Number(pk.comms[rc.key]) || 0) : getPackCellComm(p, 0, od.depart || '', rc.key);
+                                      const partCm = (pk.partnerComms && pk.partnerComms[rc.key] !== undefined && pk.partnerComms[rc.key] !== '') ? (Number(pk.partnerComms[rc.key]) || 0) : getPackCellPartnerComm(p, 0, od.depart || '', rc.key);
+                                      return `
+                                      <td class="p-1 min-w-[96px] align-top">
                                         <div class="space-y-1">
-                                          <input type="number" value="${pk.prices?.[rc.key]||0}" oninput="_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].prices['${rc.key}']=Number(this.value)||0" class="crm-input w-full py-1 text-center font-bold text-[11px] bg-white" title="Prix MAD" />
-                                          <input type="number" value="${pk.comms?.[rc.key]||0}" oninput="_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms['${rc.key}']=Number(this.value)||0" class="crm-input w-full py-0.5 text-center text-[10px] text-purple-700 bg-purple-50/40 border-purple-200 font-semibold" title="Commission B2B MAD" />
+                                          <input type="number" value="${prVal}" onchange="_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].prices['${rc.key}']=Number(this.value)||0; renderPackEditorModal()" class="crm-input w-full py-1 text-center font-bold text-[11px] bg-white" title="Prix MAD" />
+                                          ${renderPackCellB2bNetHtml(p, prVal, revCm, partCm)}
+                                          ${_packShowDateCommOverride && p.sources?.b2bReseller ? `<input type="number" value="${revCm}" onchange="if(!_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms)_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms={}; _packDraft.omraDepartures[${dIdx}].packages[${pIdx}].comms['${rc.key}']=Math.max(0,Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-0.5 text-center text-[9.5px] text-purple-700 bg-purple-50/40 border-purple-200 font-semibold" title="Comm. Vente B2B (MAD)" />` : ''}
+                                          ${_packShowDateCommOverride && p.sources?.b2bPartner ? `<input type="number" value="${partCm}" onchange="if(!_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms)_packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms={}; _packDraft.omraDepartures[${dIdx}].packages[${pIdx}].partnerComms['${rc.key}']=Math.max(0,Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-0.5 text-center text-[9.5px] text-teal-800 bg-teal-50/40 border-teal-200 font-semibold" title="Comm. Partenaire / Achat (MAD)" />` : ''}
                                         </div>
-                                      </td>
-                                    `).join('')}
+                                      </td>`;
+                                    }).join('')}
                                     <td class="text-right whitespace-nowrap">
                                       <button type="button" onclick="_packDraft.omraDepartures[${dIdx}].packages.splice(${pIdx}+1, 0, JSON.parse(JSON.stringify(_packDraft.omraDepartures[${dIdx}].packages[${pIdx}]))); renderPackEditorModal()" class="text-blue-600 hover:bg-blue-50 rounded px-1 font-bold text-[11px]" title="Dupliquer cette proposition">⧉</button>
                                       ${od.packages.length > 1 ? `<button type="button" onclick="_packDraft.omraDepartures[${dIdx}].packages.splice(${pIdx},1); renderPackEditorModal()" class="text-rose-500 font-bold px-1">×</button>` : ''}
@@ -39188,13 +39708,16 @@ function doPost(e) {
                 </div>
               ` : ''}
 
-              <!-- Hotel Pill Tabs -->
+              <!-- Hotel Pill Tabs (avec badge régime actuel) -->
               <div class="flex flex-wrap gap-1.5">
-                ${p.hotelGrid.map((h, hi) => `
-                  <button type="button" onclick="_packActiveHotelIdx=${hi}; _packEditFlightDateIdx=null; _packEditStayDateIdx=null; renderPackEditorModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${hi===_packActiveHotelIdx ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                ${p.hotelGrid.map((h, hi) => {
+                  const hBoard = formatMealArray(h.meals !== undefined ? h.meals : h.board);
+                  return `
+                  <button type="button" onclick="_packActiveHotelIdx=${hi}; _packEditFlightDateIdx=null; _packEditStayDateIdx=null; _packEditBoardDateIdx=null; renderPackEditorModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${hi===_packActiveHotelIdx ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
                     ${h.name} <span class="opacity-80 text-[10px] ml-1">${h.stars}</span>
-                  </button>
-                `).join('')}
+                    <span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold ${hi===_packActiveHotelIdx ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">${escapeHtml(hBoard)}</span>
+                  </button>`;
+                }).join('')}
               </div>
 
               <!-- Active Hotel DB Binding Bar (Simple or Multi-City Combo + Repas à cocher + Coût) -->
@@ -39240,12 +39763,27 @@ function doPost(e) {
                     `}
                     <span class="badge bg-amber-50 text-amber-800 text-[10px]">${activeH.stars}</span>
                   </div>
-                  <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-200/70">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-[10px] font-bold text-slate-600">Repas / Régime :</span>
-                      ${renderMealCheckboxesHtml(activeH.meals !== undefined ? activeH.meals : activeH.board, `togglePackHotelMeal(${_packActiveHotelIdx}, this.value, this.checked)`)}
+                  <div class="space-y-1.5 pt-1.5 border-t border-slate-200/70">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[10px] font-bold text-slate-600">Régime / Repas par défaut :</span>
+                        ${renderMealCheckboxesHtml(activeH.meals !== undefined ? activeH.meals : activeH.board, `togglePackHotelMeal(${_packActiveHotelIdx}, this.value, this.checked)`)}
+                      </div>
+                      ${p.hotelGrid.length > 1 ? `<button type="button" onclick="applyActiveHotelMealToAll()" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold whitespace-nowrap">Appliquer à tous les hôtels</button>` : ''}
                     </div>
-                    <div class="flex items-center gap-1 ml-auto">
+                    <div class="flex flex-wrap items-center gap-1">
+                      <span class="text-[9.5px] font-bold text-slate-400 mr-1">Raccourcis :</span>
+                      ${[
+                        { lbl: 'Logement seul', arr: [] },
+                        { lbl: 'PDJ', arr: ['PDJ'] },
+                        { lbl: 'Demi-Pension', arr: ['PDJ', 'DIN'] },
+                        { lbl: 'Pension Complète', arr: ['PDJ', 'DEJ', 'DIN'] },
+                        { lbl: 'All Inclusive', arr: ['AI'] }
+                      ].map(pr => `<button type="button" onclick='applyPackHotelMealPreset(${_packActiveHotelIdx}, ${JSON.stringify(pr.arr)})' class="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-[9.5px] font-bold text-slate-700 hover:text-emerald-800 transition">${pr.lbl}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3 pt-1.5 border-t border-slate-200/70">
+                    <div class="flex items-center gap-1">
                       <span class="text-[10px] font-bold text-amber-800">Coût Hôtel:</span>
                       <input type="number" value="${activeH.costHotel||0}" oninput="_packDraft.hotelGrid[${_packActiveHotelIdx}].costHotel=Number(this.value)||0" class="crm-input w-20 py-1 bg-amber-50/40 border-amber-200 font-mono text-[11px] font-bold" />
                     </div>
@@ -39272,51 +39810,77 @@ function doPost(e) {
                         </select>`;
                       })()}
                     </div>
-                    <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer"><input type="checkbox" ${activeH.allowSimilar?'checked':''} onchange="togglePackHotelSimilar(${_packActiveHotelIdx},this.checked)" /> ou sim.</label>
+                    <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer ml-auto"><input type="checkbox" ${activeH.allowSimilar?'checked':''} onchange="togglePackHotelSimilar(${_packActiveHotelIdx},this.checked)" /> ou sim.</label>
                   </div>
                 </div>`;
-              })() + `
-
-                <!-- Commissions B2B spécifiques à cet hôtel (par tranche d'âge) -->
-                <div class="p-2.5 rounded-xl bg-purple-50/50 border border-purple-200 space-y-1.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="text-[11px] font-extrabold text-purple-900">Commissions B2B de l'hôtel « ${activeH.name} » par tranche d'âge (MAD)</div>
-                    <span class="text-[10px] text-purple-700">Appliqué automatiquement sur chaque réservation choisissant cet hôtel</span>
+              })() + ((p.sources?.b2bReseller || p.sources?.b2bPartner) ? (() => {
+                const hasRev = Boolean(p.sources?.b2bReseller);
+                const hasPart = Boolean(p.sources?.b2bPartner);
+                const isCustomH = Boolean(activeH.customCommMode);
+                const pc = p.partnerConfig || {};
+                const revSum = `${p.b2b?.commAdult ?? 700} / ${p.b2b?.commChild ?? 500} / ${p.b2b?.commInfant ?? 0}`;
+                const partSum = `${pc.commPartenaire ?? 0} / ${pc.commChild ?? pc.commPartenaire ?? 0} / ${pc.commInfant ?? 0}`;
+                return `
+                <!-- Barre compacte Commissions B2B (évite la répétition sous chaque date) -->
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-extrabold text-slate-800">Commissions actives :</span>
+                      ${hasRev ? `<span class="badge bg-purple-100 text-purple-900 border border-purple-200 font-mono font-bold">Vente B2B : ${revSum} MAD</span>` : ''}
+                      ${hasPart ? `<span class="badge bg-teal-100 text-teal-900 border border-teal-200 font-mono font-bold">Achat Part. : ${partSum} MAD</span>` : ''}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <label class="inline-flex items-center gap-1 font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" ${isCustomH?'checked':''} onchange="togglePackHotelCustomComm(${_packActiveHotelIdx}, this.checked)" /> Commission spécifique à cet hôtel
+                      </label>
+                      <label class="inline-flex items-center gap-1 font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" ${_packShowDateCommOverride?'checked':''} onchange="_packShowDateCommOverride=this.checked; renderPackEditorModal()" /> Exceptions par date
+                      </label>
+                    </div>
                   </div>
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div>
-                      <label class="text-[9.5px] font-bold text-purple-800 block">Adulte (Sgl / Dbl / Tpl)</label>
-                      <input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'double')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commAdult', this.value)" class="crm-input w-full py-1 text-xs font-mono font-bold bg-white text-purple-900 border-purple-200" />
+                  ${isCustomH ? `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 border-t border-slate-200">
+                      ${hasRev ? `
+                      <div class="p-2 rounded-lg bg-purple-50/60 border border-purple-200 space-y-1">
+                        <div class="text-[10px] font-extrabold text-purple-900">Vente B2B (Revendeur) — « ${escapeHtml(activeH.name)} »</div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                          <div><label class="text-[9px] font-bold text-purple-800 block">Adulte</label><input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'double')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commAdult', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                          <div><label class="text-[9px] font-bold text-purple-800 block">4–11 ans</label><input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'enf4_11')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commChild411', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                          <div><label class="text-[9px] font-bold text-purple-800 block">2–4 ans</label><input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'enf2_4')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commChild24', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                          <div><label class="text-[9px] font-bold text-purple-800 block">Bébé</label><input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'bebe')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commInfant', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                        </div>
+                      </div>` : ''}
+                      ${hasPart ? `
+                      <div class="p-2 rounded-lg bg-teal-50/60 border border-teal-200 space-y-1">
+                        <div class="text-[10px] font-extrabold text-teal-900">Achat B2B (Partenaire) — « ${escapeHtml(activeH.name)} »</div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                          <div><label class="text-[9px] font-bold text-teal-800 block">Adulte</label><input type="number" min="0" value="${getPackCellPartnerComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'double')}" onchange="setHotelPartnerAgeComm(${_packActiveHotelIdx}, 'partCommAdult', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                          <div><label class="text-[9px] font-bold text-teal-800 block">4–11 ans</label><input type="number" min="0" value="${getPackCellPartnerComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'enf4_11')}" onchange="setHotelPartnerAgeComm(${_packActiveHotelIdx}, 'partCommChild411', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                          <div><label class="text-[9px] font-bold text-teal-800 block">2–4 ans</label><input type="number" min="0" value="${getPackCellPartnerComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'enf2_4')}" onchange="setHotelPartnerAgeComm(${_packActiveHotelIdx}, 'partCommChild24', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                          <div><label class="text-[9px] font-bold text-teal-800 block">Bébé</label><input type="number" min="0" value="${getPackCellPartnerComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'bebe')}" onchange="setHotelPartnerAgeComm(${_packActiveHotelIdx}, 'partCommInfant', this.value)" class="crm-input w-full py-1 text-[11px] font-mono font-bold bg-white" /></div>
+                        </div>
+                      </div>` : ''}
                     </div>
-                    <div>
-                      <label class="text-[9.5px] font-bold text-purple-800 block">Enfant 4–11 ans</label>
-                      <input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'enf4_11')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commChild411', this.value)" class="crm-input w-full py-1 text-xs font-mono font-bold bg-white text-purple-900 border-purple-200" />
-                    </div>
-                    <div>
-                      <label class="text-[9.5px] font-bold text-purple-800 block">Enfant 2–4 ans</label>
-                      <input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'enf2_4')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commChild24', this.value)" class="crm-input w-full py-1 text-xs font-mono font-bold bg-white text-purple-900 border-purple-200" />
-                    </div>
-                    <div>
-                      <label class="text-[9.5px] font-bold text-purple-800 block">Bébé 0–2 ans (INF)</label>
-                      <input type="number" min="0" value="${getPackCellComm(p, _packActiveHotelIdx, p.departures?.[0]?.depart || '', 'bebe')}" onchange="setHotelAgeComm(${_packActiveHotelIdx}, 'commInfant', this.value)" class="crm-input w-full py-1 text-xs font-mono font-bold bg-white text-purple-900 border-purple-200" />
-                    </div>
-                  </div>
-                </div>
+                  ` : ''}
+                </div>`;
+              })() : '') + `
 
-                <!-- Date x Room Category Pricing & Commission Matrix -->
+                <!-- Date x Room Category Pricing & Dual B2B Net Matrix -->
                 <div class="table-wrap border border-slate-200 rounded-xl overflow-x-auto">
                   <table class="crm-table text-xs w-full">
                     <thead>
                       <tr>
                         <th class="whitespace-nowrap">Date de départ</th>
-                        <th class="whitespace-nowrap">Vol / Séjour</th>
+                        <th class="whitespace-nowrap">Vol / Séjour / Régime</th>
                         <th class="whitespace-nowrap">Opération</th>
-                        ${p.roomCats.map(rc => `<th class="text-center whitespace-nowrap">${rc.label}<div class="text-[9px] font-normal text-slate-400">Prix / Comm.</div></th>`).join('')}
+                        ${p.roomCats.map(rc => `<th class="text-center whitespace-nowrap">${rc.label}<div class="text-[9px] font-normal text-slate-400">${(p.sources?.b2bReseller || p.sources?.b2bPartner) ? 'Prix / Net B2B' : 'Prix (MAD)'}</div></th>`).join('')}
                       </tr>
                     </thead>
                     <tbody>
                       ${p.departures.map((d, dIdx) => {
                         const isUnavail = (activeH.unavailDates||[]).includes(d.depart);
+                        const hasBoardExc = Boolean(p.dateHotelMeals && Object.prototype.hasOwnProperty.call(p.dateHotelMeals, `${d.depart}__${_packActiveHotelIdx}`));
+                        const effBoardLbl = formatMealArray(getEffectivePackHotelMeals(p, _packActiveHotelIdx, d.depart));
                         return `
                           <tr class="${isUnavail ? 'bg-rose-50/40 opacity-75' : ''}">
                             <td class="whitespace-nowrap">
@@ -39330,7 +39894,8 @@ function doPost(e) {
                             </td>
                             <td class="whitespace-nowrap">
                               <div class="flex items-center gap-1">
-                                <button type="button" onclick="_packEditFlightDateIdx=(_packEditFlightDateIdx===${dIdx}?null:${dIdx}); renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditFlightDateIdx===dIdx?'bg-blue-600 text-white border-blue-600':(d.flightOverride?'bg-amber-50 text-amber-800 border-amber-300':'bg-white text-slate-700 border-slate-200 hover:bg-slate-50')}">${d.flightOverride ? 'Exc. vol' : 'Vol std.'}</button>
+                                <button type="button" onclick="_packEditFlightDateIdx=(_packEditFlightDateIdx===${dIdx}?null:${dIdx}); _packEditBoardDateIdx=null; renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditFlightDateIdx===dIdx?'bg-blue-600 text-white border-blue-600':(d.flightOverride?'bg-amber-50 text-amber-800 border-amber-300':'bg-white text-slate-700 border-slate-200 hover:bg-slate-50')}">${d.flightOverride ? 'Exc. vol' : 'Vol std.'}</button>
+                                <button type="button" onclick="_packEditBoardDateIdx=(_packEditBoardDateIdx===${dIdx}?null:${dIdx}); _packEditFlightDateIdx=null; renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditBoardDateIdx===dIdx?'bg-emerald-600 text-white border-emerald-600':(hasBoardExc?'bg-amber-50 text-amber-900 border-amber-300':'bg-emerald-50/60 text-emerald-800 border-emerald-200 hover:bg-emerald-100')}" title="Régime pour cette période : ${escapeHtml(effBoardLbl)}">${escapeHtml(effBoardLbl)}${hasBoardExc ? ' (Exc.)' : ''}</button>
                                 <span class="px-2 py-1 rounded-md border ${d.cityStaysOverride?'bg-amber-50 text-amber-800 border-amber-200':'bg-slate-50 text-slate-600 border-slate-200'} text-[10px] font-semibold">${d.nights || p.durationNights || 7} nuits</span>
                               </div>
                               <div class="mt-1"><span class="badge bg-sky-50 text-sky-800 border border-sky-200 text-[9.5px] font-bold">${escapeHtml(getDepartureBaggageObj(p, d).shortLabel)}</span></div>
@@ -39343,18 +39908,49 @@ function doPost(e) {
                             </td>
                             ${p.roomCats.map(rc => {
                               const pr = getPackCellPrice(p, _packActiveHotelIdx, d.depart, rc.key);
-                              const cm = getPackCellComm(p, _packActiveHotelIdx, d.depart, rc.key);
+                              const revCm = getPackCellComm(p, _packActiveHotelIdx, d.depart, rc.key);
+                              const partCm = getPackCellPartnerComm(p, _packActiveHotelIdx, d.depart, rc.key);
                               return `
-                                <td class="p-1.5 min-w-[92px]">
+                                <td class="p-1.5 min-w-[100px] align-top">
                                   ${isUnavail ? `<div class="text-center text-[10px] font-bold text-rose-600 py-2">INDISPO</div>` : `
                                     <div class="space-y-1">
-                                      <input type="number" value="${pr}" onchange="setPackCellPrice(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input w-full py-1 text-center font-bold text-[11px] bg-white" title="Prix Vente (MAD)" />
-                                      <input type="number" value="${cm}" onchange="setPackCellComm(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input w-full py-0.5 text-center text-[10px] text-purple-700 bg-purple-50/40 border-purple-200 font-semibold" title="Commission B2B (MAD)" />
+                                      <input type="number" value="${pr}" onchange="setPackCellPrice(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value); renderPackEditorModal()" class="crm-input w-full py-1 text-center font-bold text-[11px] bg-white" title="Prix Vente (MAD)" />
+                                      ${renderPackCellB2bNetHtml(p, pr, revCm, partCm)}
+                                      ${_packShowDateCommOverride && p.sources?.b2bReseller ? `<input type="number" value="${revCm}" onchange="setPackCellComm(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input w-full py-0.5 text-center text-[9.5px] text-purple-700 bg-purple-50/40 border-purple-200 font-semibold" title="Comm. Vente B2B (MAD)" />` : ''}
+                                      ${_packShowDateCommOverride && p.sources?.b2bPartner ? `<input type="number" value="${partCm}" onchange="setPackCellPartnerComm(${_packActiveHotelIdx},'${d.depart}','${rc.key}',this.value)" class="crm-input w-full py-0.5 text-center text-[9.5px] text-teal-800 bg-teal-50/40 border-teal-200 font-semibold" title="Comm. Partenaire / Achat (MAD)" />` : ''}
                                     </div>
                                   `}
                                 </td>`;
                             }).join('')}
                           </tr>
+                          ${_packEditBoardDateIdx === dIdx ? (() => {
+                            const effMeals = getEffectivePackHotelMeals(p, _packActiveHotelIdx, d.depart);
+                            const safeDep = String(d.depart || '').replace(/'/g, "\\'");
+                            return `
+                            <tr class="bg-emerald-50/50">
+                              <td colspan="${3 + p.roomCats.length}" class="p-3">
+                                <div class="space-y-2">
+                                  <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="font-extrabold text-emerald-950 text-[11px]">Exception Régime / Repas — ${escapeHtml(activeH.name)} · Départ ${escapeHtml(d.depart)} ${hasBoardExc ? '<span class="badge bg-amber-200 text-amber-900 ml-1">Personnalisé</span>' : '<span class="badge bg-slate-200 text-slate-700 ml-1">Hérite de l\'hôtel</span>'}</span>
+                                    <div class="flex items-center gap-2">
+                                      ${hasBoardExc ? `<button type="button" onclick="clearPackDateHotelMeal(${_packActiveHotelIdx}, '${safeDep}')" class="text-[10px] font-bold text-rose-700 hover:underline">Revenir au régime par défaut</button>` : ''}
+                                      <button type="button" onclick="_packEditBoardDateIdx=null; renderPackEditorModal()" class="text-[10px] font-bold text-blue-700">Fermer</button>
+                                    </div>
+                                  </div>
+                                  ${renderMealCheckboxesHtml(effMeals, `togglePackDateHotelMeal(${_packActiveHotelIdx}, '${safeDep}', this.value, this.checked)`)}
+                                  <div class="flex flex-wrap gap-1">
+                                    ${[
+                                      { lbl: 'Logement seul', arr: [] },
+                                      { lbl: 'PDJ', arr: ['PDJ'] },
+                                      { lbl: 'Demi-Pension', arr: ['PDJ', 'DIN'] },
+                                      { lbl: 'Pension Complète', arr: ['PDJ', 'DEJ', 'DIN'] },
+                                      { lbl: 'All Inclusive', arr: ['AI'] }
+                                    ].map(pr => `<button type="button" onclick='applyPackDateHotelMealPreset(${_packActiveHotelIdx}, "${safeDep}", ${JSON.stringify(pr.arr)})' class="px-2 py-0.5 rounded border border-emerald-300 bg-white hover:bg-emerald-100 text-[9.5px] font-bold text-emerald-900">${pr.lbl}</button>`).join('')}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>`;
+                          })() : ''}
                           ${_packEditFlightDateIdx === dIdx ? (() => {
                             const eff = getEffectiveDepartureFlight(p, d);
                             return `
@@ -39448,25 +40044,25 @@ function doPost(e) {
             ${p.sources?.b2bReseller ? `
               <div class="mt-2.5 p-3 rounded-xl bg-purple-50/50 border border-purple-200 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="text-[11px] font-extrabold text-purple-950">Barème Commission B2B Revendeur (nos packs vendus par agences)</div>
-                  <span class="text-[10px] font-bold text-purple-700">Mettez 0 si pas de commission enfant / bébé</span>
+                  <div class="text-[11px] font-extrabold text-purple-950">Barème Commission B2B Vente / Revendeur (nos packs vendus par agences)</div>
+                  <span class="text-[10px] font-bold text-purple-700">Appliqué à toutes les dates &amp; hôtels sauf exception</span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
                     <label class="text-[10px] font-bold text-slate-600 block mb-1">Adulte (MAD)</label>
-                    <input type="number" min="0" value="${p.b2b?.commAdult ?? 700}" onchange="_packDraft.b2b.commAdult=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                    <input type="number" min="0" value="${p.b2b?.commAdult ?? 700}" onchange="_packDraft.b2b.commAdult=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
                   </div>
                   <div>
                     <label class="text-[10px] font-bold text-slate-600 block mb-1">Enfant 4-11 ans (MAD)</label>
-                    <input type="number" min="0" value="${p.b2b?.commChild ?? 500}" onchange="_packDraft.b2b.commChild=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                    <input type="number" min="0" value="${p.b2b?.commChild ?? 500}" onchange="_packDraft.b2b.commChild=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
                   </div>
                   <div>
                     <label class="text-[10px] font-bold text-slate-600 block mb-1">Enfant 2-4 ans (MAD)</label>
-                    <input type="number" min="0" value="${p.b2b?.commChild24 ?? (p.b2b?.commChild ?? 500)}" onchange="_packDraft.b2b.commChild24=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                    <input type="number" min="0" value="${p.b2b?.commChild24 ?? (p.b2b?.commChild ?? 500)}" onchange="_packDraft.b2b.commChild24=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
                   </div>
                   <div>
                     <label class="text-[10px] font-bold text-slate-600 block mb-1">Bébé 0-2 ans (MAD)</label>
-                    <input type="number" min="0" value="${p.b2b?.commInfant ?? 0}" onchange="_packDraft.b2b.commInfant=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                    <input type="number" min="0" value="${p.b2b?.commInfant ?? 0}" onchange="_packDraft.b2b.commInfant=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
                   </div>
                 </div>
               </div>
@@ -39479,21 +40075,35 @@ function doPost(e) {
               return `
               <div class="mt-2.5 p-3 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="text-[11px] font-extrabold text-teal-950">Barème Commission B2B Partenaire (pack acheté chez un fournisseur / agence)</div>
-                  <button type="button" onclick="_packDraft.partnerConfig.commSubRevendeur=Math.round((Number(_packDraft.partnerConfig.commPartenaire)||0)*0.5); renderPackEditorModal()" class="px-2 py-0.5 rounded bg-white border border-teal-300 text-teal-900 text-[10px] font-bold hover:bg-teal-100">Sous-rev. = 50% auto</button>
+                  <div class="text-[11px] font-extrabold text-teal-950">Barème Commission B2B Partenaire / Achat (pack acheté chez un fournisseur)</div>
+                  <button type="button" onclick="_packDraft.partnerConfig.commSubRevendeur=Math.round((Number(_packDraft.partnerConfig.commPartenaire)||0)*0.5); _packDraft.b2b.commAdult=_packDraft.partnerConfig.commSubRevendeur; renderPackEditorModal()" class="px-2 py-0.5 rounded bg-white border border-teal-300 text-teal-900 text-[10px] font-bold hover:bg-teal-100">Sous-rev. = 50% auto</button>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label class="text-[10px] font-bold text-teal-900 block mb-1">Fournisseur du pack (DB)</label>
                     <select onchange="_packDraft.partnerConfig.supplier=this.value; _packDraft.partnerConfig.isExternal=true" class="crm-input w-full py-1 text-xs bg-white font-semibold">${dmcSupplierOptionsHtml(pc.supplier)}</select>
                   </div>
                   <div>
-                    <label class="text-[10px] font-bold text-teal-900 block mb-1">Comm. reçue / pax (MAD)</label>
-                    <input type="number" min="0" value="${pc.commPartenaire ?? 0}" oninput="_packDraft.partnerConfig.isExternal=true; _packDraft.partnerConfig.commPartenaire=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-teal-900" />
+                    <label class="text-[10px] font-bold text-purple-800 block mb-1">Part Sous-revendeur / pax (MAD)</label>
+                    <input type="number" min="0" value="${pc.commSubRevendeur ?? 0}" onchange="_packDraft.partnerConfig.commSubRevendeur=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label class="text-[10px] font-bold text-teal-900 block mb-1">Comm. Adulte (MAD)</label>
+                    <input type="number" min="0" value="${pc.commPartenaire ?? 0}" onchange="_packDraft.partnerConfig.isExternal=true; _packDraft.partnerConfig.commPartenaire=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-teal-900" />
                   </div>
                   <div>
-                    <label class="text-[10px] font-bold text-purple-800 block mb-1">Part Sous-revendeur / pax (MAD)</label>
-                    <input type="number" min="0" value="${pc.commSubRevendeur ?? 0}" oninput="_packDraft.partnerConfig.commSubRevendeur=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                    <label class="text-[10px] font-bold text-teal-900 block mb-1">Enfant 4-11 ans (MAD)</label>
+                    <input type="number" min="0" value="${pc.commChild ?? (pc.commPartenaire ?? 0)}" onchange="_packDraft.partnerConfig.commChild=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-teal-900" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-teal-900 block mb-1">Enfant 2-4 ans (MAD)</label>
+                    <input type="number" min="0" value="${pc.commChild24 ?? (pc.commChild ?? pc.commPartenaire ?? 0)}" onchange="_packDraft.partnerConfig.commChild24=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-teal-900" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-teal-900 block mb-1">Bébé 0-2 ans (MAD)</label>
+                    <input type="number" min="0" value="${pc.commInfant ?? 0}" onchange="_packDraft.partnerConfig.commInfant=Math.max(0, Number(this.value)||0); renderPackEditorModal()" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-teal-900" />
                   </div>
                 </div>
               </div>`;
