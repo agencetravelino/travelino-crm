@@ -226,6 +226,10 @@
     .table-wrap::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    .table-top-scroll { overflow-x: auto; overflow-y: hidden; height: 12px; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+    .table-top-scroll-inner { height: 1px; }
+    .table-top-scroll::-webkit-scrollbar { height: 6px; }
+    .table-top-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     .crm-table, .crm-table *, .crm-table .font-mono {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
       font-variant-numeric: tabular-nums;
@@ -288,7 +292,7 @@
       min-width: 1260px;
     }
     table.crm-table-res th[data-col="PACK & DÉPART"],
-    table.crm-table-res td[data-col="PACK & DÉPART"] { min-width: 175px; max-width: 220px; }
+    table.crm-table-res td[data-col="PACK & DÉPART"] { min-width: 175px; max-width: 250px; }
     table.crm-table-res th[data-col="CLIENT & PAX"],
     table.crm-table-res td[data-col="CLIENT & PAX"] { min-width: 150px; max-width: 195px; }
     table.crm-table-res th[data-col="TÉLÉPHONE"],
@@ -12650,7 +12654,7 @@
       'refBaggages', 'refSpecialRequests', 'refRoles', 'rolePermissions', 'grandLivre', 'companyProfile', 'branches', 'refFitServiceTypes', 'refFitSuppliers',
       'users', 'seatBlocks', 'depCosts', 'fixedCharges', 'officeChangesTransfers', 'cashClosures',
       'b2bCompensations', 'fraisSuppCatalog', 'departureMeta', 'academyVideos', 'academyWatched', 'activeBranchFilter',
-      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', 'refDmcServices', '_stateRev'
+      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', 'refDmcServices', 'refIncludedPhrases', '_stateRev'
     , '_seedPackCasesV2'];
     function getActiveCrmUserLabel() {
       return (state.currentUser && String(state.currentUser).trim()) || (state.currentRole && String(state.currentRole).trim()) || 'Agence Travelino';
@@ -13748,8 +13752,9 @@ function doPost(e) {
                 ${rows.map(c => {
                   const cidAttr = escapeHtml(String(c.id));
                   const normSrc = normalizeClientSource(c.source);
-                  const maskedDoc = maskDocId(c.doc || c.passport || '—');
-                  const maskedCin = c.cin ? maskDocId(c.cin) : '';
+                  const isRevRow = window.__clientRevealDocsId === String(c.id);
+                  const maskedDoc = isRevRow ? (c.doc || c.passport || '—') : maskDocId(c.doc || c.passport || '—');
+                  const maskedCin = c.cin ? (isRevRow ? c.cin : maskDocId(c.cin)) : '';
                   return `
                   <tr class="cursor-pointer hover:bg-blue-50/40 transition" onclick="openClientDossierModal('${cidAttr}')">
                     <td>
@@ -13764,8 +13769,8 @@ function doPost(e) {
                       </button>
                     </td>
                     <td>
-                      <div class="flex items-center gap-1"><span class="font-mono text-xs text-slate-700" title="N° masqué (recherche par N° complet active)">${escapeHtml(maskedDoc)}</span>${passportAlertBadge(c.expiry)}</div>
-                      ${maskedCin ? `<div class="text-[10px] text-slate-400 font-mono">CIN: ${escapeHtml(maskedCin)}</div>` : ''}
+                      <div class="flex items-center gap-1.5"><span class="font-mono text-xs ${isRevRow?'text-emerald-800 font-bold':'text-slate-700'}" title="${isRevRow?'Affiché (cliquer sur l\'œil pour masquer)':'N° masqué — cliquer sur l\'œil (PIN requis)'}">${escapeHtml(maskedDoc)}</span><button type="button" onclick="event.stopPropagation(); toggleClientDocReveal('${cidAttr}', 'list')" class="p-0.5 rounded hover:bg-slate-200 text-slate-500 hover:text-[#16325C] transition" title="${isRevRow?'Masquer':'Visualiser (mot de passe requis)'}"><i data-lucide="${isRevRow?'eye-off':'eye'}" class="w-3.5 h-3.5"></i></button>${passportAlertBadge(c.expiry)}</div>
+                      ${maskedCin ? `<div class="text-[10px] ${isRevRow?'text-emerald-700 font-bold':'text-slate-400'} font-mono">CIN: ${escapeHtml(maskedCin)}</div>` : ''}
                     </td>
                     <td><div class="font-medium">${escapeHtml(c.phone || '—')}</div>${c.email && c.email !== '—' ? `<div class="text-[10px] text-slate-400">${escapeHtml(c.email)}</div>` : ''}</td>
                     <td>
@@ -21839,6 +21844,134 @@ function doPost(e) {
       };
     }
 
+    /* ===== Réservations — UX compacte (barre de défilement haute, hôtels empilés, badges 3 lettres, hub documents) ===== */
+    function syncTopScrollbars(root) {
+      try {
+        const scope = root || document;
+        scope.querySelectorAll('.table-wrap').forEach(wrap => {
+          let top = wrap.previousElementSibling;
+          const hasTop = top && top.classList && top.classList.contains('table-top-scroll');
+          const overflow = wrap.scrollWidth > wrap.clientWidth + 4;
+          if (!overflow) { if (hasTop) top.remove(); return; }
+          if (!hasTop) {
+            top = document.createElement('div');
+            top.className = 'table-top-scroll';
+            top.innerHTML = '<div class="table-top-scroll-inner"></div>';
+            wrap.parentNode.insertBefore(top, wrap);
+          }
+          top.firstElementChild.style.width = wrap.scrollWidth + 'px';
+          top.scrollLeft = wrap.scrollLeft;
+          if (!wrap.__topSyncBound || wrap.__topSyncEl !== top) {
+            let lock = false;
+            top.onscroll = () => { if (lock) { lock = false; return; } lock = true; wrap.scrollLeft = top.scrollLeft; };
+            wrap.addEventListener('scroll', () => { const t = wrap.__topSyncEl; if (!t) return; if (t.__lock) { t.__lock = false; return; } if (Math.abs(t.scrollLeft - wrap.scrollLeft) > 1) { t.scrollLeft = wrap.scrollLeft; } });
+            wrap.__topSyncBound = true;
+            wrap.__topSyncEl = top;
+          }
+        });
+        if (!window.__topScrollResizeBound) {
+          window.__topScrollResizeBound = true;
+          window.addEventListener('resize', () => { clearTimeout(window.__topScrollT); window.__topScrollT = setTimeout(() => syncTopScrollbars(document), 150); });
+        }
+        if (!scope.__topScrollDeferred) {
+          scope.__topScrollDeferred = true;
+          setTimeout(() => { scope.__topScrollDeferred = false; syncTopScrollbars(scope); }, 300);
+        }
+      } catch (e) { console.warn('syncTopScrollbars', e); }
+    }
+
+    function renderResHotelsStackedHtml(r) {
+      const raw = String((r && r.hotel) || '').trim();
+      const parts = raw ? raw.split(/\s+\+\s+|\s+\/\s+/).map(s => s.trim()).filter(Boolean) : [];
+      const rms = (r && Array.isArray(r.rooms) && r.rooms.length) ? r.rooms : [{ type: (r && r.room) || 'DOUBLE' }];
+      const counts = {};
+      rms.forEach(rm => {
+        const t = String(rm.type || 'DOUBLE').trim().toUpperCase();
+        const code = /SINGLE|SGL|INDIV/.test(t) ? 'SGL' : /TRIPLE|TPL/.test(t) ? 'TPL' : /QUAD|QDP/.test(t) ? 'QUAD' : /QUINT/.test(t) ? 'QUINT' : /TWIN|TWN/.test(t) ? 'TWN' : /DOUBLE|DBL/.test(t) ? 'DBL' : t.slice(0, 5);
+        counts[code] = (counts[code] || 0) + 1;
+      });
+      const types = Object.entries(counts).map(([c, n]) => n > 1 ? `${n}×${c}` : c).join(', ');
+      const roomLine = `${rms.length} ch. · ${types}`;
+      if (!parts.length) return `<div class="text-[11px] text-slate-400">—</div>`;
+      return `<div class="space-y-1">${parts.map(p => {
+        const m = p.match(/^([^:]{2,30})\s*:\s*(.+)$/);
+        const city = m ? m[1].trim() : '';
+        const name = m ? m[2].trim() : p;
+        return `<div class="leading-tight"><div class="font-extrabold text-slate-900 text-[11px] whitespace-nowrap truncate max-w-[200px]" title="${escapeHtml(p)}">${city ? `<span class="text-[9.5px] font-bold text-slate-400 uppercase mr-1">${escapeHtml(city)}</span>` : ''}${escapeHtml(name)}</div><div class="text-[10px] text-slate-500 font-semibold">${escapeHtml(roomLine)}</div></div>`;
+      }).join('')}</div>`;
+    }
+
+    function getResRegimeCodeInfo(r, f) {
+      const src = String((r && r.source) || '');
+      if (src === 'B2B Revendeur') return { code: 'REV', cls: 'bg-purple-50 text-purple-700 border-purple-200', label: 'B2B Revendeur', text: "Notre pack vendu par une agence revendeuse au même prix public : l'agence garde sa commission et nous reverse le reste." };
+      if (src === 'B2B Partenaire') return { code: 'PRT', cls: 'bg-teal-50 text-teal-800 border-teal-200', label: 'B2B Partenaire', text: "Pack acheté chez une agence partenaire (fournisseur) et revendu à son prix : nous gardons notre commission et lui envoyons le net." };
+      if (src === 'Partenaire B2C' || /co-?load|partage/i.test(src)) return { code: 'COL', cls: 'bg-amber-50 text-amber-800 border-amber-200', label: 'B2B — Partage / Co-loading', text: 'Dossier en partage (co-loading) avec une agence partenaire.' };
+      return { code: 'B2C', cls: 'bg-blue-50 text-blue-700 border-blue-200', label: 'B2C Direct', text: 'Vente directe au client final : la marge revient entièrement à Travelino.' };
+    }
+
+    function getResPayCodeInfo(f) {
+      const st = String((f && f.status) || '');
+      if (f && f.isCancelled || /annul/i.test(st)) return { code: 'ANN', cls: 'bg-slate-100 text-slate-600 border-slate-200', label: 'Annulé', text: 'Dossier annulé : aucun reste à encaisser.' };
+      if (/option/i.test(st)) return { code: 'OPT', cls: 'bg-sky-50 text-sky-700 border-sky-200', label: 'Option', text: 'Réservation en option (non confirmée).' };
+      if (st === 'Payé' || st === 'Payée') return { code: 'PAY', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', label: 'Payé', text: 'Dossier soldé : montant total encaissé.' };
+      if (/partiel/i.test(st)) return { code: 'PAR', cls: 'bg-amber-50 text-amber-700 border-amber-200', label: 'Partiel', text: 'Acompte reçu, un reste est encore à encaisser.' };
+      return { code: 'IMP', cls: 'bg-rose-50 text-rose-700 border-rose-200', label: 'Impayé', text: 'Aucun paiement encaissé pour ce dossier.' };
+    }
+
+    function openResBadgeInfoModal(resId, kind) {
+      const r = (state.reservations || []).find(x => String(x.id) === String(resId));
+      if (!r) return;
+      const f = computeResFinances(r);
+      const row = (k, v, cls = '') => `<div class="flex justify-between gap-4 py-1.5 border-b border-slate-100 text-[12.5px]"><span class="text-slate-500">${k}</span><span class="font-bold font-mono ${cls}">${v}</span></div>`;
+      if (kind === 'note') {
+        const notes = [r.warn, r.notes].filter(Boolean).map(n => `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-[12.5px] text-amber-900 whitespace-pre-wrap">${escapeHtml(n)}</div>`).join('');
+        openModal(`Note / Alerte · ${r.id}`, `<div class="space-y-2">${notes || '<div class="text-slate-400 text-sm">Aucune note.</div>'}</div>`);
+        return;
+      }
+      const reg = getResRegimeCodeInfo(r, f);
+      const pay = getResPayCodeInfo(f);
+      const head = kind === 'regime'
+        ? `<div class="p-3 rounded-lg border ${reg.cls} mb-3"><div class="font-extrabold text-[13px]">${reg.code} — ${reg.label}</div><div class="text-[12px] mt-1">${reg.text}</div></div>`
+        : `<div class="p-3 rounded-lg border ${pay.cls} mb-3"><div class="font-extrabold text-[13px]">${pay.code} — ${pay.label}</div><div class="text-[12px] mt-1">${pay.text}</div></div>`;
+      const modeLbl = { net_agence: 'Net agence (agence encaisse le client)', brut_client: 'Brut client (Travelino encaisse)', travelino_encaisse: 'Travelino encaisse le client', partenaire_encaisse: 'Le partenaire encaisse le client' }[f.mode] || (f.mode || '—');
+      const body = head + `<div>`
+        + row('Régime', `${reg.code} · ${reg.label}`)
+        + (r.agence ? row('Agence', escapeHtml(r.agence)) : '')
+        + row('Total public', fmtMad(f.prixPublic))
+        + row('Montant cible', fmtMad(f.target))
+        + row('Payé', fmtMad(f.paye) + (f.payCount ? ` (${f.payCount})` : ''), 'text-emerald-700')
+        + (f.pendingPaye > 0 ? row('Dont en attente banque', fmtMad(f.pendingPaye), 'text-amber-700') : '')
+        + row('Reste', fmtMad(f.reste), f.reste > 0 ? 'text-rose-600' : 'text-emerald-600')
+        + ((f.isB2BRev || f.isB2BPart) ? row('Commission', fmtMad(f.commission)) + row("Mode d'encaissement", modeLbl) + row('Statut commission', escapeHtml(f.commStatus || '—')) : '')
+        + (f.isB2BRev && f.netAgence ? row('Net agence', fmtMad(f.netAgence)) : '')
+        + (f.isB2BPart ? row('Net partenaire', fmtMad(f.netPartenaire)) : '')
+        + (f.commSubRevendeur > 0 ? row('Sous-revendeur' + (r.subRevendeurAgence ? ' (' + escapeHtml(r.subRevendeurAgence) + ')' : ''), '-' + fmtMad(f.commSubRevendeur), 'text-purple-700') + row('Marge nette Travelino', fmtMad(f.margeNetteTravelino)) : '')
+        + `</div>`;
+      openModal(`${kind === 'regime' ? 'Régime commercial' : 'Situation financière'} · ${r.id}`, body);
+    }
+
+    function openResDocsHubModal(resId) {
+      const r = (state.reservations || []).find(x => String(x.id) === String(resId));
+      if (!r) return;
+      const docs = [
+        ['BVG', 'Bon de voyage', `openTravelinoDocModal('${r.id}','BVG')`],
+        ['FCT', 'Facture', `openTravelinoDocModal('${r.id}','FCT')`],
+        ['DVS', 'Devis', `openTravelinoDocModal('${r.id}','DVS')`],
+        ['VCH', 'Voucher hôtel', `openVoucherModal('${r.id}')`],
+        ['ATT', 'Attestation de voyage', `openTravelinoDocModal('${r.id}','ATT')`],
+        ['ODC', 'Office des Changes (dotation)', `openOfficeChangesModal('res','${r.id}')`],
+        ['PRT', 'Carnet de voyage / Portail client', `openTravelPortalModal('${r.id}')`]
+      ];
+      const rows = docs.map(([c, l, fn]) => `<tr class="border-b border-slate-100"><td class="py-2 pr-3"><span class="badge bg-slate-100 text-slate-700 text-[10px] font-extrabold">${c}</span></td><td class="py-2 pr-3 text-[12.5px] font-semibold text-slate-800">${l}</td><td class="py-2 text-right"><button type="button" onclick="closeModal(); ${fn}" class="btn-secondary !py-1 !px-2 text-[11px]"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Visualiser</button></td></tr>`).join('');
+      openModal(`Documents du dossier · ${r.id} · ${escapeHtml(r.client || '')}`, `<table class="w-full">${rows}</table>`);
+    }
+
+    function openFitDocsHubModal(fitId) {
+      const docs = [['VCH', 'Voucher individuel'], ['FCT', 'Facture'], ['BVS', 'Bon de service']];
+      const rows = docs.map(([c, l]) => `<tr class="border-b border-slate-100"><td class="py-2 pr-3"><span class="badge bg-slate-100 text-slate-700 text-[10px] font-extrabold">${c}</span></td><td class="py-2 pr-3 text-[12.5px] font-semibold text-slate-800">${l}</td><td class="py-2 text-right"><button type="button" onclick="closeModal(); openFitDocPreview('${fitId}','${c}')" class="btn-secondary !py-1 !px-2 text-[11px]"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Visualiser</button></td></tr>`).join('');
+      openModal(`Documents du dossier FIT · ${fitId}`, `<table class="w-full">${rows}</table>`);
+    }
+
     function renderReservations() {
       const q = (state.filters.resSearch || state.globalSearch).toLowerCase().trim();
       const viewMode = state.filters.resViewMode || 'dossiers';
@@ -21925,8 +22058,8 @@ function doPost(e) {
               ? `<div class="space-y-0.5 leading-tight"><div class="text-[11px] font-extrabold text-[#16325C]">${r.flightSrv.supplier || 'Compagnie'}</div><div class="text-[10.5px] text-slate-700">${r.flightSrv.label}</div><div class="text-[10px] text-slate-500">Réf : ${r.flightSrv.ref || '—'}</div></div>`
               : `<div class="space-y-0.5"><span class="badge bg-slate-100 text-slate-600 text-[10px] font-bold">Terrestre / Sans vol</span></div>`,
             'FINANCES': `<div class="space-y-0.5 leading-tight"><div class="font-extrabold text-slate-900">${fmtMad(f.prixPublic)}</div><div class="text-[10px] text-emerald-700 font-semibold">Payé : ${fmtMad(f.paye)}</div><div class="text-[10px] ${f.reste===0?'text-emerald-600 font-semibold':'text-rose-600 font-extrabold'}">Reste : ${fmtMad(f.reste)}</div><div class="text-[9.5px] text-indigo-700 font-bold">Marge : ${fmtMad(f.marge)}</div></div>`,
-            'STATUT': `<div>${statusBadge(f.status)}</div><div class="mt-0.5"><span class="badge bg-slate-100 text-slate-700 text-[9.5px]">${fit.status || 'Confirmé'}</span></div>`,
-            'DOCS': `<div class="flex items-center gap-1">${eyeFitBtn(fit.id, 'VCH', 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100')}${eyeFitBtn(fit.id, 'FCT', 'bg-blue-50 border-blue-200 text-blue-800 hover:bg-blue-100')}${eyeFitBtn(fit.id, 'BVS', 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100')}</div>`
+            'STATUT': (() => { const pi = getResPayCodeInfo(f); return `<div class="flex items-center gap-1">${statusBadge(pi.code === 'IMP' ? 'Impayé' : f.status)}<span class="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-extrabold ${pi.cls}" title="${escapeHtml(pi.label + ' — ' + pi.text)}">${pi.code}</span>${(fit.notes || r.notes) ? `<span title="${escapeHtml(String(fit.notes || r.notes).slice(0,120))}" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">!</span>` : ''}</div>`; })(),
+            'DOCS': `<button type="button" onclick="event.stopPropagation(); openFitDocsHubModal('${fit.id}')" title="Documents du dossier FIT (VCH, FCT, BVS)" class="inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-sky-50 hover:text-sky-700 hover:border-sky-200"><i data-lucide="eye" class="w-4 h-4"></i></button>`
           };
         }
         const f = computeResFinances(r);
@@ -21999,11 +22132,11 @@ function doPost(e) {
             ? 'bg-purple-50 text-purple-700'
             : (r.source === 'B2B Partenaire' ? 'bg-teal-50 text-teal-800 border border-teal-200' : (r.source === 'Partenaire B2C' ? 'bg-amber-50 text-amber-800' : (r.source === 'À zéro' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700')));
           return {
-            'PACK & DÉPART': `<div class="font-bold text-slate-800 text-[11.5px] leading-snug max-w-[205px]">${r.pack}</div><div class="text-[11px] font-bold text-[#1CACE0] mt-0.5">${r.depart} <span class="text-[10px] text-slate-400 font-normal">· ${r.id}</span></div>`,
+            'PACK & DÉPART': `<div class="font-bold text-slate-800 text-[11.5px] leading-snug whitespace-nowrap truncate max-w-[240px]" title="${escapeHtml(r.pack)}">${r.pack}</div><div class="text-[11px] font-bold text-[#1CACE0] mt-0.5">${r.depart} <span class="text-[10px] text-slate-400 font-normal">· ${r.id}</span></div>`,
             'CLIENT & PAX': `<div class="${isQHit?'bg-amber-100/80 px-1.5 py-0.5 rounded':''}"><div class="font-extrabold text-slate-900 leading-tight">${trav.name}</div><div class="mt-0.5 flex items-center gap-1 flex-wrap"><span class="badge bg-sky-50 text-sky-800 text-[10px] font-bold">Voyageur</span><span class="text-[10px] text-slate-400">Dossier ${r.client}</span>${badge}</div></div>`,
             'TÉLÉPHONE': `<div class="font-bold text-[11.5px] text-slate-800 whitespace-nowrap">${tPhone}</div>${cleanTPhone ? `<div class="mt-0.5"><a href="https://wa.me/${cleanTPhone.replace(/^\+/, '')}" target="_blank" onclick="event.stopPropagation()" class="text-[10px] font-bold text-emerald-700 hover:underline">WhatsApp</a></div>` : ''}`,
             'SOURCE & AGENT': `<div class="space-y-0.5"><div><span class="badge ${srcColorSub} text-[10px] font-bold">${r.source}</span></div>${r.agence ? `<div class="text-[11px] font-extrabold text-slate-800 leading-tight">${r.agence}</div>` : ''}<div class="text-[11px] text-slate-500 font-medium leading-tight">${r.agent}</div></div>`,
-            'HÔTEL & CHAMBRES': `<div class="font-extrabold text-slate-900 text-[11.5px] leading-snug">${r.hotel}</div><div class="mt-1"><span class="badge bg-indigo-50 text-indigo-700 text-[10px] font-bold">Ch.${rmIdx || 1} · ${rm ? rm.type : r.room}</span></div>${eNames.length ? `<div class="text-[10px] text-purple-700 font-semibold mt-0.5">${eNames.join(' + ')}</div>` : ''}`,
+            'HÔTEL & CHAMBRES': `${renderResHotelsStackedHtml({ hotel: r.hotel, rooms: [{ type: rm ? rm.type : r.room }] }).replace(/1 ch\. · /g, 'Ch.' + (rmIdx || 1) + ' · ')}${eNames.length ? `<div class="text-[10px] text-purple-700 font-semibold mt-0.5">${eNames.join(' + ')}</div>` : ''}`,
             'DÉTAIL VOL': (() => {
               const tkInfo = findTicketForTraveler(r, trav);
               const tk = tkInfo.ticket;
@@ -22038,12 +22171,15 @@ function doPost(e) {
         const childPromoPill = hasPromotedChild
           ? `<span class="badge bg-amber-50 text-amber-800 border border-amber-200 text-[9.5px] font-bold" title="Règle chambre double : 1 enfant comble le 2e lit adulte">2e lit → Adl</span>`
           : '';
+        const regInfo = getResRegimeCodeInfo(r, f);
+        const payInfo = getResPayCodeInfo(f);
+        const codeBadge = (info, kind) => `<button type="button" onclick="event.stopPropagation(); openResBadgeInfoModal('${r.id}','${kind}')" title="${escapeHtml(info.label)} — cliquer pour le détail" class="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-extrabold tracking-wide ${info.cls} hover:brightness-95">${info.code}</button>`;
         return {
-          'PACK & DÉPART': `<div class="font-extrabold text-slate-900 text-[11.5px] leading-snug max-w-[205px]" title="${r.pack}">${r.pack}</div><div class="text-[11px] font-bold text-[#1CACE0] mt-0.5">${r.depart} <span class="text-[10px] font-mono text-slate-400 font-normal">· ${r.id}</span></div>`,
+          'PACK & DÉPART': `<div class="font-extrabold text-slate-900 text-[11.5px] leading-snug whitespace-nowrap truncate max-w-[240px]" title="${escapeHtml(r.pack)}">${r.pack}</div><div class="text-[11px] font-bold text-[#1CACE0] mt-0.5 whitespace-nowrap">${r.depart} <span class="text-[10px] font-mono text-slate-400 font-normal">· ${r.id}</span></div>`,
           'CLIENT & PAX': `<div class="font-extrabold text-slate-900 leading-tight">${r.client}</div><div class="mt-1 flex items-center gap-1 flex-wrap">${accPill}${childPromoPill}${badge}</div>`,
           'TÉLÉPHONE': `<div class="font-mono font-bold text-[11.5px] text-slate-800 whitespace-nowrap">${r.phone || '—'}</div>${cleanPhone ? `<div class="mt-0.5"><a href="https://wa.me/${cleanPhone.replace(/^\+/, '')}" target="_blank" onclick="event.stopPropagation()" class="text-[10px] font-bold text-emerald-700 hover:underline">WhatsApp</a></div>` : ''}`,
-          'SOURCE & AGENT': `<div class="space-y-0.5"><div><span class="badge ${srcColor} text-[10px] font-bold">${r.source}</span></div>${srcSubLabel}${r.agence ? `<div class="text-[11px] font-extrabold text-slate-800 leading-tight">${r.agence}</div>` : ''}<div class="text-[11px] text-slate-500 font-medium leading-tight">${r.agent}</div></div>`,
-          'HÔTEL & CHAMBRES': `<div class="font-extrabold text-slate-900 text-[11.5px] leading-snug">${r.hotel}</div><div class="mt-1"><span class="badge bg-slate-100 text-slate-800 text-[10px] font-bold">${roomSummary}</span></div>${r.activities && r.activities !== 'Inclus' ? `<div class="text-[10px] text-purple-700 font-semibold mt-0.5">${r.activities}</div>` : ''}`,
+          'SOURCE & AGENT': `<div class="space-y-0.5"><div class="flex items-center gap-1">${codeBadge(regInfo, 'regime')}${r.agence ? `<span class="text-[11px] font-extrabold text-slate-800 leading-tight whitespace-nowrap truncate max-w-[130px]" title="${escapeHtml(r.agence)}">${r.agence}</span>` : ''}</div>${r.subRevendeurAgence ? `<div class="text-[9.5px] font-bold text-purple-700">Sous-rev. : ${escapeHtml(r.subRevendeurAgence)}</div>` : ''}<div class="text-[11px] text-slate-500 font-medium leading-tight">${r.agent}</div></div>`,
+          'HÔTEL & CHAMBRES': `${renderResHotelsStackedHtml(r)}${r.activities && r.activities !== 'Inclus' ? `<div class="text-[10px] text-purple-700 font-semibold mt-0.5">${r.activities}</div>` : ''}`,
           'DÉTAIL VOL': (() => {
             const resTks = (r.travelers || []).map(t => findTicketForTraveler(r, t).ticket).filter(Boolean);
             const tk = resTks[0] || state.billets.find(b => b.resId === r.id || b.client === r.client);
@@ -22051,9 +22187,9 @@ function doPost(e) {
             const liveBilletSt = getLiveBilletStatus(r);
             return `<div class="space-y-0.5 leading-tight"><div class="text-[11px] font-extrabold text-[#16325C] flex items-center gap-1 flex-wrap"><span>${airInfo.airline}</span>${airInfo.differsFromPack ? `<span class="badge bg-amber-100 text-amber-800 text-[9px] font-extrabold">≠ Pack</span>` : ''}</div><div class="text-[10.5px] text-slate-700">Aller : ${fl.aller}</div><div class="text-[10.5px] text-slate-500">Retour : ${fl.retour}</div>${tk && tk.pnr ? `<div class="text-[10px] font-extrabold text-blue-700 pt-0.5">PNR : ${tk.pnr}</div>` : ''}${tk && tk.ticketNumber ? `<div class="text-[10px] font-semibold text-slate-600">E-Ticket : ${tk.ticketNumber}</div>` : ''}<div class="pt-0.5 flex items-center gap-1 flex-wrap">${statusBadge(liveBilletSt)}${r.addon && r.addon !== '-' ? `<span class="text-[9.5px] text-amber-700 font-bold">${r.addon}</span>` : ''}</div></div>`;
           })(),
-          'FINANCES': `<div class="space-y-0.5 leading-tight"><div class="font-extrabold text-slate-900 font-mono">${fmtMad(f.prixPublic)}${f.isB2BRev && f.commission>0 ? (f.mode==='net_agence' ? `<div class="text-[10px] text-blue-600 font-semibold">Net Agence : ${fmtMad(f.netAgence)}</div>` : `<div class="text-[10px] text-purple-700 font-semibold">Brut Client (Comm. ${fmtMad(f.commission)})</div>`) : ''}${f.isB2BPart ? (f.mode==='travelino_encaisse' ? `<div class="text-[10px] text-teal-700 font-semibold">Comm. +${fmtMad(f.commission)} · Net Part. ${fmtMad(f.netPartenaire)}</div>` : `<div class="text-[10px] text-teal-700 font-semibold">Mandataire · Comm. +${fmtMad(f.commission)}</div>`) + (f.commSubRevendeur > 0 ? `<div class="text-[9.5px] text-purple-700 font-bold">Sous-rev. -${fmtMad(f.commSubRevendeur)} · Net +${fmtMad(f.margeNetteTravelino)}</div>` : '') : ''}</div><div class="text-[10.5px] text-emerald-700 font-semibold font-mono">Payé : ${fmtMad(f.paye)}${f.payCount>0 ? ` <span class="text-[9px] text-slate-400">(${f.payCount})</span>` : ''}</div>${f.pendingPaye>0 ? `<div class="text-[9.5px] text-amber-700 font-semibold">Dont ${fmtMad(f.pendingPaye)} en attente</div>` : ''}<div class="text-[10px] font-mono ${f.reste===0?'text-emerald-600 font-semibold':'text-rose-600 font-extrabold'}">Reste : ${fmtMad(f.reste)}</div></div>`,
-          'STATUT': `<div>${statusBadge(f.status)}</div>${f.pendingPaye>0 ? `<div class="mt-0.5"><span class="badge bg-amber-50 text-amber-700 text-[9px]">Validation banque en attente</span></div>` : ''}${f.isB2BRev && f.commission>0 ? `<div class="mt-0.5"><span class="badge text-[9px] ${f.commBadgeClass}">${f.commStatus}</span></div>` : ''}${f.isB2BPart ? `<div class="mt-0.5"><span class="badge text-[9px] ${f.commBadgeClass}">${f.commStatus}</span></div>` : ''}${f.subRevDue > 0 ? `<div class="mt-0.5"><span class="badge bg-purple-50 text-purple-800 border border-purple-200 text-[9px]">Sous-rev. dû : ${fmtMad(f.subRevDue)}</span></div>` : ''}`,
-          'DOCS': `<div class="flex items-center gap-1">${docEyeBtn(r.id, 'BVG', 'BVG', 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100')}${docEyeBtn(r.id, 'FCT', 'FCT', 'bg-blue-50 border-blue-200 text-blue-800 hover:bg-blue-100')}${docEyeBtn(r.id, 'DVS', 'DVS', 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100')}</div>`
+          'FINANCES': `<div class="space-y-0.5 leading-tight"><div class="flex items-center gap-1.5"><span class="font-extrabold text-slate-900 font-mono whitespace-nowrap">${fmtMad(f.prixPublic)}</span>${codeBadge(payInfo, 'fin')}</div><div class="text-[10.5px] text-emerald-700 font-semibold font-mono whitespace-nowrap">Payé : ${fmtMad(f.paye)}</div><div class="text-[10px] font-mono whitespace-nowrap ${f.reste===0?'text-emerald-600 font-semibold':'text-rose-600 font-extrabold'}">Reste : ${fmtMad(f.reste)}</div></div>`,
+          'STATUT': `<div class="flex items-center gap-1">${statusBadge(payInfo.code === 'IMP' ? 'Impayé' : f.status)}${(r.notes || r.warn) ? `<button type="button" onclick="event.stopPropagation(); openResBadgeInfoModal('${r.id}','note')" title="${escapeHtml(String(r.warn || r.notes).slice(0, 120))}" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold hover:bg-amber-200">!</button>` : ''}</div>`,
+          'DOCS': `<button type="button" onclick="event.stopPropagation(); openResDocsHubModal('${r.id}')" title="Documents du dossier (BVG, FCT, DVS, VCH, ATT…)" class="inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-sky-50 hover:text-sky-700 hover:border-sky-200"><i data-lucide="eye" class="w-4 h-4"></i></button>`
         };
       };
 
@@ -32251,10 +32387,66 @@ function doPost(e) {
       showToast(`Pack Office des Changes généré (${paxCount} pax — ${pct}% prêt)`, 'success');
     }
 
-    function toggleClientDocReveal(id, tab = 'Profil') {
+    function getExpectedRevealSecrets() {
+      const secrets = [String(state.securityPin || '2026')];
+      const curName = String(state.currentUser || '').trim().toUpperCase();
+      if (curName && Array.isArray(state.users)) {
+        const u = state.users.find(x => String(x.name || '').trim().toUpperCase() === curName);
+        if (u?.pin) secrets.push(String(u.pin));
+        if (u?.password) secrets.push(String(u.password));
+      }
+      return Array.from(new Set(secrets.filter(Boolean)));
+    }
+
+    function toggleClientDocReveal(id, ctx = 'Profil') {
       const sid = String(id);
-      window.__clientRevealDocsId = (window.__clientRevealDocsId === sid) ? '' : sid;
-      openClientDossierModal(id, tab);
+      if (window.__clientRevealDocsId === sid) {
+        window.__clientRevealDocsId = '';
+        if (ctx === 'list') renderApp();
+        else openClientDossierModal(id, ctx);
+        return;
+      }
+      const c = state.clients.find(x => String(x.id) === sid);
+      openModal('Vérification requise — Données sensibles (CNDP)', `
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+            Pour afficher le N° de passeport et CIN complet de <b>${escapeHtml(c?.name || 'ce client')}</b>, veuillez saisir votre mot de passe / code PIN.
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Mot de passe / Code PIN</label>
+            <input id="clientDocRevealPin" type="password" autocomplete="off" placeholder="Saisir le mot de passe..." onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmClientDocPinReveal('${escapeHtml(sid)}', '${escapeHtml(ctx)}');}" class="crm-input w-full text-center font-mono text-base tracking-widest bg-white" />
+            <div id="clientDocRevealErr" class="text-[11px] text-rose-600 font-bold mt-1 hidden">Mot de passe / PIN incorrect — accès refusé.</div>
+          </div>
+          <div class="text-[10.5px] text-slate-400">Chaque consultation est journalisée dans l'audit interne (CNDP).</div>
+        </div>
+      `, `
+        <button type="button" onclick="${ctx==='list' ? 'closeModal()' : `openClientDossierModal('${escapeHtml(sid)}', '${escapeHtml(ctx)}')`}" class="btn-secondary text-xs">Annuler</button>
+        <button type="button" onclick="confirmClientDocPinReveal('${escapeHtml(sid)}', '${escapeHtml(ctx)}')" class="btn-primary text-xs">Afficher les numéros</button>
+      `);
+      setTimeout(() => document.getElementById('clientDocRevealPin')?.focus(), 60);
+    }
+
+    function confirmClientDocPinReveal(id, ctx = 'Profil') {
+      const inp = document.getElementById('clientDocRevealPin');
+      const err = document.getElementById('clientDocRevealErr');
+      const val = String(inp?.value || '').trim();
+      const allowed = getExpectedRevealSecrets();
+      if (!val || !allowed.includes(val)) {
+        if (err) err.classList.remove('hidden');
+        if (inp) { inp.value = ''; inp.focus(); }
+        return;
+      }
+      const sid = String(id);
+      const c = state.clients.find(x => String(x.id) === sid);
+      window.__clientRevealDocsId = sid;
+      if (typeof logAudit === 'function') logAudit(`Consultation N° Passeport/CIN complet : ${c?.name || sid} par ${getActiveCrmUserLabel()}`);
+      showToast('Accès autorisé — numéros complets affichés', 'info');
+      if (ctx === 'list') {
+        closeModal();
+        renderApp();
+      } else {
+        openClientDossierModal(id, ctx);
+      }
     }
 
     function openClientDossierModal(id, activeTab = 'Profil') {
@@ -32278,7 +32470,7 @@ function doPost(e) {
             <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
               <div class="flex items-center justify-between mb-1">
                 <div class="font-extrabold text-[#16325C] text-xs uppercase tracking-wider">Identité &amp; Passeport</div>
-                <button type="button" onclick="toggleClientDocReveal('${cidAttr}', 'Profil')" class="text-[10.5px] font-bold text-blue-700 hover:underline inline-flex items-center gap-1">${isRevealed ? 'Masquer' : 'Afficher N°'}</button>
+                <button type="button" onclick="toggleClientDocReveal('${cidAttr}', 'Profil')" class="text-[10.5px] font-bold ${isRevealed ? 'text-rose-700' : 'text-blue-700'} hover:underline inline-flex items-center gap-1" title="${isRevealed ? 'Masquer les numéros' : 'Déverrouiller par mot de passe / PIN'}"><i data-lucide="${isRevealed ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i><span>${isRevealed ? 'Masquer' : 'Visualiser'}</span></button>
               </div>
               <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Nom complet</span><span class="font-bold text-slate-900">${c.name}</span></div>
               <div class="flex justify-between py-1 border-b border-slate-100"><span class="text-slate-400">Passeport</span><span class="font-mono font-semibold">${escapeHtml(dispDoc)} ${passportAlertBadge(c.expiry)}</span></div>
@@ -34787,29 +34979,227 @@ function doPost(e) {
       renderPackEditorModal();
     }
 
+    function ensureFlightLegs(flObj, fallbackBaggage = '1 × 23 kg + 10 kg cab') {
+      if (!flObj) return [];
+      if (!Array.isArray(flObj.legs) || !flObj.legs.length) {
+        const al = flObj.aller || { flightNo: 'AT910', airline: 'Royal Air Maroc', from: 'CMN', to: 'IST', depTime: '14:35', arrTime: '21:20' };
+        const rt = flObj.retour || { flightNo: 'AT911', airline: al.airline || 'Royal Air Maroc', from: al.to || 'IST', to: al.from || 'CMN', depTime: '22:25', arrTime: '01:35' };
+        const defSup = (state.agences || []).find(a => a.isFournisseur)?.name || '';
+        const bag = flObj.baggageLabel || al.baggage || fallbackBaggage;
+        flObj.legs = [
+          { id: 'LG-A-1', direction: 'Aller', airline: al.airline || 'Royal Air Maroc', flightNo: al.flightNo || '', from: al.from || 'CMN', to: al.to || 'IST', depTime: al.depTime || '14:35', arrTime: al.arrTime || '21:20', baggage: bag, supplier: al.supplier || defSup },
+          { id: 'LG-R-1', direction: 'Retour', airline: rt.airline || al.airline || 'Royal Air Maroc', flightNo: rt.flightNo || '', from: rt.from || al.to || 'IST', to: rt.to || al.from || 'CMN', depTime: rt.depTime || '22:25', arrTime: rt.arrTime || '01:35', baggage: rt.baggage || bag, supplier: rt.supplier || al.supplier || defSup }
+        ];
+      }
+      return flObj.legs;
+    }
+
+    function syncPackFlightsLegacyFromLegs(flObj) {
+      if (!flObj || !Array.isArray(flObj.legs) || !flObj.legs.length) return;
+      const firstAller = flObj.legs.find(l => l.direction === 'Aller') || flObj.legs[0];
+      const lastRetour = [...flObj.legs].reverse().find(l => l.direction === 'Retour') || flObj.legs[flObj.legs.length - 1];
+      flObj.aller = { ...(flObj.aller || {}), airline: firstAller.airline, flightNo: firstAller.flightNo, from: firstAller.from, to: firstAller.to, depTime: firstAller.depTime, arrTime: firstAller.arrTime, baggage: firstAller.baggage || flObj.aller?.baggage || '1 × 23 kg + 10 kg cab', supplier: firstAller.supplier || '' };
+      flObj.retour = { ...(flObj.retour || {}), airline: lastRetour.airline, flightNo: lastRetour.flightNo, from: lastRetour.from, to: lastRetour.to, depTime: lastRetour.depTime, arrTime: lastRetour.arrTime, baggage: lastRetour.baggage || flObj.retour?.baggage || firstAller.baggage || '1 × 23 kg + 10 kg cab', supplier: lastRetour.supplier || '' };
+      const internes = flObj.legs.filter(l => l.direction === 'Interne');
+      flObj.internalFlight = internes.map(l => `${l.from}→${l.to}${l.airline ? ' (' + l.airline + ')' : ''}`).join(' · ');
+    }
+
+    function getTargetFlightObj(dIdx) {
+      if (dIdx === null || dIdx === undefined) {
+        ensurePackFlightsObj(_packDraft);
+        ensureFlightLegs(_packDraft.flights);
+        return _packDraft.flights;
+      }
+      const d = _packDraft?.departures?.[dIdx];
+      if (!d) return null;
+      if (!d.flightOverride) {
+        const base = getEffectiveDepartureFlight(_packDraft, null);
+        ensurePackFlightsObj(_packDraft);
+        const baseLegs = ensureFlightLegs(_packDraft.flights, base.baggageLabel);
+        d.flightOverride = {
+          aller: { ...base.aller },
+          retour: { ...base.retour },
+          internalFlight: base.internalFlight || '',
+          bagSoutePieces: base.bagSoutePieces,
+          bagSouteKg: base.bagSouteKg,
+          bagCabineKg: base.bagCabineKg,
+          legs: JSON.parse(JSON.stringify(baseLegs))
+        };
+      }
+      ensureFlightLegs(d.flightOverride);
+      return d.flightOverride;
+    }
+
+    function addPackFlightLeg(dIdx, direction = 'Aller') {
+      const target = getTargetFlightObj(dIdx);
+      if (!target) return;
+      const legs = ensureFlightLegs(target);
+      const last = legs[legs.length - 1] || { airline: 'Royal Air Maroc', from: 'CMN', to: 'IST', baggage: '1 × 23 kg + 10 kg cab', supplier: '' };
+      const newLeg = {
+        id: 'LG-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        direction,
+        airline: last.airline || 'Royal Air Maroc',
+        flightNo: '',
+        from: direction === 'Retour' ? (last.to || 'IST') : (last.to || 'AUH'),
+        to: direction === 'Retour' ? 'CMN' : 'KUL',
+        depTime: '10:00',
+        arrTime: '14:00',
+        baggage: last.baggage || '1 × 23 kg + 10 kg cab',
+        supplier: last.supplier || (state.agences || []).find(a => a.isFournisseur)?.name || ''
+      };
+      if (direction === 'Aller') {
+        const firstNonAller = legs.findIndex(l => l.direction !== 'Aller');
+        if (firstNonAller === -1) legs.push(newLeg); else legs.splice(firstNonAller, 0, newLeg);
+      } else if (direction === 'Interne') {
+        const firstRet = legs.findIndex(l => l.direction === 'Retour');
+        if (firstRet === -1) legs.push(newLeg); else legs.splice(firstRet, 0, newLeg);
+      } else {
+        legs.push(newLeg);
+      }
+      syncPackFlightsLegacyFromLegs(target);
+      renderPackEditorModal();
+    }
+
+    function removePackFlightLeg(dIdx, legIdx) {
+      const target = getTargetFlightObj(dIdx);
+      if (!target || !Array.isArray(target.legs) || target.legs.length <= 1) return;
+      target.legs.splice(legIdx, 1);
+      syncPackFlightsLegacyFromLegs(target);
+      renderPackEditorModal();
+    }
+
+    function movePackFlightLeg(dIdx, legIdx, dir) {
+      const target = getTargetFlightObj(dIdx);
+      if (!target || !Array.isArray(target.legs)) return;
+      const to = legIdx + dir;
+      if (to < 0 || to >= target.legs.length) return;
+      const tmp = target.legs[legIdx];
+      target.legs[legIdx] = target.legs[to];
+      target.legs[to] = tmp;
+      syncPackFlightsLegacyFromLegs(target);
+      renderPackEditorModal();
+    }
+
+    function updatePackFlightLeg(dIdx, legIdx, field, val, shouldRerender = false) {
+      const target = getTargetFlightObj(dIdx);
+      const leg = target?.legs?.[legIdx];
+      if (!leg) return;
+      leg[field] = val;
+      syncPackFlightsLegacyFromLegs(target);
+      if (dIdx !== null && dIdx !== undefined && field === 'from' && legIdx === 0 && _packDraft?.departures?.[dIdx]) {
+        _packDraft.departures[dIdx].airport = val;
+      }
+      if (shouldRerender) renderPackEditorModal();
+    }
+
+    function getIncludedPhraseSuggestions() {
+      const out = [];
+      const seen = new Set();
+      const push = s => {
+        const clean = String(s || '').trim();
+        if (!clean) return;
+        const k = clean.toLowerCase();
+        if (!seen.has(k)) { seen.add(k); out.push(clean); }
+      };
+      (state.refIncludedPhrases || []).forEach(push);
+      (typeof SERVICE_INCLUS_PRESETS !== 'undefined' ? SERVICE_INCLUS_PRESETS : []).forEach(pr => push(pr.text));
+      (state.packs || []).forEach(pk => (pk.included || []).forEach(push));
+      return out;
+    }
+
+    function savePackIncludedPhrasesToDb(list) {
+      if (!Array.isArray(list)) return;
+      if (!Array.isArray(state.refIncludedPhrases)) state.refIncludedPhrases = [];
+      const seen = new Set(state.refIncludedPhrases.map(x => String(x || '').trim().toLowerCase()));
+      let added = 0;
+      list.forEach(raw => {
+        const clean = String(raw || '').trim();
+        if (clean.length < 3) return;
+        const k = clean.toLowerCase();
+        if (!seen.has(k)) {
+          seen.add(k);
+          state.refIncludedPhrases.unshift(clean);
+          added++;
+        }
+      });
+      if (state.refIncludedPhrases.length > 80) state.refIncludedPhrases = state.refIncludedPhrases.slice(0, 80);
+      if (added && typeof saveCrmState === 'function') saveCrmState();
+    }
+
+    function setPackIncludedLineMode(li, mode) {
+      if (!_packDraft) return;
+      if (!Array.isArray(_packDraft.includedModes)) _packDraft.includedModes = [];
+      _packDraft.includedModes[li] = mode === 'dyn' ? 'dyn' : 'fixe';
+      if (mode === 'dyn' && !/\{\{[A-Z0-9_]+\}\}/.test(String(_packDraft.included[li] || ''))) {
+        showToast('Cliquez sur une variable {{...}} ci-dessus pour l\'insérer dans la ligne', 'info');
+      }
+      renderPackEditorModal();
+    }
+
     function renderPackFlightFieldsGrid(fl, fnCallPrefix, isDepOverride = false) {
-      const airOpts = (sel) => (state.refAirlines || []).map(a => `<option value="${escapeHtml(a.name)}" ${sel===a.name?'selected':''}>${escapeHtml(a.code)} — ${escapeHtml(a.name)}</option>`).join('');
+      const airOpts = (sel) => {
+        const list = state.refAirlines || [];
+        const has = sel && list.some(a => a.name === sel);
+        return (sel && !has ? `<option value="${escapeHtml(sel)}" selected>${escapeHtml(sel)}</option>` : '') +
+          list.map(a => `<option value="${escapeHtml(a.name)}" ${sel===a.name?'selected':''}>${escapeHtml(a.code)} — ${escapeHtml(a.name)}</option>`).join('');
+      };
       const apOpts = (sel) => (state.refAirports || []).map(ap => `<option value="${escapeHtml(ap.code)}" ${sel===ap.code?'selected':''}>${escapeHtml(ap.code)} (${escapeHtml(ap.city)})</option>`).join('');
-      const fn = (leg, field, valExpr) => isDepOverride
-        ? `${fnCallPrefix}, '${leg}', '${field}', ${valExpr})`
-        : `${fnCallPrefix}('${leg}', '${field}', ${valExpr})`;
+      const supOpts = (sel) => {
+        const raw = typeof dmcSupplierOptionsHtml === 'function' ? dmcSupplierOptionsHtml(sel) : '';
+        return raw;
+      };
+      const dIdxMatch = isDepOverride ? String(fnCallPrefix).match(/\((\d+)/) : null;
+      const dIdxArg = dIdxMatch ? Number(dIdxMatch[1]) : 'null';
+      const srcObj = isDepOverride && dIdxMatch ? getTargetFlightObj(Number(dIdxMatch[1])) : (ensurePackFlightsObj(_packDraft), _packDraft.flights);
+      const legs = ensureFlightLegs(srcObj, fl.baggageLabel);
+      const dirBadge = dir => dir === 'Aller'
+        ? 'bg-blue-100 text-blue-800 border-blue-200'
+        : (dir === 'Interne' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-200 text-slate-800 border-slate-300');
+      const uniqueSuppliers = Array.from(new Set(legs.map(l => l.supplier).filter(Boolean)));
       return `
         <div class="space-y-2">
-          <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5">
-            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Compagnie (DB)</label><select onchange="${fn('aller','airline','this.value')}" class="crm-input w-full py-1 bg-white text-[11px] font-semibold">${airOpts(fl.aller.airline)}</select></div>
-            <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-500 block">N° Aller</label><input value="${escapeHtml(fl.aller.flightNo||'')}" oninput="${fn('aller','flightNo','this.value.toUpperCase()')}" class="crm-input w-full py-1 px-1.5 bg-white font-mono uppercase text-[11px]" /></div>
-            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Aéroport Départ</label><select onchange="${fn('aller','from','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px] font-bold">${apOpts(fl.aller.from)}</select></div>
-            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Aéroport Arrivée</label><select onchange="${fn('aller','to','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px] font-bold">${apOpts(fl.aller.to)}</select></div>
-            <div class="sm:col-span-3"><label class="text-[9px] font-bold text-slate-500 block">Horaires Aller (Dép → Arr)</label><div class="flex gap-1"><input type="time" value="${cleanTimeHHMM(fl.aller.depTime)}" onchange="${fn('aller','depTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /><input type="time" value="${cleanTimeHHMM(fl.aller.arrTime)}" onchange="${fn('aller','arrTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /></div></div>
-            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Bagages (Pcs×Kg+Cab)</label><div class="flex gap-1"><input type="number" min="0" max="5" value="${fl.bagSoutePieces}" onchange="${fn('bag','pcs','this.value')}" class="crm-input w-1/3 py-1 px-1 bg-white text-[10.5px] font-bold text-center" title="Pièces soute" /><input type="number" min="0" max="60" value="${fl.bagSouteKg}" onchange="${fn('bag','souteKg','this.value')}" class="crm-input w-1/3 py-1 px-1 bg-white text-[10.5px] font-bold text-center" title="Kg soute/pièce" /><input type="number" min="0" max="20" value="${fl.bagCabineKg}" onchange="${fn('bag','cabKg','this.value')}" class="crm-input w-1/3 py-1 px-1 bg-white text-[10.5px] font-bold text-center" title="Kg cabine" /></div></div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+              <span class="font-bold text-slate-600">${legs.length} tronçon(s)</span>
+              ${uniqueSuppliers.length > 1 ? `<span class="badge bg-purple-50 text-purple-800 border border-purple-200 text-[9.5px] font-bold">Multi-fournisseurs (${uniqueSuppliers.length})</span>` : (uniqueSuppliers[0] ? `<span class="badge bg-white text-slate-700 border border-slate-200 text-[9.5px]">Frs : ${escapeHtml(uniqueSuppliers[0])}</span>` : '')}
+            </div>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" onclick="addPackFlightLeg(${dIdxArg}, 'Aller')" class="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+ Tronçon Aller</button>
+              <button type="button" onclick="addPackFlightLeg(${dIdxArg}, 'Interne')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">+ Vol Interne (Milieu)</button>
+              <button type="button" onclick="addPackFlightLeg(${dIdxArg}, 'Retour')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[10px] font-bold">+ Tronçon Retour</button>
+            </div>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-end">
-            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">N° Vol Retour</label><input value="${escapeHtml(fl.retour.flightNo||'')}" oninput="${fn('retour','flightNo','this.value.toUpperCase()')}" class="crm-input w-full py-1 bg-white font-mono uppercase text-[11px]" /></div>
-            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Retour Origine</label><select onchange="${fn('retour','from','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${apOpts(fl.retour.from)}</select></div>
-            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Retour Destination</label><select onchange="${fn('retour','to','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${apOpts(fl.retour.to)}</select></div>
-            <div class="sm:col-span-3"><label class="text-[9px] font-bold text-slate-500 block">Horaires Retour (Dép → Arr)</label><div class="flex gap-1"><input type="time" value="${cleanTimeHHMM(fl.retour.depTime)}" onchange="${fn('retour','depTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /><input type="time" value="${cleanTimeHHMM(fl.retour.arrTime)}" onchange="${fn('retour','arrTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /></div></div>
-            <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-500 block">Vol int.</label><input value="${escapeHtml(fl.internalFlight||'')}" oninput="${fn('meta','internalFlight','this.value')}" placeholder="IST↔NAV" class="crm-input w-full py-1 px-1.5 bg-white text-[10px]" /></div>
-            <div class="sm:col-span-2 pb-0.5"><span class="badge bg-sky-100 text-sky-900 text-[10px] font-bold w-full justify-center">${escapeHtml(fl.baggageLabel)}</span></div>
+          <div class="space-y-1.5">
+            ${legs.map((lg, li) => `
+              <div class="p-2 rounded-lg bg-white border border-slate-200 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-[#16325C] text-white text-[9.5px] font-extrabold">${li + 1}</span>
+                    <select onchange="updatePackFlightLeg(${dIdxArg}, ${li}, 'direction', this.value, true)" class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${dirBadge(lg.direction)}">
+                      <option value="Aller" ${lg.direction==='Aller'?'selected':''}>Aller (ذهاب)</option>
+                      <option value="Interne" ${lg.direction==='Interne'?'selected':''}>Interne (وسط الرحلة)</option>
+                      <option value="Retour" ${lg.direction==='Retour'?'selected':''}>Retour (إياب)</option>
+                    </select>
+                    <span class="font-mono font-bold text-[10.5px] text-slate-700">${escapeHtml(lg.from)} → ${escapeHtml(lg.to)}</span>
+                    ${lg.airline ? `<span class="text-[10px] text-slate-500">· ${escapeHtml(lg.airline)}</span>` : ''}
+                  </div>
+                  <div class="inline-flex items-center gap-1">
+                    ${li > 0 ? `<button type="button" onclick="movePackFlightLeg(${dIdxArg}, ${li}, -1)" class="px-1 py-0.5 rounded border border-slate-200 text-[10px] hover:bg-slate-100" title="Monter">↑</button>` : ''}
+                    ${li < legs.length - 1 ? `<button type="button" onclick="movePackFlightLeg(${dIdxArg}, ${li}, 1)" class="px-1 py-0.5 rounded border border-slate-200 text-[10px] hover:bg-slate-100" title="Descendre">↓</button>` : ''}
+                    ${legs.length > 1 ? `<button type="button" onclick="removePackFlightLeg(${dIdxArg}, ${li})" class="px-1.5 py-0.5 rounded text-rose-500 hover:bg-rose-50 font-bold text-xs" title="Supprimer tronçon">×</button>` : ''}
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-end">
+                  <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Compagnie</label><select onchange="updatePackFlightLeg(${dIdxArg}, ${li}, 'airline', this.value, true)" class="crm-input w-full py-1 bg-white text-[10.5px] font-semibold">${airOpts(lg.airline)}</select></div>
+                  <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-500 block">N° Vol</label><input value="${escapeHtml(lg.flightNo||'')}" oninput="updatePackFlightLeg(${dIdxArg}, ${li}, 'flightNo', this.value.toUpperCase(), false)" class="crm-input w-full py-1 px-1 bg-white font-mono uppercase text-[10.5px]" /></div>
+                  <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-500 block">De</label><select onchange="updatePackFlightLeg(${dIdxArg}, ${li}, 'from', this.value, true)" class="crm-input w-full py-1 px-1 bg-white font-mono text-[10.5px] font-bold">${apOpts(lg.from)}</select></div>
+                  <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-500 block">Vers</label><select onchange="updatePackFlightLeg(${dIdxArg}, ${li}, 'to', this.value, true)" class="crm-input w-full py-1 px-1 bg-white font-mono text-[10.5px] font-bold">${apOpts(lg.to)}</select></div>
+                  <div class="sm:col-span-3"><label class="text-[9px] font-bold text-slate-500 block">Horaires (Dép → Arr)</label><div class="flex gap-1"><input type="time" value="${cleanTimeHHMM(lg.depTime)}" onchange="updatePackFlightLeg(${dIdxArg}, ${li}, 'depTime', this.value, false)" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10px]" /><input type="time" value="${cleanTimeHHMM(lg.arrTime)}" onchange="updatePackFlightLeg(${dIdxArg}, ${li}, 'arrTime', this.value, false)" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10px]" /></div></div>
+                  <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Bagages</label><input value="${escapeHtml(lg.baggage||'')}" oninput="updatePackFlightLeg(${dIdxArg}, ${li}, 'baggage', this.value, false)" placeholder="1×23kg+10kg" class="crm-input w-full py-1 px-1.5 bg-white text-[10px]" /></div>
+                  <div class="sm:col-span-2"><label class="text-[9px] font-bold text-purple-800 block">Fournisseur billet (DB)</label><select onchange="updatePackFlightLeg(${dIdxArg}, ${li}, 'supplier', this.value, true)" class="crm-input w-full py-1 bg-purple-50/40 border-purple-200 text-[10px] font-semibold">${supOpts(lg.supplier)}</select></div>
+                </div>
+              </div>
+            `).join('')}
           </div>
         </div>
       `;
@@ -36178,31 +36568,60 @@ function doPost(e) {
               `).join('')}
             </div>
 
-            <!-- Barème Commissions B2B par défaut du Pack (hérité automatiquement par les Réservations) -->
-            <div class="mt-2.5 p-3 rounded-xl bg-purple-50/50 border border-purple-200 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-[11px] font-extrabold text-purple-950">Barème Commission B2B par défaut de ce Pack (hérité automatiquement dans Réservations)</div>
-                <span class="text-[10px] font-bold text-purple-700">Mettez 0 si pas de commission enfant / bébé</span>
+            <!-- Barème Commission B2B Revendeur (affiché uniquement si B2B Revendeur est coché) -->
+            ${p.sources?.b2bReseller ? `
+              <div class="mt-2.5 p-3 rounded-xl bg-purple-50/50 border border-purple-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-[11px] font-extrabold text-purple-950">Barème Commission B2B Revendeur (nos packs vendus par agences)</div>
+                  <span class="text-[10px] font-bold text-purple-700">Mettez 0 si pas de commission enfant / bébé</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label class="text-[10px] font-bold text-slate-600 block mb-1">Adulte (MAD)</label>
+                    <input type="number" min="0" value="${p.b2b?.commAdult ?? 700}" onchange="_packDraft.b2b.commAdult=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-slate-600 block mb-1">Enfant 4-11 ans (MAD)</label>
+                    <input type="number" min="0" value="${p.b2b?.commChild ?? 500}" onchange="_packDraft.b2b.commChild=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-slate-600 block mb-1">Enfant 2-4 ans (MAD)</label>
+                    <input type="number" min="0" value="${p.b2b?.commChild24 ?? (p.b2b?.commChild ?? 500)}" onchange="_packDraft.b2b.commChild24=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-slate-600 block mb-1">Bébé 0-2 ans (MAD)</label>
+                    <input type="number" min="0" value="${p.b2b?.commInfant ?? 0}" onchange="_packDraft.b2b.commInfant=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                  </div>
+                </div>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div>
-                  <label class="text-[10px] font-bold text-slate-600 block mb-1">Adulte (MAD)</label>
-                  <input type="number" min="0" value="${p.b2b?.commAdult ?? 700}" onchange="_packDraft.b2b.commAdult=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+            ` : ''}
+
+            <!-- Barème Commission B2B Partenaire (affiché uniquement si B2B Partenaire est coché) -->
+            ${p.sources?.b2bPartner ? (() => {
+              const pc = p.partnerConfig || { isExternal: true, supplier: getDefaultDmcSupplier(p.dest), commPartenaire: 1500, commSubRevendeur: 750 };
+              if (!p.partnerConfig) p.partnerConfig = pc;
+              return `
+              <div class="mt-2.5 p-3 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-[11px] font-extrabold text-teal-950">Barème Commission B2B Partenaire (pack acheté chez un fournisseur / agence)</div>
+                  <button type="button" onclick="_packDraft.partnerConfig.commSubRevendeur=Math.round((Number(_packDraft.partnerConfig.commPartenaire)||0)*0.5); renderPackEditorModal()" class="px-2 py-0.5 rounded bg-white border border-teal-300 text-teal-900 text-[10px] font-bold hover:bg-teal-100">Sous-rev. = 50% auto</button>
                 </div>
-                <div>
-                  <label class="text-[10px] font-bold text-slate-600 block mb-1">Enfant 4-11 ans (MAD)</label>
-                  <input type="number" min="0" value="${p.b2b?.commChild ?? 500}" onchange="_packDraft.b2b.commChild=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label class="text-[10px] font-bold text-teal-900 block mb-1">Fournisseur du pack (DB)</label>
+                    <select onchange="_packDraft.partnerConfig.supplier=this.value; _packDraft.partnerConfig.isExternal=true" class="crm-input w-full py-1 text-xs bg-white font-semibold">${dmcSupplierOptionsHtml(pc.supplier)}</select>
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-teal-900 block mb-1">Comm. reçue / pax (MAD)</label>
+                    <input type="number" min="0" value="${pc.commPartenaire ?? 0}" oninput="_packDraft.partnerConfig.isExternal=true; _packDraft.partnerConfig.commPartenaire=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-teal-900" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-purple-800 block mb-1">Part Sous-revendeur / pax (MAD)</label>
+                    <input type="number" min="0" value="${pc.commSubRevendeur ?? 0}" oninput="_packDraft.partnerConfig.commSubRevendeur=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
+                  </div>
                 </div>
-                <div>
-                  <label class="text-[10px] font-bold text-slate-600 block mb-1">Enfant 2-4 ans (MAD)</label>
-                  <input type="number" min="0" value="${p.b2b?.commChild24 ?? (p.b2b?.commChild ?? 500)}" onchange="_packDraft.b2b.commChild24=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
-                </div>
-                <div>
-                  <label class="text-[10px] font-bold text-slate-600 block mb-1">Bébé 0-2 ans (MAD)</label>
-                  <input type="number" min="0" value="${p.b2b?.commInfant ?? 0}" onchange="_packDraft.b2b.commInfant=Math.max(0, Number(this.value)||0)" class="crm-input w-full py-1 text-xs bg-white font-mono font-bold text-purple-800" />
-                </div>
-              </div>
-            </div>
+              </div>`;
+            })() : ''}
           </div>
 
           <!-- 6. CE QUE LE PRIX INCLUT (Lignes Fixes & Variables Dynamiques {{...}}) -->
@@ -36235,15 +36654,30 @@ function doPost(e) {
               </div>
             </div>
 
-            <!-- Lignes éditables -->
+            <!-- Lignes éditables (Fixe/Dynamique modifiable + suggestions DB anti-doublon) -->
+            <datalist id="packIncPhrasesList">
+              ${getIncludedPhraseSuggestions().map(ph => `<option value="${escapeHtml(ph)}"></option>`).join('')}
+            </datalist>
+            ${(state.refIncludedPhrases || []).length ? `
+              <div class="p-2 rounded-lg bg-emerald-50/40 border border-emerald-200 flex flex-wrap items-center gap-1.5">
+                <span class="text-[9.5px] font-extrabold uppercase text-emerald-900 mr-1">Phrases enregistrées (DB) :</span>
+                ${state.refIncludedPhrases.slice(0, 12).map((ph, pi) => `<button type="button" onclick="addPackIncludedPreset(state.refIncludedPhrases[${pi}])" class="px-2 py-0.5 rounded bg-white border border-emerald-200 hover:bg-emerald-100 text-[10px] font-semibold text-emerald-900 truncate max-w-[260px]" title="${escapeHtml(ph)}">+ ${escapeHtml(ph)}</button>`).join('')}
+              </div>
+            ` : ''}
             <div class="space-y-1.5">
               ${p.included.map((line, li) => {
-                const isDyn = /\{\{[A-Z0-9_]+\}\}/.test(String(line || ''));
+                const autoDyn = /\{\{[A-Z0-9_]+\}\}/.test(String(line || ''));
+                const explicitMode = p.includedModes?.[li];
+                const mode = explicitMode || (autoDyn ? 'dyn' : 'fixe');
+                const isDyn = mode === 'dyn';
                 return `
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="removePackIncludedLine(${li})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5" title="Supprimer">×</button>
-                    <span class="badge ${isDyn ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600'} text-[9.5px] font-extrabold shrink-0 w-[68px] text-center">${isDyn ? 'Dynamique' : 'Fixe'}</span>
-                    <input id="packIncInput_${li}" value="${String(line || '').replace(/"/g, '&quot;')}" onfocus="setActivePackIncIdx(${li})" oninput="_packDraft.included[${li}]=this.value; const pv=document.getElementById('packIncLivePreview'); if(pv){ const sRes=state.reservations.find(x=>x.pack===_packDraft.name)||{pack:_packDraft.name,hotel:_packDraft.hotels?.[0]?.name||'Hôtel 4*',room:'DOUBLE',rooms:[{type:'DOUBLE'}],nights:7,depart:_packDraft.date||'28/12/2026',retour:'04/01/2027',travelers:[{ageCat:'double'},{ageCat:'double'}]}; pv.innerHTML=resolvePackIncludedServices(sRes,_packDraft).map(x=>'<div>• '+x+'</div>').join(''); }" class="crm-input flex-1 py-1 text-[11px] ${isDyn ? 'bg-sky-50/30 border-sky-200' : 'bg-slate-50/50'}" />
+                    <select onchange="setPackIncludedLineMode(${li}, this.value)" class="crm-input py-1 px-1.5 text-[10px] font-extrabold shrink-0 w-[92px] ${isDyn ? 'bg-sky-50 border-sky-300 text-sky-900' : 'bg-slate-100 border-slate-200 text-slate-700'}" title="Basculer entre Fixe et Dynamique">
+                      <option value="fixe" ${!isDyn?'selected':''}>Fixe</option>
+                      <option value="dyn" ${isDyn?'selected':''}>Dynamique</option>
+                    </select>
+                    <input id="packIncInput_${li}" list="packIncPhrasesList" value="${escapeHtml(String(line || ''))}" onfocus="setActivePackIncIdx(${li})" oninput="_packDraft.included[${li}]=this.value; const pv=document.getElementById('packIncLivePreview'); if(pv){ const sRes=state.reservations.find(x=>x.pack===_packDraft.name)||{pack:_packDraft.name,hotel:_packDraft.hotels?.[0]?.name||'Hôtel 4*',room:'DOUBLE',rooms:[{type:'DOUBLE'}],nights:7,depart:_packDraft.date||'28/12/2026',retour:'04/01/2027',travelers:[{ageCat:'double'},{ageCat:'double'}]}; pv.innerHTML=resolvePackIncludedServices(sRes,_packDraft).map(x=>'<div>• '+x+'</div>').join(''); }" onchange="savePackIncludedPhrasesToDb([this.value])" placeholder="${isDyn ? 'Ex: Hébergement en {{HOTEL}} ({{CHAMBRES}})' : 'Saisir ou choisir une proposition...'}" class="crm-input flex-1 py-1 text-[11px] ${isDyn ? 'bg-sky-50/30 border-sky-200' : 'bg-slate-50/50'}" />
                   </div>`;
               }).join('')}
             </div>
@@ -36396,6 +36830,13 @@ function doPost(e) {
       _packDraft.hotels = _packDraft.hotelGrid.length;
       if (typeof ensurePackDmcItems === 'function') ensurePackDmcItems(_packDraft);
       if (typeof syncPackDmcLegacy === 'function') syncPackDmcLegacy(_packDraft);
+      if (typeof syncPackFlightsLegacyFromLegs === 'function') {
+        syncPackFlightsLegacyFromLegs(_packDraft.flights);
+        (_packDraft.departures || []).forEach(d => {
+          if (d?.flightOverride) syncPackFlightsLegacyFromLegs(d.flightOverride);
+        });
+      }
+      if (typeof savePackIncludedPhrasesToDb === 'function') savePackIncludedPhrasesToDb(_packDraft.included);
       delete _packDraft._dmcExtraBackup;
       const isNew = _packDraft._isNew;
       delete _packDraft._isNew;
@@ -38103,6 +38544,7 @@ function doPost(e) {
       if (_crmBooted && !skipSave) saveCrmState();
       lucide.createIcons();
       enhanceSearchableSelects(view);
+      if (typeof syncTopScrollbars === 'function') syncTopScrollbars(view);
 
       // Restore focus & exact caret position seamlessly
       if (focusMeta) {
