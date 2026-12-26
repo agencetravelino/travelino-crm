@@ -11358,8 +11358,10 @@
     function getPackFlightParamsForRes(packName, departDate = '') {
       const pk = (state.packs || []).find(p => p.name === packName) || null;
       if (pk && typeof ensurePackDetails === 'function') ensurePackDetails(pk);
+      const depObj = pk?.departures?.find(d => d.depart === departDate) || pk?.omraDepartures?.find(d => d.depart === departDate) || null;
+      const ov = depObj?.flightOverride || null;
       const uName = String(packName || '').toUpperCase();
-      let airline = pk?.flights?.aller?.airline || '';
+      let airline = ov?.aller?.airline || pk?.flights?.aller?.airline || '';
       if (!airline) {
         if (uName.includes('AIR ARABIA') || uName.includes('3O') || uName.includes('G9')) airline = 'Air Arabia';
         else if (uName.includes('NOUVELAIR') || uName.includes('TUNIS')) airline = 'Nouvelair';
@@ -11371,11 +11373,12 @@
         else if (uName.includes('EMIRATES')) airline = 'Emirates';
         else airline = 'Royal Air Maroc';
       }
-      const al = pk?.flights?.aller || { flightNo: 'AT910', from: 'CMN', to: 'IST', depTime: '14:25', arrTime: '20:55' };
-      const rt = pk?.flights?.retour || { flightNo: 'AT911', from: 'IST', to: 'CMN', depTime: '22:10', arrTime: '01:05' };
+      const baseAl = pk?.flights?.aller || { flightNo: 'AT910', from: 'CMN', to: 'IST', depTime: '14:25', arrTime: '20:55' };
+      const baseRt = pk?.flights?.retour || { flightNo: 'AT911', from: 'IST', to: 'CMN', depTime: '22:10', arrTime: '01:05' };
+      const al = { ...baseAl, ...(ov?.aller || {}) };
+      const rt = { ...baseRt, ...(ov?.retour || {}) };
       const allerLabel = `${al.flightNo || 'VOL'} · ${al.from || 'CMN'} → ${al.to || 'IST'}${al.depTime ? ` (${al.depTime}→${al.arrTime || ''})` : ''}`;
       const retourLabel = `${rt.flightNo || 'VOL'} · ${rt.from || 'IST'} → ${rt.to || 'CMN'}${rt.depTime ? ` (${rt.depTime}→${rt.arrTime || ''})` : ''}`;
-      const depObj = pk?.departures?.find(d => d.depart === departDate) || pk?.omraDepartures?.find(d => d.depart === departDate) || null;
       const bagInfo = getDepartureBaggageObj(pk, depObj, airline);
       const baggage = bagInfo.label;
       const volShort = `${al.from || 'CMN'} → ${al.to || 'IST'} (${al.flightNo || airline})`;
@@ -11385,12 +11388,19 @@
     }
 
     function getDepartureBaggageObj(pk, depObj, fallbackAirline = '') {
-      const alStr = String(fallbackAirline || pk?.flights?.aller?.airline || '').toLowerCase();
+      const ov = depObj?.flightOverride || null;
+      const alStr = String(fallbackAirline || ov?.aller?.airline || pk?.flights?.aller?.airline || '').toLowerCase();
       const defKg = alStr.includes('arabia') ? 20 : 23;
-      const baseStr = depObj?.baggage || pk?.flights?.aller?.baggage || pk?.flights?.baggage || '';
-      const pcs = depObj?.bagSoutePieces !== undefined ? Math.max(0, Math.min(5, Number(depObj.bagSoutePieces) || 0)) : parseBagPieces(baseStr, 1);
-      const souteKg = depObj?.bagSouteKg !== undefined ? Math.max(0, Number(depObj.bagSouteKg) || 0) : parseKgNum(baseStr, defKg);
-      const cabKg = depObj?.bagCabineKg !== undefined ? Math.max(0, Number(depObj.bagCabineKg) || 0) : 10;
+      const baseStr = depObj?.baggage || ov?.aller?.baggage || pk?.flights?.aller?.baggage || pk?.flights?.baggage || '';
+      const pcs = ov?.bagSoutePieces !== undefined ? Math.max(0, Math.min(5, Number(ov.bagSoutePieces) || 0))
+        : (depObj?.bagSoutePieces !== undefined ? Math.max(0, Math.min(5, Number(depObj.bagSoutePieces) || 0))
+        : (pk?.flights?.bagSoutePieces !== undefined ? Math.max(0, Math.min(5, Number(pk.flights.bagSoutePieces) || 0)) : parseBagPieces(baseStr, 1)));
+      const souteKg = ov?.bagSouteKg !== undefined ? Math.max(0, Number(ov.bagSouteKg) || 0)
+        : (depObj?.bagSouteKg !== undefined ? Math.max(0, Number(depObj.bagSouteKg) || 0)
+        : (pk?.flights?.bagSouteKg !== undefined ? Math.max(0, Number(pk.flights.bagSouteKg) || 0) : parseKgNum(baseStr, defKg)));
+      const cabKg = ov?.bagCabineKg !== undefined ? Math.max(0, Number(ov.bagCabineKg) || 0)
+        : (depObj?.bagCabineKg !== undefined ? Math.max(0, Number(depObj.bagCabineKg) || 0)
+        : (pk?.flights?.bagCabineKg !== undefined ? Math.max(0, Number(pk.flights.bagCabineKg) || 0) : 10));
       return { pcs, souteKg, cabKg, label: formatBaggageSummary(pcs, souteKg, cabKg), shortLabel: `${pcs > 0 && souteKg > 0 ? pcs + '×' + souteKg + 'kg' : '0 soute'} + ${cabKg}kg cab` };
     }
 
@@ -12640,7 +12650,7 @@
       'refBaggages', 'refSpecialRequests', 'refRoles', 'rolePermissions', 'grandLivre', 'companyProfile', 'branches', 'refFitServiceTypes', 'refFitSuppliers',
       'users', 'seatBlocks', 'depCosts', 'fixedCharges', 'officeChangesTransfers', 'cashClosures',
       'b2bCompensations', 'fraisSuppCatalog', 'departureMeta', 'academyVideos', 'academyWatched', 'activeBranchFilter',
-      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', '_stateRev'
+      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', 'refDmcServices', '_stateRev'
     , '_seedPackCasesV2'];
     function getActiveCrmUserLabel() {
       return (state.currentUser && String(state.currentUser).trim()) || (state.currentRole && String(state.currentRole).trim()) || 'Agence Travelino';
@@ -29520,7 +29530,7 @@ function doPost(e) {
                 <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100"><div class="text-slate-600 font-semibold">B2C — Vente directe</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcB2C)}</div><div class="text-[10px] text-blue-700 mt-0.5">Nos packs • 100% marge Travelino</div></div>
                 <div class="p-3 rounded-xl bg-purple-50/60 border border-purple-100"><div class="text-slate-600 font-semibold">B2B — Revendeur (Nos packs)</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcRev)}</div><div class="text-[10px] text-purple-700 mt-0.5">Comm. agence : -${fmtMad(liveCommRev)}</div></div>
                 <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200"><div class="text-teal-900 font-semibold">B2B — Partenaire (Packs externes)</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcPartExt)}</div><div class="text-[10px] text-teal-800 mt-0.5">${srcPartExtCount} doss. • Brute +${fmtMad(liveCommPart)}${liveCommSub > 0 ? ` · Sous-rev. -${fmtMad(liveCommSub)}` : ''}${livePartDue > 0 ? ` • Net dû : ${fmtMad(livePartDue)}` : ''}</div></div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-600 font-semibold">Partenaire B2C (ancien) / À zéro</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcPartLegacy + srcZero)}</div><div class="text-[10px] text-slate-500 mt-0.5">Part. B2C : ${fmtMad(srcPartLegacy)}${srcZero > 0 ? ` • À zéro : ${fmtMad(srcZero)}` : ''}</div></div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-600 font-semibold">Partage B2B (Co-loading, hors CA)</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcPartLegacy + srcZero)}</div><div class="text-[10px] text-slate-500 mt-0.5">Part. B2C : ${fmtMad(srcPartLegacy)}${srcZero > 0 ? ` • Co-loading : ${fmtMad(srcZero)}` : ''}</div></div>
               </div>
             </div>
 
@@ -33730,7 +33740,6 @@ function doPost(e) {
     }
 
     const DMC_SERVICE_OPTIONS = [
-      { key: 'ALL', label: 'Tout (Hôtel + Transf. + Act.)', short: 'Pack complet' },
       { key: 'HOTEL', label: 'Hôtel / Hébergement', short: 'Hôtel' },
       { key: 'TRANSFER', label: 'Transferts', short: 'Transferts' },
       { key: 'ACTIVITY', label: 'Activités / Excursions', short: 'Activités' },
@@ -33738,6 +33747,144 @@ function doPost(e) {
       { key: 'VISA', label: 'Visa / Taxes', short: 'Visa / Taxes' },
       { key: 'OTHER', label: 'Autre prestation', short: 'Autre' }
     ];
+
+    function getDmcServiceCatalog() {
+      const base = DMC_SERVICE_OPTIONS.slice();
+      const custom = Array.isArray(state.refDmcServices) ? state.refDmcServices : [];
+      custom.forEach(c => {
+        const key = String(c?.key || c || '').trim().toUpperCase();
+        const label = String(c?.label || c || '').trim();
+        if (!key || !label) return;
+        if (!base.some(x => x.key === key)) {
+          base.push({ key, label, short: label, custom: true });
+        }
+      });
+      return base;
+    }
+
+    function normalizeDmcItemServices(it) {
+      if (Array.isArray(it?.services) && it.services.length) {
+        return Array.from(new Set(it.services.map(s => String(s || '').trim().toUpperCase()).filter(Boolean)));
+      }
+      const legacy = String(it?.service || '').trim().toUpperCase();
+      if (!legacy || legacy === 'ALL') return ['HOTEL', 'TRANSFER', 'ACTIVITY', 'GUIDE'];
+      return [legacy];
+    }
+
+    function togglePackDmcService(idx, key) {
+      if (!_packDraft) return;
+      ensurePackDmcItems(_packDraft);
+      const it = _packDraft.dmcItems[idx];
+      if (!it) return;
+      const svcs = normalizeDmcItemServices(it);
+      const uKey = String(key || '').toUpperCase();
+      if (svcs.includes(uKey)) {
+        it.services = svcs.filter(x => x !== uKey);
+      } else {
+        it.services = [...svcs, uKey];
+      }
+      it.service = it.services.length === 1 ? it.services[0] : 'ALL';
+      syncPackDmcLegacy(_packDraft);
+      renderPackEditorModal();
+    }
+
+    function addCustomDmcServiceToDb(targetIdx = 0) {
+      const inp = document.getElementById(`newDmcSvcInput_${targetIdx}`);
+      const raw = String(inp?.value || '').trim();
+      if (!raw) {
+        showToast('Saisissez le nom du service DMC à ajouter dans la DB', 'warn');
+        return;
+      }
+      const key = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+      if (!key) return;
+      if (!Array.isArray(state.refDmcServices)) state.refDmcServices = [];
+      if (!getDmcServiceCatalog().some(s => s.key === key)) {
+        state.refDmcServices.push({ key, label: raw });
+        if (typeof saveCrmState === 'function') saveCrmState();
+        showToast(`Service « ${raw} » ajouté à la Base DB !`, 'success');
+      }
+      if (_packDraft?.dmcItems?.[targetIdx]) {
+        const svcs = normalizeDmcItemServices(_packDraft.dmcItems[targetIdx]);
+        if (!svcs.includes(key)) _packDraft.dmcItems[targetIdx].services = [...svcs, key];
+      }
+      renderPackEditorModal();
+    }
+
+    function computePackDmcWarnings(p) {
+      if (!p) return [];
+      const items = ensurePackDmcItems(p);
+      const activeItems = (p.dmcMode === 'single') ? [items[0]] : items;
+      const catalog = getDmcServiceCatalog();
+      const labelOf = k => catalog.find(s => s.key === k)?.short || k;
+      const warnings = [];
+      const packCities = getPackDmcCityOptions(p);
+
+      // 1. Detect duplicate/overlapping service in the same city/scope (or ALL vs city)
+      for (let i = 0; i < activeItems.length; i++) {
+        for (let j = i + 1; j < activeItems.length; j++) {
+          const a = activeItems[i], b = activeItems[j];
+          const scopeA = String(a.scope || 'ALL').toUpperCase();
+          const scopeB = String(b.scope || 'ALL').toUpperCase();
+          const scopeOverlap = (scopeA === scopeB) || scopeA === 'ALL' || scopeB === 'ALL';
+          if (!scopeOverlap) continue;
+          const svA = normalizeDmcItemServices(a);
+          const svB = new Set(normalizeDmcItemServices(b));
+          const shared = svA.filter(k => svB.has(k));
+          if (shared.length) {
+            const where = scopeA === 'ALL' && scopeB === 'ALL' ? 'Tout le voyage' : (scopeA === 'ALL' ? b.scope : a.scope);
+            const sharedLabels = shared.map(labelOf).join(', ');
+            warnings.push({
+              type: 'overlap',
+              short: `${sharedLabels} déjà couvert sur ${where}`,
+              message: `Attention : le service « ${sharedLabels} » sur « ${where} » est déjà couvert par DMC #${i + 1} (${a.supplier || '—'}) et DMC #${j + 1} (${b.supplier || '—'}).`
+            });
+          }
+        }
+      }
+
+      // 2. Detect empty service selection on a DMC row
+      activeItems.forEach((it, idx) => {
+        if (!(it.services || []).length) {
+          warnings.push({
+            type: 'uncovered',
+            short: `DMC #${idx + 1} sans service coché`,
+            message: `Rappel : DMC #${idx + 1} (${it.supplier || '—'}) n'a aucun service coché.`
+          });
+        }
+      });
+
+      // 3. Detect uncovered cities from p.cities (only non-blocking reminder)
+      if (packCities.length > 0) {
+        const coversAll = activeItems.some(it => String(it.scope || 'ALL').toUpperCase() === 'ALL' && (it.services || []).length > 0);
+        if (!coversAll) {
+          const coveredCities = new Set(activeItems.filter(it => (it.services || []).length > 0).map(it => String(it.scope || '').toUpperCase()));
+          const missingCities = packCities.filter(ct => !coveredCities.has(ct.toUpperCase()));
+          if (missingCities.length) {
+            warnings.push({
+              type: 'uncovered',
+              short: `Ville(s) sans DMC : ${missingCities.join(', ')}`,
+              message: `Rappel : aucune ligne DMC n'est encore assignée pour : ${missingCities.join(', ')}. Vous pouvez tout de même enregistrer et compléter plus tard.`
+            });
+          }
+        }
+      }
+      return warnings;
+    }
+
+    function renderPackDmcAlertsHtml(p) {
+      const warnings = computePackDmcWarnings(p);
+      if (!warnings.length) return '';
+      return `
+        <div class="space-y-1.5">
+          ${warnings.map(w => `
+            <div class="px-3 py-2 rounded-xl border text-[11px] font-semibold flex items-start gap-2 ${w.type === 'overlap' ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-sky-50 border-sky-200 text-sky-900'}">
+              <span>${w.type === 'overlap' ? '⚠️' : 'ℹ️'}</span>
+              <span>${escapeHtml(w.message)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
     const DMC_CURRENCIES = ['MAD', 'EUR', 'USD', 'SAR', 'TRY'];
     const DMC_ROOM_FIELDS = [
       { key: 'single', label: 'Single' },
@@ -33851,6 +33998,7 @@ function doPost(e) {
           id: 'DMC-' + (p.id || 'LEGACY') + '-1',
           scope: 'ALL',
           service: 'ALL',
+          services: ['HOTEL', 'TRANSFER', 'ACTIVITY', 'GUIDE'],
           supplier: p.dmc.supplier || defSup,
           currency: 'MAD',
           pricingMode: 'per_pax',
@@ -33861,19 +34009,23 @@ function doPost(e) {
           notes: ''
         }];
       } else {
-        p.dmcItems = p.dmcItems.map((it, idx) => ({
-          id: it?.id || ('DMC-' + (p.id || 'P') + '-' + (idx + 1)),
-          scope: String(it?.scope || 'ALL').trim() || 'ALL',
-          service: DMC_SERVICE_OPTIONS.some(s => s.key === it?.service) ? it.service : 'ALL',
-          supplier: normalizeDmcSupplierName(it?.supplier) || defSup,
-          currency: DMC_CURRENCIES.includes(String(it?.currency || 'MAD').toUpperCase()) ? String(it.currency || 'MAD').toUpperCase() : 'MAD',
-          pricingMode: ['per_pax', 'per_room_type', 'group_flat'].includes(it?.pricingMode) ? it.pricingMode : 'per_pax',
-          unitCost: Math.max(0, Number(it?.unitCost) || 0),
-          groupCost: Math.max(0, Number(it?.groupCost) || 0),
-          roomCosts: makeEmptyDmcRoomCosts(it?.roomCosts),
-          quoteRef: String(it?.quoteRef || ''),
-          notes: String(it?.notes || '')
-        }));
+        p.dmcItems = p.dmcItems.map((it, idx) => {
+          const svcs = normalizeDmcItemServices(it);
+          return {
+            id: it?.id || ('DMC-' + (p.id || 'P') + '-' + (idx + 1)),
+            scope: String(it?.scope || 'ALL').trim() || 'ALL',
+            service: svcs.length === 1 ? svcs[0] : 'ALL',
+            services: svcs,
+            supplier: normalizeDmcSupplierName(it?.supplier) || defSup,
+            currency: DMC_CURRENCIES.includes(String(it?.currency || 'MAD').toUpperCase()) ? String(it.currency || 'MAD').toUpperCase() : 'MAD',
+            pricingMode: ['per_pax', 'per_room_type', 'group_flat'].includes(it?.pricingMode) ? it.pricingMode : 'per_pax',
+            unitCost: Math.max(0, Number(it?.unitCost) || 0),
+            groupCost: Math.max(0, Number(it?.groupCost) || 0),
+            roomCosts: makeEmptyDmcRoomCosts(it?.roomCosts),
+            quoteRef: String(it?.quoteRef || ''),
+            notes: String(it?.notes || '')
+          };
+        });
       }
       p.dmcMode = (p.dmcMode === 'multi' || p.dmcItems.length > 1) ? 'multi' : 'single';
       return p.dmcItems;
@@ -33889,6 +34041,7 @@ function doPost(e) {
       let hasGroupFlat = false;
       const supplierSet = new Set();
       const citySet = new Set();
+      const catalog = getDmcServiceCatalog();
 
       const enriched = activeItems.map(it => {
         const rate = getDmcRateToMad(it.currency);
@@ -33919,8 +34072,10 @@ function doPost(e) {
           totalGroupMad += groupMad;
         }
 
-        const svcMeta = DMC_SERVICE_OPTIONS.find(s => s.key === it.service) || DMC_SERVICE_OPTIONS[0];
-        return { ...it, rate, unitMad, groupMad, roomMad, serviceLabel: svcMeta.label, serviceShort: svcMeta.short };
+        const svcs = normalizeDmcItemServices(it);
+        const shorts = svcs.map(k => (catalog.find(s => s.key === k)?.short || k));
+        const svcText = shorts.length ? shorts.join(' · ') : 'Aucun service';
+        return { ...it, services: svcs, rate, unitMad, groupMad, roomMad, serviceLabel: svcText, serviceShort: svcText };
       });
 
       return {
@@ -33979,7 +34134,7 @@ function doPost(e) {
       const cities = getPackDmcCityOptions(_packDraft);
       const usedScopes = new Set(_packDraft.dmcItems.map(x => String(x.scope || 'ALL').toUpperCase()));
       const nextCity = cities.find(c => !usedScopes.has(c.toUpperCase())) || 'ALL';
-      const usedServices = new Set(_packDraft.dmcItems.map(x => x.service));
+      const usedServices = new Set(_packDraft.dmcItems.flatMap(x => normalizeDmcItemServices(x)));
       const nextService = !usedServices.has('TRANSFER') ? 'TRANSFER'
         : (!usedServices.has('ACTIVITY') ? 'ACTIVITY'
         : (!usedServices.has('GUIDE') ? 'GUIDE'
@@ -33988,6 +34143,7 @@ function doPost(e) {
         id: 'DMC-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         scope: nextCity,
         service: nextService,
+        services: [nextService],
         supplier: getDefaultDmcSupplier(_packDraft.dest),
         currency: 'MAD',
         pricingMode: 'per_pax',
@@ -34015,6 +34171,10 @@ function doPost(e) {
       const box = document.getElementById('packDmcSummaryBox');
       if (box && _packDraft) {
         box.innerHTML = renderPackDmcSummaryInner(_packDraft);
+      }
+      const alertBox = document.getElementById('packDmcAlertsBox');
+      if (alertBox && _packDraft) {
+        alertBox.innerHTML = renderPackDmcAlertsHtml(_packDraft);
       }
     }
 
@@ -34135,7 +34295,7 @@ function doPost(e) {
             ` : ''}
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
               ${isMulti ? `
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-3">
                   <label class="text-[10px] font-bold text-slate-500 block mb-1">Ville / Partie</label>
                   <select onchange="updatePackDmcItem(${idx}, 'scope', this.value, true)" class="crm-input w-full bg-white font-semibold">
                     <option value="ALL" ${it.scope === 'ALL' ? 'selected' : ''}>Tout le voyage</option>
@@ -34143,29 +34303,17 @@ function doPost(e) {
                     ${it.scope !== 'ALL' && !cityOpts.some(ct => ct.toUpperCase() === String(it.scope).toUpperCase()) ? `<option value="${escapeHtml(it.scope)}" selected>${escapeHtml(it.scope)}</option>` : ''}
                   </select>
                 </div>
-                <div class="sm:col-span-3">
-                  <label class="text-[10px] font-bold text-slate-500 block mb-1">Prestation</label>
-                  <select onchange="updatePackDmcItem(${idx}, 'service', this.value, false)" class="crm-input w-full bg-white font-semibold">
-                    ${DMC_SERVICE_OPTIONS.map(s => `<option value="${s.key}" ${it.service === s.key ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-4">
                   <label class="text-[10px] font-bold text-slate-500 block mb-1">Fournisseur / DMC (DB)</label>
-                  <select onchange="updatePackDmcItem(${idx}, 'supplier', this.value, false)" class="crm-input w-full bg-white font-semibold">${dmcSupplierOptionsHtml(it.supplier)}</select>
+                  <select onchange="updatePackDmcItem(${idx}, 'supplier', this.value, true)" class="crm-input w-full bg-white font-semibold">${dmcSupplierOptionsHtml(it.supplier)}</select>
                 </div>
               ` : `
-                <div class="sm:col-span-5">
+                <div class="sm:col-span-7">
                   <label class="text-[10px] font-bold text-slate-500 block mb-1">Fournisseur Réceptif / DMC (DB)</label>
-                  <select onchange="updatePackDmcItem(${idx}, 'supplier', this.value, false)" class="crm-input w-full bg-white font-semibold">${dmcSupplierOptionsHtml(it.supplier)}</select>
-                </div>
-                <div class="sm:col-span-3">
-                  <label class="text-[10px] font-bold text-slate-500 block mb-1">Prestation couverte</label>
-                  <select onchange="updatePackDmcItem(${idx}, 'service', this.value, false)" class="crm-input w-full bg-white font-semibold">
-                    ${DMC_SERVICE_OPTIONS.map(s => `<option value="${s.key}" ${it.service === s.key ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
-                  </select>
+                  <select onchange="updatePackDmcItem(${idx}, 'supplier', this.value, true)" class="crm-input w-full bg-white font-semibold">${dmcSupplierOptionsHtml(it.supplier)}</select>
                 </div>
               `}
-              <div class="sm:col-span-1">
+              <div class="sm:col-span-2">
                 <label class="text-[10px] font-bold text-slate-500 block mb-1">Devise</label>
                 <select onchange="updatePackDmcItem(${idx}, 'currency', this.value, true)" class="crm-input w-full bg-white font-bold font-mono px-1.5">
                   ${DMC_CURRENCIES.map(cur => `<option value="${cur}" ${it.currency === cur ? 'selected' : ''}>${cur}</option>`).join('')}
@@ -34178,6 +34326,29 @@ function doPost(e) {
                   <option value="per_room_type" ${it.pricingMode === 'per_room_type' ? 'selected' : ''}>Selon type de chambre</option>
                   <option value="group_flat" ${it.pricingMode === 'group_flat' ? 'selected' : ''}>Forfait groupe</option>
                 </select>
+              </div>
+
+              <!-- Services à cocher + ajout libre dans la Base DB -->
+              <div class="sm:col-span-12 pt-1">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                  <label class="text-[10px] font-bold text-slate-600">Services pris chez ce DMC (à cocher) :</label>
+                  <span class="text-[10px] text-slate-400 font-semibold">${(it.services || []).length} coché(s)</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${getDmcServiceCatalog().map(s => {
+                    const checked = (it.services || []).includes(s.key);
+                    return `
+                      <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer text-[10.5px] transition ${checked ? 'bg-[#16325C] text-white border-[#16325C] font-bold' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 font-semibold'}">
+                        <input type="checkbox" class="sr-only" ${checked ? 'checked' : ''} onchange="togglePackDmcService(${idx}, '${escapeHtml(s.key)}')" />
+                        <span>${checked ? '✓' : '+'}</span>
+                        <span>${escapeHtml(s.short)}</span>
+                      </label>`;
+                  }).join('')}
+                  <div class="inline-flex items-center gap-1 ml-1">
+                    <input id="newDmcSvcInput_${idx}" type="text" placeholder="Autre service (DB)..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addCustomDmcServiceToDb(${idx});}" class="border border-slate-200 rounded-lg px-2 py-1 text-[10.5px] bg-white w-36" />
+                    <button type="button" onclick="addCustomDmcServiceToDb(${idx})" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10.5px] font-bold">+ DB</button>
+                  </div>
+                </div>
               </div>
               ${pricingFieldsHtml}
               ${it.pricingMode === 'per_room_type' ? `
@@ -34200,7 +34371,7 @@ function doPost(e) {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="text-xs font-extrabold text-slate-900">Réceptifs / DMC &amp; Devis Fournisseurs</div>
-              <div class="text-[10.5px] text-slate-500">Un seul DMC pour tout le voyage ou plusieurs DMC répartis par ville et prestation (hôtel, transferts, activités, guide).</div>
+              <div class="text-[10.5px] text-slate-500">Cochez exactement les services pris chez chaque DMC et choisissez la ville / partie. Les alertes de doublon ou partie manquante sont informatives (non bloquantes).</div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
@@ -34217,6 +34388,7 @@ function doPost(e) {
             </div>
           ` : ''}
           <div class="space-y-2">${rowsHtml}</div>
+          <div id="packDmcAlertsBox">${renderPackDmcAlertsHtml(p)}</div>
           <div id="packDmcSummaryBox" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">${renderPackDmcSummaryInner(p)}</div>
         </div>
       `;
@@ -34283,8 +34455,387 @@ function doPost(e) {
       `;
     }
 
+    let _packDepExcOpenIdx = null;
+
+    function getPackCityScopedExcursions(p) {
+      const cityNames = (typeof getPackDmcCityOptions === 'function' ? getPackDmcCityOptions(p) : [])
+        .map(c => String(c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim())
+        .filter(Boolean);
+      const allEx = state.refExcursions || [];
+      if (!cityNames.length) {
+        const dCode = String(p?.dest || '').toUpperCase();
+        return dCode ? allEx.filter(ex => String(ex.dest || '').toUpperCase() === dCode) : allEx;
+      }
+      const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+      return allEx.filter(ex => {
+        const exCity = norm(ex.city);
+        if (!exCity) return false;
+        return cityNames.some(cn => exCity === cn || exCity.includes(cn) || cn.includes(exCity));
+      });
+    }
+
+    function addDaysIso(isoStr, days) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '';
+      const d = new Date(isoStr + 'T12:00:00');
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + (Number(days) || 0));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function diffDaysIso(isoA, isoB) {
+      if (!isoA || !isoB) return 0;
+      const a = new Date(isoA + 'T12:00:00');
+      const b = new Date(isoB + 'T12:00:00');
+      if (isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+      return Math.round((b.getTime() - a.getTime()) / (24 * 3600 * 1000));
+    }
+
+    function computeDepartureCityStays(p, d) {
+      const startIso = frToIsoDate(d?.depart || '') || '2027-01-15';
+      const baseCities = (Array.isArray(d?.cityStaysOverride) && d.cityStaysOverride.length)
+        ? d.cityStaysOverride
+        : ((Array.isArray(p?.cities) && p.cities.length) ? p.cities : [{ city: p?.dest || 'Ville', nights: Number(p?.durationNights) || 7 }]);
+      let cursor = startIso;
+      return baseCities.map(c => {
+        const nights = Math.max(1, Number(c.nights) || 1);
+        const checkInIso = cursor;
+        const checkOutIso = addDaysIso(checkInIso, nights) || checkInIso;
+        cursor = checkOutIso;
+        return {
+          city: String(c.city || p?.dest || 'Ville'),
+          nights,
+          checkIn: isoToFrDate(checkInIso),
+          checkOut: isoToFrDate(checkOutIso)
+        };
+      });
+    }
+
+    function syncDepartureDatesFromStays(d, stays) {
+      if (!d || !stays.length) return;
+      d.depart = stays[0].checkIn;
+      d.retour = stays[stays.length - 1].checkOut;
+      d.nights = stays.reduce((s, x) => s + (Math.max(1, Number(x.nights) || 1)), 0);
+    }
+
+    function setPackDepStartDate(idx, isoVal) {
+      const d = _packDraft?.departures?.[idx];
+      if (!d || !isoVal) return;
+      d.depart = isoToFrDate(isoVal);
+      const stays = computeDepartureCityStays(_packDraft, d);
+      if (Array.isArray(d.cityStaysOverride) && d.cityStaysOverride.length) {
+        d.cityStaysOverride = stays.map(s => ({ city: s.city, nights: s.nights, checkIn: s.checkIn, checkOut: s.checkOut }));
+      }
+      syncDepartureDatesFromStays(d, stays);
+      renderPackEditorModal();
+    }
+
+    function setPackDepEndDate(idx, isoVal) {
+      const d = _packDraft?.departures?.[idx];
+      if (!d || !isoVal) return;
+      d.retour = isoToFrDate(isoVal);
+      const startIso = frToIsoDate(d.depart);
+      const diff = diffDaysIso(startIso, isoVal);
+      if (diff >= 1) {
+        d.nights = diff;
+        const stays = computeDepartureCityStays(_packDraft, d);
+        if (stays.length === 1) {
+          stays[0].nights = diff;
+          stays[0].checkOut = isoToFrDate(isoVal);
+          d.cityStaysOverride = stays.map(s => ({ city: s.city, nights: s.nights, checkIn: s.checkIn, checkOut: s.checkOut }));
+        }
+      }
+      renderPackEditorModal();
+    }
+
+    function setPackDepCityStayNights(idx, sIdx, val) {
+      const d = _packDraft?.departures?.[idx];
+      if (!d) return;
+      const cur = computeDepartureCityStays(_packDraft, d);
+      if (!cur[sIdx]) return;
+      cur[sIdx].nights = Math.max(1, Number(val) || 1);
+      // Cascade subsequent check-in/out dates
+      let cursor = frToIsoDate(cur[0].checkIn) || frToIsoDate(d.depart);
+      const rebuilt = cur.map(st => {
+        const n = Math.max(1, Number(st.nights) || 1);
+        const out = addDaysIso(cursor, n);
+        const row = { city: st.city, nights: n, checkIn: isoToFrDate(cursor), checkOut: isoToFrDate(out) };
+        cursor = out;
+        return row;
+      });
+      d.cityStaysOverride = rebuilt;
+      syncDepartureDatesFromStays(d, rebuilt);
+      renderPackEditorModal();
+    }
+
+    function setPackDepCityStayDate(idx, sIdx, which, isoVal) {
+      const d = _packDraft?.departures?.[idx];
+      if (!d || !isoVal) return;
+      const cur = computeDepartureCityStays(_packDraft, d);
+      if (!cur[sIdx]) return;
+      if (which === 'checkIn') {
+        const n = Math.max(1, Number(cur[sIdx].nights) || 1);
+        cur[sIdx].checkIn = isoToFrDate(isoVal);
+        cur[sIdx].checkOut = isoToFrDate(addDaysIso(isoVal, n));
+        let cursor = addDaysIso(isoVal, n);
+        for (let k = sIdx + 1; k < cur.length; k++) {
+          const nk = Math.max(1, Number(cur[k].nights) || 1);
+          cur[k].checkIn = isoToFrDate(cursor);
+          cur[k].checkOut = isoToFrDate(addDaysIso(cursor, nk));
+          cursor = addDaysIso(cursor, nk);
+        }
+        if (sIdx === 0) d.depart = isoToFrDate(isoVal);
+      } else {
+        const inIso = frToIsoDate(cur[sIdx].checkIn);
+        const n = Math.max(1, diffDaysIso(inIso, isoVal) || cur[sIdx].nights || 1);
+        cur[sIdx].nights = n;
+        cur[sIdx].checkOut = isoToFrDate(addDaysIso(inIso, n));
+        let cursor = addDaysIso(inIso, n);
+        for (let k = sIdx + 1; k < cur.length; k++) {
+          const nk = Math.max(1, Number(cur[k].nights) || 1);
+          cur[k].checkIn = isoToFrDate(cursor);
+          cur[k].checkOut = isoToFrDate(addDaysIso(cursor, nk));
+          cursor = addDaysIso(cursor, nk);
+        }
+      }
+      d.cityStaysOverride = cur;
+      syncDepartureDatesFromStays(d, cur);
+      renderPackEditorModal();
+    }
+
+    function resetPackDepCityStays(idx) {
+      const d = _packDraft?.departures?.[idx];
+      if (!d) return;
+      delete d.cityStaysOverride;
+      const stays = computeDepartureCityStays(_packDraft, d);
+      syncDepartureDatesFromStays(d, stays);
+      renderPackEditorModal();
+    }
+
+    function setOmraDepStartDate(dIdx, isoVal) {
+      const od = _packDraft?.omraDepartures?.[dIdx];
+      if (!od || !isoVal) return;
+      od.depart = isoToFrDate(isoVal);
+      let cursor = isoVal;
+      (od.cityStays || []).forEach(cs => {
+        const n = Math.max(1, Number(cs.nights) || 1);
+        cs.checkIn = isoToFrDate(cursor);
+        const out = addDaysIso(cursor, n);
+        cs.checkOut = isoToFrDate(out);
+        cursor = out;
+      });
+      od.retour = isoToFrDate(cursor);
+      renderPackEditorModal();
+    }
+
+    function setOmraCityStayNights(dIdx, cIdx, val) {
+      const od = _packDraft?.omraDepartures?.[dIdx];
+      const cs = od?.cityStays?.[cIdx];
+      if (!cs) return;
+      cs.nights = Math.max(1, Number(val) || 1);
+      let cursor = frToIsoDate(od.cityStays[0]?.checkIn) || frToIsoDate(od.depart);
+      od.cityStays.forEach(s => {
+        const n = Math.max(1, Number(s.nights) || 1);
+        s.checkIn = isoToFrDate(cursor);
+        const out = addDaysIso(cursor, n);
+        s.checkOut = isoToFrDate(out);
+        cursor = out;
+      });
+      if (cursor) od.retour = isoToFrDate(cursor);
+      renderPackEditorModal();
+    }
+
+    function setOmraCityStayDate(dIdx, cIdx, which, isoVal) {
+      const od = _packDraft?.omraDepartures?.[dIdx];
+      const cs = od?.cityStays?.[cIdx];
+      if (!cs || !isoVal) return;
+      if (which === 'checkIn') {
+        cs.checkIn = isoToFrDate(isoVal);
+        let cursor = addDaysIso(isoVal, Math.max(1, Number(cs.nights) || 1));
+        cs.checkOut = isoToFrDate(cursor);
+        for (let k = cIdx + 1; k < od.cityStays.length; k++) {
+          const nk = Math.max(1, Number(od.cityStays[k].nights) || 1);
+          od.cityStays[k].checkIn = isoToFrDate(cursor);
+          cursor = addDaysIso(cursor, nk);
+          od.cityStays[k].checkOut = isoToFrDate(cursor);
+        }
+        if (cIdx === 0) od.depart = isoToFrDate(isoVal);
+        od.retour = isoToFrDate(cursor);
+      } else {
+        const inIso = frToIsoDate(cs.checkIn);
+        const n = Math.max(1, diffDaysIso(inIso, isoVal) || cs.nights || 1);
+        cs.nights = n;
+        let cursor = addDaysIso(inIso, n);
+        cs.checkOut = isoToFrDate(cursor);
+        for (let k = cIdx + 1; k < od.cityStays.length; k++) {
+          const nk = Math.max(1, Number(od.cityStays[k].nights) || 1);
+          od.cityStays[k].checkIn = isoToFrDate(cursor);
+          cursor = addDaysIso(cursor, nk);
+          od.cityStays[k].checkOut = isoToFrDate(cursor);
+        }
+        od.retour = isoToFrDate(cursor);
+      }
+      renderPackEditorModal();
+    }
+
+    function getEffectiveDepartureFlight(p, d = null) {
+      const defAller = p?.flights?.aller || { flightNo: 'AT910', airline: 'Royal Air Maroc', from: 'CMN', to: 'IST', depTime: '14:35', arrTime: '21:20', baggage: '1 × 23 kg + 10 kg cab' };
+      const defRetour = p?.flights?.retour || { flightNo: 'AT911', airline: defAller.airline || 'Royal Air Maroc', from: defAller.to || 'IST', to: defAller.from || 'CMN', depTime: '22:25', arrTime: '01:35', baggage: defAller.baggage || '1 × 23 kg + 10 kg cab' };
+      const defBag = getDepartureBaggageObj(p, null, defAller.airline);
+      const ov = d?.flightOverride || null;
+      const aller = { ...defAller, ...(ov?.aller || {}) };
+      const retour = { ...defRetour, ...(ov?.retour || {}) };
+      const bagPcs = ov?.bagSoutePieces !== undefined ? Number(ov.bagSoutePieces) : (d?.bagSoutePieces !== undefined ? Number(d.bagSoutePieces) : defBag.pcs);
+      const bagSouteKg = ov?.bagSouteKg !== undefined ? Number(ov.bagSouteKg) : (d?.bagSouteKg !== undefined ? Number(d.bagSouteKg) : defBag.souteKg);
+      const bagCabKg = ov?.bagCabineKg !== undefined ? Number(ov.bagCabineKg) : (d?.bagCabineKg !== undefined ? Number(d.bagCabineKg) : defBag.cabKg);
+      return {
+        aller,
+        retour,
+        internalFlight: ov?.internalFlight !== undefined ? ov.internalFlight : (p?.flights?.internalFlight || ''),
+        bagSoutePieces: bagPcs,
+        bagSouteKg,
+        bagCabineKg: bagCabKg,
+        baggageLabel: formatBaggageSummary(bagPcs, bagSouteKg, bagCabKg)
+      };
+    }
+
+    function ensurePackFlightsObj(p) {
+      if (!p.flights) p.flights = {};
+      if (!p.flights.aller) p.flights.aller = { flightNo: 'AT910', airline: 'Royal Air Maroc', from: 'CMN', to: 'IST', depTime: '14:35', arrTime: '21:20', baggage: '1 × 23 kg + 10 kg cab' };
+      if (!p.flights.retour) p.flights.retour = { flightNo: 'AT911', airline: p.flights.aller.airline || 'Royal Air Maroc', from: p.flights.aller.to || 'IST', to: p.flights.aller.from || 'CMN', depTime: '22:25', arrTime: '01:35', baggage: p.flights.aller.baggage || '1 × 23 kg + 10 kg cab' };
+    }
+
+    function setPackDefaultFlightField(leg, field, val) {
+      if (!_packDraft) return;
+      ensurePackFlightsObj(_packDraft);
+      if (leg === 'bag') {
+        const cur = getDepartureBaggageObj(_packDraft, null);
+        const pcs = field === 'pcs' ? Math.max(0, Math.min(5, Number(val) || 0)) : cur.pcs;
+        const souteKg = field === 'souteKg' ? Math.max(0, Number(val) || 0) : cur.souteKg;
+        const cabKg = field === 'cabKg' ? Math.max(0, Number(val) || 0) : cur.cabKg;
+        const summary = formatBaggageSummary(pcs, souteKg, cabKg);
+        _packDraft.flights.bagSoutePieces = pcs;
+        _packDraft.flights.bagSouteKg = souteKg;
+        _packDraft.flights.bagCabineKg = cabKg;
+        _packDraft.flights.aller.baggage = summary;
+        _packDraft.flights.retour.baggage = summary;
+        renderPackEditorModal();
+      } else if (leg === 'meta') {
+        _packDraft.flights[field] = val;
+      } else {
+        _packDraft.flights[leg][field] = val;
+        if (leg === 'aller' && field === 'airline') _packDraft.flights.retour.airline = val;
+        if (leg === 'aller' && field === 'from') _packDraft.flights.retour.to = val;
+        if (leg === 'aller' && field === 'to') _packDraft.flights.retour.from = val;
+        if (field === 'from' || field === 'to' || field === 'airline') renderPackEditorModal();
+      }
+    }
+
+    function setPackDepFlightField(dIdx, leg, field, val) {
+      const d = _packDraft?.departures?.[dIdx];
+      if (!d) return;
+      if (!d.flightOverride) {
+        const base = getEffectiveDepartureFlight(_packDraft, null);
+        d.flightOverride = {
+          aller: { ...base.aller },
+          retour: { ...base.retour },
+          internalFlight: base.internalFlight || '',
+          bagSoutePieces: base.bagSoutePieces,
+          bagSouteKg: base.bagSouteKg,
+          bagCabineKg: base.bagCabineKg
+        };
+      }
+      if (leg === 'bag') {
+        const k = field === 'pcs' ? 'bagSoutePieces' : (field === 'souteKg' ? 'bagSouteKg' : 'bagCabineKg');
+        d.flightOverride[k] = Math.max(0, Number(val) || 0);
+        d[k] = d.flightOverride[k];
+        d.baggage = formatBaggageSummary(d.flightOverride.bagSoutePieces, d.flightOverride.bagSouteKg, d.flightOverride.bagCabineKg);
+        renderPackEditorModal();
+      } else if (leg === 'meta') {
+        d.flightOverride[field] = val;
+      } else {
+        d.flightOverride[leg][field] = val;
+        if (leg === 'aller' && field === 'from') d.airport = val;
+        if (leg === 'aller' && field === 'airline') d.flightOverride.retour.airline = val;
+        if (field === 'from' || field === 'to' || field === 'airline') renderPackEditorModal();
+      }
+    }
+
+    function clearPackDepFlightOverride(dIdx) {
+      const d = _packDraft?.departures?.[dIdx];
+      if (!d) return;
+      delete d.flightOverride;
+      delete d.bagSoutePieces;
+      delete d.bagSouteKg;
+      delete d.bagCabineKg;
+      delete d.baggage;
+      renderPackEditorModal();
+    }
+
+    function applyDefaultFlightToAllDepartures() {
+      if (!_packDraft) return;
+      (_packDraft.departures || []).forEach(d => {
+        delete d.flightOverride;
+        delete d.bagSoutePieces;
+        delete d.bagSouteKg;
+        delete d.bagCabineKg;
+        delete d.baggage;
+        d.airport = _packDraft.flights?.aller?.from || d.airport || 'CMN';
+      });
+      _packDepExcOpenIdx = null;
+      _packEditFlightDateIdx = null;
+      showToast('Vol et bagages par défaut appliqués à toutes les dates !', 'success');
+      renderPackEditorModal();
+    }
+
+    function renderPackFlightFieldsGrid(fl, fnCallPrefix, isDepOverride = false) {
+      const airOpts = (sel) => (state.refAirlines || []).map(a => `<option value="${escapeHtml(a.name)}" ${sel===a.name?'selected':''}>${escapeHtml(a.code)} — ${escapeHtml(a.name)}</option>`).join('');
+      const apOpts = (sel) => (state.refAirports || []).map(ap => `<option value="${escapeHtml(ap.code)}" ${sel===ap.code?'selected':''}>${escapeHtml(ap.code)} (${escapeHtml(ap.city)})</option>`).join('');
+      const fn = (leg, field, valExpr) => isDepOverride
+        ? `${fnCallPrefix}, '${leg}', '${field}', ${valExpr})`
+        : `${fnCallPrefix}('${leg}', '${field}', ${valExpr})`;
+      return `
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5">
+            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Compagnie (DB)</label><select onchange="${fn('aller','airline','this.value')}" class="crm-input w-full py-1 bg-white text-[11px] font-semibold">${airOpts(fl.aller.airline)}</select></div>
+            <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-500 block">N° Aller</label><input value="${escapeHtml(fl.aller.flightNo||'')}" oninput="${fn('aller','flightNo','this.value.toUpperCase()')}" class="crm-input w-full py-1 px-1.5 bg-white font-mono uppercase text-[11px]" /></div>
+            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Aéroport Départ</label><select onchange="${fn('aller','from','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px] font-bold">${apOpts(fl.aller.from)}</select></div>
+            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Aéroport Arrivée</label><select onchange="${fn('aller','to','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px] font-bold">${apOpts(fl.aller.to)}</select></div>
+            <div class="sm:col-span-3"><label class="text-[9px] font-bold text-slate-500 block">Horaires Aller (Dép → Arr)</label><div class="flex gap-1"><input type="time" value="${cleanTimeHHMM(fl.aller.depTime)}" onchange="${fn('aller','depTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /><input type="time" value="${cleanTimeHHMM(fl.aller.arrTime)}" onchange="${fn('aller','arrTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /></div></div>
+            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Bagages (Pcs×Kg+Cab)</label><div class="flex gap-1"><input type="number" min="0" max="5" value="${fl.bagSoutePieces}" onchange="${fn('bag','pcs','this.value')}" class="crm-input w-1/3 py-1 px-1 bg-white text-[10.5px] font-bold text-center" title="Pièces soute" /><input type="number" min="0" max="60" value="${fl.bagSouteKg}" onchange="${fn('bag','souteKg','this.value')}" class="crm-input w-1/3 py-1 px-1 bg-white text-[10.5px] font-bold text-center" title="Kg soute/pièce" /><input type="number" min="0" max="20" value="${fl.bagCabineKg}" onchange="${fn('bag','cabKg','this.value')}" class="crm-input w-1/3 py-1 px-1 bg-white text-[10.5px] font-bold text-center" title="Kg cabine" /></div></div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-end">
+            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">N° Vol Retour</label><input value="${escapeHtml(fl.retour.flightNo||'')}" oninput="${fn('retour','flightNo','this.value.toUpperCase()')}" class="crm-input w-full py-1 bg-white font-mono uppercase text-[11px]" /></div>
+            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Retour Origine</label><select onchange="${fn('retour','from','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${apOpts(fl.retour.from)}</select></div>
+            <div class="sm:col-span-2"><label class="text-[9px] font-bold text-slate-500 block">Retour Destination</label><select onchange="${fn('retour','to','this.value')}" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${apOpts(fl.retour.to)}</select></div>
+            <div class="sm:col-span-3"><label class="text-[9px] font-bold text-slate-500 block">Horaires Retour (Dép → Arr)</label><div class="flex gap-1"><input type="time" value="${cleanTimeHHMM(fl.retour.depTime)}" onchange="${fn('retour','depTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /><input type="time" value="${cleanTimeHHMM(fl.retour.arrTime)}" onchange="${fn('retour','arrTime','this.value')}" class="crm-input flex-1 min-w-0 py-1 px-1.5 bg-white text-[10.5px]" /></div></div>
+            <div class="sm:col-span-1"><label class="text-[9px] font-bold text-slate-500 block">Vol int.</label><input value="${escapeHtml(fl.internalFlight||'')}" oninput="${fn('meta','internalFlight','this.value')}" placeholder="IST↔NAV" class="crm-input w-full py-1 px-1.5 bg-white text-[10px]" /></div>
+            <div class="sm:col-span-2 pb-0.5"><span class="badge bg-sky-100 text-sky-900 text-[10px] font-bold w-full justify-center">${escapeHtml(fl.baggageLabel)}</span></div>
+          </div>
+        </div>
+      `;
+    }
+
     function switchPackEditorTab(tab) { _packEditorTab = tab; renderPackEditorModal(); }
-    function addPackDepartureRow() { _packDraft.departures.push({ id: Date.now(), depart: '01/02/2027', retour: '08/02/2027', status: 'Ouvert', allotmentMode: 'unlimited', seatCap: 20, cutoff: 'J-9', isHoliday: false, holidaySuppl: 0, customDouble: 0 }); renderPackEditorModal(); }
+    function addPackDepartureRow() {
+      const defStart = '01/02/2027';
+      const newDep = {
+        id: Date.now(),
+        depart: defStart,
+        retour: defStart,
+        airport: _packDraft?.flights?.aller?.from || 'CMN',
+        status: 'Ouvert',
+        allotmentMode: 'unlimited',
+        seatCap: 20,
+        cutoff: 'J-9',
+        isHoliday: false,
+        holidaySuppl: 0,
+        customDouble: 0
+      };
+      const stays = computeDepartureCityStays(_packDraft, newDep);
+      syncDepartureDatesFromStays(newDep, stays);
+      _packDraft.departures.push(newDep);
+      renderPackEditorModal();
+    }
     function syncPackHotelRowFromDb(h) {
       if (!h.hotelIds || !h.hotelIds.length) {
         const match = state.hotelsCatalog.find(x => (h.name || '').toUpperCase().includes(x.name.toUpperCase()));
@@ -35122,9 +35673,9 @@ function doPost(e) {
                           <span class="badge bg-blue-50 text-blue-700 text-[10px]">${od.packages.length} tarifs</span>
                         </div>
                         <div class="flex items-center gap-1.5">
-                          <input value="${od.depart}" oninput="_packDraft.omraDepartures[${dIdx}].depart=this.value" class="crm-input w-24 py-1 text-[11px] font-mono" title="Date départ" />
+                          <input type="date" value="${frToIsoDate(od.depart)}" onchange="setOmraDepStartDate(${dIdx}, this.value)" class="crm-input py-1 px-2 text-[11px] font-mono bg-white" title="Date départ (calendrier)" />
                           <span class="text-slate-400">→</span>
-                          <input value="${od.retour}" oninput="_packDraft.omraDepartures[${dIdx}].retour=this.value" class="crm-input w-24 py-1 text-[11px] font-mono" title="Date retour" />
+                          <input type="date" value="${frToIsoDate(od.retour)}" onchange="_packDraft.omraDepartures[${dIdx}].retour=isoToFrDate(this.value); renderPackEditorModal()" class="crm-input py-1 px-2 text-[11px] font-mono bg-white" title="Date retour (calendrier)" />
                           <button type="button" onclick="_packDraft.omraDepartures[${dIdx}].expanded=!_packDraft.omraDepartures[${dIdx}].expanded; renderPackEditorModal()" class="btn-secondary text-[11px] py-1 px-2.5">${od.expanded ? 'Masquer' : 'Afficher'}</button>
                           ${p.omraDepartures.length > 1 ? `<button type="button" onclick="removeOmraDepartureCard(${dIdx})" class="btn-secondary text-[10px] py-1 px-2 text-rose-600 border-rose-200">Suppr.</button>` : ''}
                         </div>
@@ -35189,14 +35740,14 @@ function doPost(e) {
                                   <div class="flex items-center justify-between">
                                     <span class="font-extrabold text-slate-900 uppercase text-[11px]">${cs.city}</span>
                                     <div class="flex items-center gap-1.5">
-                                      <input type="number" min="1" value="${cs.nights}" oninput="_packDraft.omraDepartures[${dIdx}].cityStays[${cIdx}].nights=Number(this.value)||1" class="w-16 min-w-[64px] px-2 py-1 text-center bg-white border border-slate-200 rounded font-bold text-xs" />
+                                      <input type="number" min="1" value="${cs.nights}" onchange="setOmraCityStayNights(${dIdx}, ${cIdx}, this.value)" class="w-16 min-w-[64px] px-2 py-1 text-center bg-white border border-slate-200 rounded font-bold text-xs" />
                                       <span class="text-[10px] text-slate-600">nuits</span>
                                       ${od.cityStays.length > 1 ? `<button type="button" onclick="removeOmraCityStay(${dIdx},${cIdx})" class="text-rose-500 font-bold text-xs">×</button>` : ''}
                                     </div>
                                   </div>
                                   <div class="grid grid-cols-2 gap-1.5">
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Check-in</label><input type="date" value="${frToIsoDate(cs.checkIn)}" onchange="_packDraft.omraDepartures[${dIdx}].cityStays[${cIdx}].checkIn=isoToFrDate(this.value)" class="crm-input w-full py-1 bg-white text-[10px]" /></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Check-out</label><input type="date" value="${frToIsoDate(cs.checkOut)}" onchange="_packDraft.omraDepartures[${dIdx}].cityStays[${cIdx}].checkOut=isoToFrDate(this.value)" class="crm-input w-full py-1 bg-white text-[10px]" /></div>
+                                    <div><label class="text-[9px] font-bold text-slate-500 block">Check-in</label><input type="date" value="${frToIsoDate(cs.checkIn)}" onchange="setOmraCityStayDate(${dIdx}, ${cIdx}, 'checkIn', this.value)" class="crm-input w-full py-1 bg-white text-[10px]" /></div>
+                                    <div><label class="text-[9px] font-bold text-slate-500 block">Check-out</label><input type="date" value="${frToIsoDate(cs.checkOut)}" onchange="setOmraCityStayDate(${dIdx}, ${cIdx}, 'checkOut', this.value)" class="crm-input w-full py-1 bg-white text-[10px]" /></div>
                                   </div>
                                   <div class="space-y-1">
                                     ${(cs.hotelIds || []).map(hid => {
@@ -35272,15 +35823,29 @@ function doPost(e) {
                 <button type="button" onclick="addOmraDepartureCard()" class="btn-secondary text-[11px] py-1.5 px-3">+ Ajouter une date de départ Omra</button>
               </div>
             ` : `
-            <!-- Dates des départs -->
+            <!-- Vol & Bagages par défaut (appliqués à toutes les dates sauf exception) -->
+            <div class="p-3.5 rounded-xl bg-sky-50/40 border border-sky-200 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-slate-900 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-sky-600 text-white font-extrabold text-[11px] inline-flex items-center justify-center">✈</span>
+                    <span>Vol &amp; Bagages par défaut (appliqués à toutes les dates)</span>
+                  </div>
+                  <div class="text-[10.5px] text-slate-600">Remplissez une seule fois compagnie, aéroports, horaires et bagages. Pour une date exceptionnelle, utilisez « Exception vol » sur cette date.</div>
+                </div>
+                <button type="button" onclick="applyDefaultFlightToAllDepartures()" class="btn-secondary text-[10.5px] py-1 px-2.5 bg-white border-sky-300 text-sky-900 font-bold">Appliquer à toutes les dates</button>
+              </div>
+              ${renderPackFlightFieldsGrid(getEffectiveDepartureFlight(p, null), 'setPackDefaultFlightField', false)}
+            </div>
+
+            <!-- Dates des départs (Calendrier + Séjour par ville De → À + Exceptions) -->
             <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-extrabold text-[11px] inline-flex items-center justify-center">1</span>
-                  <span class="font-extrabold text-slate-900">Dates des départs</span>
+                  <span class="font-extrabold text-slate-900">Dates des départs &amp; nuits par ville</span>
                   <span class="badge bg-slate-100 text-slate-700 text-[10px]">${p.departures.length} dates</span>
                   <span class="badge bg-slate-100 text-slate-700 text-[10px]">${totalFlightsCount} vols</span>
-                  <span class="badge bg-slate-100 text-slate-700 text-[10px]">${totalNightsCount} nuits d'hôtel</span>
                   <span class="badge bg-blue-50 text-blue-700 text-[10px]">${p.hotelGrid.length} hôtel(s)</span>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -35289,40 +35854,74 @@ function doPost(e) {
                 </div>
               </div>
               ${_packShowDatesGrid ? `
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                  ${p.departures.map((d, idx) => `
-                    <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-1.5">
-                      <input value="${d.depart}" oninput="_packDraft.departures[${idx}].depart=this.value" class="crm-input w-24 py-1 text-[11px] font-mono bg-white" title="Date départ" />
-                      <span class="text-slate-400">→</span>
-                      <input value="${d.retour}" oninput="_packDraft.departures[${idx}].retour=this.value" class="crm-input w-24 py-1 text-[11px] font-mono bg-white" title="Date retour" />
-                      <select onchange="_packDraft.departures[${idx}].airport=this.value" class="crm-input w-20 py-1 text-[10px] font-mono font-bold bg-white" title="Aéroport départ (DB)">
-                        ${state.refAirports.map(ap => `<option value="${ap.code}" ${(d.airport||'CMN')===ap.code?'selected':''}>${ap.code}</option>`).join('')}
-                      </select>
-                      <select onchange="_packDraft.departures[${idx}].status=this.value" class="crm-input w-24 py-1 text-[10px] font-bold bg-white">
-                        ${['Ouvert','Sur demande','Complet','Fermé'].map(st => `<option value="${st}" ${(d.status||'Ouvert')===st?'selected':''}>${st}</option>`).join('')}
-                      </select>
-                      <select onchange="_packDraft.departures[${idx}].allotmentMode=this.value; renderPackEditorModal()" class="crm-input w-18 py-1 text-[10px] bg-white" title="Stock">
-                        <option value="unlimited" ${d.allotmentMode==='unlimited'?'selected':''}>Illim.</option>
-                        <option value="limited" ${d.allotmentMode==='limited'?'selected':''}>Limité</option>
-                      </select>
-                      ${d.allotmentMode==='limited' ? `<input type="number" value="${d.seatCap||20}" oninput="_packDraft.departures[${idx}].seatCap=Number(this.value)||0" class="crm-input w-16 min-w-[64px] py-1 px-2 text-xs font-bold bg-white text-center" title="Places" />` : ''}
-                      <button type="button" onclick="removePackDepartureRow(${idx})" class="ml-auto text-rose-500 hover:text-rose-700 font-bold px-1.5">×</button>
-                      ${(() => {
-                        const bi = getDepartureBaggageObj(p, d);
-                        return `
-                        <div class="w-full pt-1.5 mt-1 border-t border-slate-200/70 flex flex-wrap items-center gap-2 text-xs">
-                          <span class="font-bold text-slate-600">Bagages :</span>
-                          <input type="number" min="0" max="5" value="${bi.pcs}" oninput="updatePackDepBaggage(${idx}, 'bagSoutePieces', this.value)" class="crm-input w-16 min-w-[64px] py-1 px-2 text-center font-bold bg-white text-xs" title="Pièces soute" />
-                          <span class="text-slate-400 font-bold">×</span>
-                          <input type="number" min="0" max="60" value="${bi.souteKg}" oninput="updatePackDepBaggage(${idx}, 'bagSouteKg', this.value)" class="crm-input w-16 min-w-[64px] py-1 px-2 text-center font-bold bg-white text-xs" title="Kg soute par pièce" />
-                          <span class="text-slate-600 font-semibold">kg soute +</span>
-                          <input type="number" min="0" max="20" value="${bi.cabKg}" oninput="updatePackDepBaggage(${idx}, 'bagCabineKg', this.value)" class="crm-input w-16 min-w-[64px] py-1 px-2 text-center font-bold bg-white text-xs" title="Kg cabine" />
-                          <span class="text-slate-600 font-semibold">kg cabine</span>
-                          <span id="pkDepBagLbl_${idx}" class="ml-auto badge bg-sky-50 text-sky-800 border border-sky-200 text-[10.5px] font-bold">${escapeHtml(bi.label)}</span>
-                        </div>`;
-                      })()}
-                    </div>
-                  `).join('')}
+                <div class="space-y-2.5">
+                  ${p.departures.map((d, idx) => {
+                    const stays = computeDepartureCityStays(p, d);
+                    const totalN = stays.reduce((s, x) => s + (Number(x.nights) || 0), 0) || (Number(d.nights) || Number(p.durationNights) || 7);
+                    const effFl = getEffectiveDepartureFlight(p, d);
+                    const hasFlExc = Boolean(d.flightOverride);
+                    const hasStayExc = Array.isArray(d.cityStaysOverride) && d.cityStaysOverride.length > 0;
+                    const bi = getDepartureBaggageObj(p, d);
+                    return `
+                    <div class="p-3 rounded-xl bg-slate-50 border ${hasFlExc || hasStayExc ? 'border-amber-300' : 'border-slate-200'} space-y-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-1.5 py-0.5 rounded bg-[#16325C] text-white text-[10px] font-extrabold">#${idx + 1}</span>
+                        <div class="inline-flex items-center gap-1">
+                          <label class="text-[10px] font-bold text-slate-500">Départ</label>
+                          <input type="date" value="${frToIsoDate(d.depart)}" onchange="setPackDepStartDate(${idx}, this.value)" class="crm-input py-1 px-2 text-[11px] font-mono bg-white" title="Choisir date départ (calendrier)" />
+                        </div>
+                        <span class="text-slate-400 font-bold">→</span>
+                        <div class="inline-flex items-center gap-1">
+                          <label class="text-[10px] font-bold text-slate-500">Retour</label>
+                          <input type="date" value="${frToIsoDate(d.retour)}" onchange="setPackDepEndDate(${idx}, this.value)" class="crm-input py-1 px-2 text-[11px] font-mono bg-white" title="Date retour (calculée auto ou modifiable)" />
+                        </div>
+                        <span class="badge ${hasStayExc ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-slate-200 text-slate-800'} text-[10px] font-bold">${totalN} nuits${hasStayExc ? ' (modifié)' : ''}</span>
+                        <select onchange="_packDraft.departures[${idx}].status=this.value" class="crm-input w-24 py-1 text-[10px] font-bold bg-white">
+                          ${['Ouvert','Sur demande','Complet','Fermé'].map(st => `<option value="${st}" ${(d.status||'Ouvert')===st?'selected':''}>${st}</option>`).join('')}
+                        </select>
+                        <select onchange="_packDraft.departures[${idx}].allotmentMode=this.value; renderPackEditorModal()" class="crm-input w-20 py-1 text-[10px] bg-white" title="Stock">
+                          <option value="unlimited" ${d.allotmentMode==='unlimited'?'selected':''}>Illimité</option>
+                          <option value="limited" ${d.allotmentMode==='limited'?'selected':''}>Limité</option>
+                        </select>
+                        ${d.allotmentMode==='limited' ? `<input type="number" value="${d.seatCap||20}" oninput="_packDraft.departures[${idx}].seatCap=Number(this.value)||0" class="crm-input w-16 min-w-[60px] py-1 px-2 text-xs font-bold bg-white text-center" title="Places" />` : ''}
+                        <div class="ml-auto flex items-center gap-1.5">
+                          <span class="badge ${hasFlExc ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-sky-50 text-sky-800 border border-sky-200'} text-[9.5px] font-bold">${hasFlExc ? 'Exception' : 'Std.'} · ${escapeHtml(effFl.aller.from)}→${escapeHtml(effFl.aller.to)} · ${escapeHtml(bi.shortLabel)}</span>
+                          <button type="button" onclick="_packDepExcOpenIdx=(_packDepExcOpenIdx===${idx}?null:${idx}); renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packDepExcOpenIdx===idx ? 'bg-amber-600 text-white border-amber-600' : (hasFlExc ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100')}">Exception vol</button>
+                          <button type="button" onclick="removePackDepartureRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5" title="Supprimer date">×</button>
+                        </div>
+                      </div>
+
+                      <!-- Répartition des nuits par ville (De → À, auto-calculée & modifiable par départ) -->
+                      <div class="pt-1.5 border-t border-slate-200/70 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-[10px] font-bold text-slate-500 uppercase">Répartition par ville (De → À) :</span>
+                          ${hasStayExc ? `<button type="button" onclick="resetPackDepCityStays(${idx})" class="text-[10px] font-bold text-blue-700 hover:underline">Réinitialiser (auto selon le pack)</button>` : `<span class="text-[10px] text-slate-400">Calculé automatiquement selon les villes du pack — modifiable pour cette date</span>`}
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                          ${stays.map((st, sIdx) => `
+                            <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[10.5px]">
+                              <span class="font-extrabold text-[#16325C]">${escapeHtml(st.city)}</span>
+                              <input type="date" value="${frToIsoDate(st.checkIn)}" onchange="setPackDepCityStayDate(${idx}, ${sIdx}, 'checkIn', this.value)" class="border border-slate-200 rounded px-1.5 py-0.5 font-mono text-[10px] bg-slate-50" title="Check-in ${escapeHtml(st.city)}" />
+                              <span class="text-slate-400">→</span>
+                              <input type="date" value="${frToIsoDate(st.checkOut)}" onchange="setPackDepCityStayDate(${idx}, ${sIdx}, 'checkOut', this.value)" class="border border-slate-200 rounded px-1.5 py-0.5 font-mono text-[10px] bg-slate-50" title="Check-out ${escapeHtml(st.city)}" />
+                              <input type="number" min="1" max="60" value="${st.nights}" onchange="setPackDepCityStayNights(${idx}, ${sIdx}, this.value)" class="w-16 min-w-[60px] border border-sky-200 rounded px-1.5 py-0.5 text-center font-mono font-bold text-sky-900 bg-sky-50/50" title="Nombre de nuits" />
+                              <span class="text-slate-500 font-semibold">N</span>
+                            </div>
+                          `).join('')}
+                        </div>
+                      </div>
+
+                      ${_packDepExcOpenIdx === idx ? `
+                        <div class="p-2.5 rounded-lg bg-amber-50/60 border border-amber-200 space-y-2">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10.5px] font-extrabold text-amber-950">Exception Vol &amp; Bagages pour le départ ${d.depart} uniquement</span>
+                            ${hasFlExc ? `<button type="button" onclick="clearPackDepFlightOverride(${idx})" class="text-[10px] font-bold text-rose-700 hover:underline">Revenir au défaut</button>` : ''}
+                          </div>
+                          ${renderPackFlightFieldsGrid(effFl, `setPackDepFlightField(${idx}`, true)}
+                        </div>
+                      ` : ''}
+                    </div>`;
+                  }).join('')}
                 </div>
               ` : ''}
             </div>
@@ -35465,8 +36064,8 @@ function doPost(e) {
                             </td>
                             <td class="whitespace-nowrap">
                               <div class="flex items-center gap-1">
-                                <button type="button" onclick="_packEditFlightDateIdx=(_packEditFlightDateIdx===${dIdx}?null:${dIdx}); renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditFlightDateIdx===dIdx?'bg-blue-600 text-white border-blue-600':'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">2 vols</button>
-                                <span class="px-2 py-1 rounded-md border bg-slate-50 text-slate-600 border-slate-200 text-[10px] font-semibold">${p.durationNights||7} nuits</span>
+                                <button type="button" onclick="_packEditFlightDateIdx=(_packEditFlightDateIdx===${dIdx}?null:${dIdx}); renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditFlightDateIdx===dIdx?'bg-blue-600 text-white border-blue-600':(d.flightOverride?'bg-amber-50 text-amber-800 border-amber-300':'bg-white text-slate-700 border-slate-200 hover:bg-slate-50')}">${d.flightOverride ? 'Exc. vol' : 'Vol std.'}</button>
+                                <span class="px-2 py-1 rounded-md border ${d.cityStaysOverride?'bg-amber-50 text-amber-800 border-amber-200':'bg-slate-50 text-slate-600 border-slate-200'} text-[10px] font-semibold">${d.nights || p.durationNights || 7} nuits</span>
                               </div>
                               <div class="mt-1"><span class="badge bg-sky-50 text-sky-800 border border-sky-200 text-[9.5px] font-bold">${escapeHtml(getDepartureBaggageObj(p, d).shortLabel)}</span></div>
                             </td>
@@ -35490,34 +36089,24 @@ function doPost(e) {
                                 </td>`;
                             }).join('')}
                           </tr>
-                          ${_packEditFlightDateIdx === dIdx ? `
-                            <tr class="bg-blue-50/40">
+                          ${_packEditFlightDateIdx === dIdx ? (() => {
+                            const eff = getEffectiveDepartureFlight(p, d);
+                            return `
+                            <tr class="bg-amber-50/40">
                               <td colspan="${3 + p.roomCats.length}" class="p-3">
                                 <div class="space-y-2">
-                                  <div class="flex items-center justify-between">
-                                    <span class="font-extrabold text-blue-900 text-[11px]">Plan de Vol (DB) — Départ ${d.depart} (${d.airport||'CMN'})</span>
-                                    <button type="button" onclick="_packEditFlightDateIdx=null; renderPackEditorModal()" class="text-[10px] font-bold text-blue-700">Fermer</button>
+                                  <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="font-extrabold text-amber-950 text-[11px]">Exception vol &amp; bagage — Départ ${d.depart} uniquement ${d.flightOverride ? '<span class="badge bg-amber-200 text-amber-900 ml-1">Personnalisé</span>' : '<span class="badge bg-slate-200 text-slate-700 ml-1">Hérite du défaut</span>'}</span>
+                                    <div class="flex items-center gap-2">
+                                      ${d.flightOverride ? `<button type="button" onclick="clearPackDepFlightOverride(${dIdx})" class="text-[10px] font-bold text-rose-700 hover:underline">Revenir au défaut</button>` : ''}
+                                      <button type="button" onclick="_packEditFlightDateIdx=null; renderPackEditorModal()" class="text-[10px] font-bold text-blue-700">Fermer</button>
+                                    </div>
                                   </div>
-                                  <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5">
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Aller N° Vol</label><input value="${p.flights.aller.flightNo}" oninput="_packDraft.flights.aller.flightNo=this.value.toUpperCase()" class="crm-input w-full py-1 bg-white font-mono uppercase text-[11px]" /></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Compagnie (DB)</label><select onchange="_packDraft.flights.aller.airline=this.value; _packDraft.flights.retour.airline=this.value" class="crm-input w-full py-1 bg-white text-[11px]">${state.refAirlines.map(a=>`<option value="${a.name}" ${p.flights.aller.airline===a.name?'selected':''}>${a.code} — ${a.name}</option>`).join('')}</select></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Origine (DB)</label><select onchange="_packDraft.flights.aller.from=this.value" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${state.refAirports.map(ap=>`<option value="${ap.code}" ${p.flights.aller.from===ap.code?'selected':''}>${ap.code}</option>`).join('')}</select></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Destination (DB)</label><select onchange="_packDraft.flights.aller.to=this.value" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${state.refAirports.map(ap=>`<option value="${ap.code}" ${p.flights.aller.to===ap.code?'selected':''}>${ap.code}</option>`).join('')}</select></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Horaires Aller</label><div class="flex gap-1"><input type="time" value="${cleanTimeHHMM(p.flights.aller.depTime)}" onchange="_packDraft.flights.aller.depTime=this.value" class="crm-input w-1/2 py-1 bg-white text-[10px]" /><input type="time" value="${cleanTimeHHMM(p.flights.aller.arrTime)}" onchange="_packDraft.flights.aller.arrTime=this.value" class="crm-input w-1/2 py-1 bg-white text-[10px]" /></div></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Bagages Aller (DB)</label><select onchange="_packDraft.flights.aller.baggage=this.value" class="crm-input w-full py-1 bg-white text-[10px]">${(state.refBaggages.includes(p.flights.aller.baggage)?state.refBaggages:[p.flights.aller.baggage,...state.refBaggages]).map(bg=>`<option value="${bg}" ${p.flights.aller.baggage===bg?'selected':''}>${bg}</option>`).join('')}</select></div>
-                                  </div>
-                                  <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5">
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Retour N° Vol</label><input value="${p.flights.retour.flightNo}" oninput="_packDraft.flights.retour.flightNo=this.value.toUpperCase()" class="crm-input w-full py-1 bg-white font-mono uppercase text-[11px]" /></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Vol Intérieur (opt.)</label><input value="${p.flights.internalFlight||''}" oninput="_packDraft.flights.internalFlight=this.value" placeholder="Ex: Caire ↔ Assouan" class="crm-input w-full py-1 bg-white text-[10px]" /></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Origine (DB)</label><select onchange="_packDraft.flights.retour.from=this.value" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${state.refAirports.map(ap=>`<option value="${ap.code}" ${p.flights.retour.from===ap.code?'selected':''}>${ap.code}</option>`).join('')}</select></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Destination (DB)</label><select onchange="_packDraft.flights.retour.to=this.value" class="crm-input w-full py-1 bg-white font-mono text-[11px]">${state.refAirports.map(ap=>`<option value="${ap.code}" ${p.flights.retour.to===ap.code?'selected':''}>${ap.code}</option>`).join('')}</select></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Horaires Retour</label><div class="flex gap-1"><input type="time" value="${cleanTimeHHMM(p.flights.retour.depTime)}" onchange="_packDraft.flights.retour.depTime=this.value" class="crm-input w-1/2 py-1 bg-white text-[10px]" /><input type="time" value="${cleanTimeHHMM(p.flights.retour.arrTime)}" onchange="_packDraft.flights.retour.arrTime=this.value" class="crm-input w-1/2 py-1 bg-white text-[10px]" /></div></div>
-                                    <div><label class="text-[9px] font-bold text-slate-500 block">Bagages Retour (DB)</label><select onchange="_packDraft.flights.retour.baggage=this.value" class="crm-input w-full py-1 bg-white text-[10px]">${(state.refBaggages.includes(p.flights.retour.baggage)?state.refBaggages:[p.flights.retour.baggage,...state.refBaggages]).map(bg=>`<option value="${bg}" ${p.flights.retour.baggage===bg?'selected':''}>${bg}</option>`).join('')}</select></div>
-                                  </div>
+                                  ${renderPackFlightFieldsGrid(eff, `setPackDepFlightField(${dIdx}`, true)}
                                 </div>
                               </td>
-                            </tr>
-                          ` : ''}
+                            </tr>`;
+                          })() : ''}
                         `;
                       }).join('')}
                     </tbody>
@@ -35577,7 +36166,7 @@ function doPost(e) {
                 { k: 'b2c', title: 'B2C — Vente directe', sub: 'Prix du pack, sans commission.' },
                 { k: 'b2bPartner', title: 'B2B — Agence partenaire', sub: 'Prix du pack payé ; commission fixe (MAD) en suivi uniquement.' },
                 { k: 'b2bReseller', title: 'B2B — Agence revendeur', sub: 'Prix du pack payé ; commission fixe (MAD) en suivi uniquement.' },
-                { k: 'b2bZero', title: 'B2B — Agence à zéro', sub: 'Valeur théorique conservée ; montant à payer 0 MAD, hors CA.' }
+                { k: 'b2bZero', title: 'B2B — Partage / Co-loading (Demi-double & Blocs)', sub: 'Partage de chambre (demi-double) ou de bloc sièges avec d\'autres agences — exclu de la comptabilité (hors CA).' }
               ].map(s => `
                 <label class="p-2.5 rounded-lg border cursor-pointer flex items-start gap-2 transition ${p.sources[s.k] ? 'bg-blue-50/40 border-blue-400' : 'bg-slate-50/50 border-slate-200'}">
                   <input type="checkbox" class="mt-0.5" ${p.sources[s.k]?'checked':''} onchange="_packDraft.sources.${s.k}=this.checked; _packDraft.b2b.openB2B=(_packDraft.sources.b2bPartner||_packDraft.sources.b2bReseller); renderPackEditorModal()" />
@@ -35682,57 +36271,68 @@ function doPost(e) {
             })()}
           </div>
 
-          <!-- 7. ACTIVITÉS / SERVICES NON INCLUS (Catalogue Excursions DB par Ville — Sélection en 1 clic) -->
+          <!-- 7. ACTIVITÉS / SERVICES NON INCLUS (Catalogue Excursions DB filtré par les villes du Pack) -->
+          ${(() => {
+            const packCityNames = getPackDmcCityOptions(p);
+            const scopedExcs = getPackCityScopedExcursions(p);
+            const cityLabelTxt = packCityNames.length ? packCityNames.join(' · ') : (p.dest || '—');
+            return `
           <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div class="font-extrabold text-slate-900">Activités / Excursions non incluses (Catalogue par Ville) <span class="badge bg-slate-100 text-slate-600 ml-1">${p.excursions.length}</span></div>
-                <div class="text-[10.5px] text-slate-500">Cliquez simplement sur une excursion de la ville pour l'ajouter avec son prix d'achat, son prix de vente et son programme complet.</div>
+                <div class="font-extrabold text-slate-900">Activités / Excursions non incluses <span class="badge bg-slate-100 text-slate-600 ml-1">${p.excursions.length}</span></div>
+                <div class="text-[10.5px] text-slate-500">Filtré strictement sur les villes du pack : <b class="text-slate-700">${escapeHtml(cityLabelTxt)}</b>.</div>
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="openReferentialsModal('excursions')" class="btn-secondary text-[11px] py-1 px-2.5 border-indigo-200 text-indigo-700 bg-indigo-50/50">Gérer Catalogue Excursions DB</button>
-                <select onchange="if(this.value){addPackExcursionFromSelect(this.value); this.value='';}" class="crm-input py-1 text-[11px] font-semibold text-blue-700 border-blue-200 bg-blue-50/40">
-                  <option value="">+ Autres villes (DB)</option>
-                  ${state.refExcursions.map(ex => `<option value="${ex.name}">[${ex.city || ex.dest}] ${ex.name} (Achat ${ex.buyPrice} / Vente ${ex.salePrice} MAD)</option>`).join('')}
-                </select>
+                ${scopedExcs.length ? `
+                  <select onchange="if(this.value){addPackExcursionFromSelect(this.value); this.value='';}" class="crm-input py-1 text-[11px] font-semibold text-blue-700 border-blue-200 bg-blue-50/40">
+                    <option value="">+ Ajouter activité (${escapeHtml(cityLabelTxt)})</option>
+                    ${scopedExcs.map(ex => `<option value="${escapeHtml(ex.name)}">[${escapeHtml(ex.city || ex.dest)}] ${escapeHtml(ex.name)} (Achat ${ex.buyPrice} / Vente ${ex.salePrice} MAD)</option>`).join('')}
+                  </select>
+                ` : ''}
               </div>
             </div>
 
-            <!-- Sélecteur rapide en 1 clic des excursions de la ville du Pack -->
-            ${(() => {
-              const packDest = p.dest || 'IST';
-              const cityExcs = state.refExcursions.filter(ex => ex.dest === packDest);
-              if (!cityExcs.length) return '';
-              return `
-                <div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-200 space-y-1.5">
-                  <div class="text-[10px] font-extrabold uppercase tracking-wide text-indigo-900">Excursions disponibles pour cette destination (${packDest}) — Cliquer pour activer / retirer :</div>
-                  <div class="flex flex-wrap gap-1.5">
-                    ${cityExcs.map(ex => {
-                      const isSel = (p.excursions || []).some(x => x.name === ex.name);
-                      const marge = (Number(ex.salePrice)||0) - (Number(ex.buyPrice)||0);
-                      return `
-                        <button type="button" onclick="togglePackExcursionFromDb(${ex.id})" title="${String(ex.details || '').replace(/"/g, '&quot;')}" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold transition text-left ${isSel ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50'}">
-                          <span>${isSel ? 'Sélectionnée : ' : '+ '}${ex.name}</span>
-                          <span class="ml-1.5 text-[9.5px] font-mono ${isSel ? 'text-indigo-100' : 'text-slate-500'}">Achat ${ex.buyPrice} | Vente ${ex.salePrice} (+${marge})</span>
-                        </button>`;
-                    }).join('')}
-                  </div>
-                </div>`;
-            })()}
+            <!-- Sélecteur rapide en 1 clic des excursions des villes du Pack -->
+            ${scopedExcs.length ? `
+              <div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-200 space-y-1.5">
+                <div class="text-[10px] font-extrabold uppercase tracking-wide text-indigo-900">Activités disponibles pour ${escapeHtml(cityLabelTxt)} — Cliquer pour activer / retirer :</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${scopedExcs.map(ex => {
+                    const isSel = (p.excursions || []).some(x => x.name === ex.name);
+                    const marge = (Number(ex.salePrice)||0) - (Number(ex.buyPrice)||0);
+                    return `
+                      <button type="button" onclick="togglePackExcursionFromDb(${ex.id})" title="${escapeHtml(String(ex.details || ''))}" class="px-2.5 py-1 rounded-lg border text-[10.5px] font-bold transition text-left ${isSel ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50'}">
+                        <span>${isSel ? '✓ ' : '+ '}${escapeHtml(ex.name)}</span>
+                        <span class="ml-1 text-[9.5px] opacity-80">${escapeHtml(ex.city || ex.dest)}</span>
+                        <span class="ml-1.5 text-[9.5px] font-mono ${isSel ? 'text-indigo-100' : 'text-slate-500'}">Achat ${ex.buyPrice} | Vente ${ex.salePrice} (+${marge})</span>
+                      </button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : `
+              <div class="p-2.5 rounded-lg bg-amber-50/60 border border-amber-200 text-[11px] text-amber-900">
+                Aucune activité extra trouvée en DB pour <b>${escapeHtml(cityLabelTxt)}</b>. Ajoutez-en depuis « Gérer Catalogue Excursions DB ».
+              </div>
+            `}
             <div class="space-y-1.5">
-              ${p.excursions.map((e, idx) => `
+              ${p.excursions.map((e, idx) => {
+                const rowOpts = scopedExcs.some(x => x.name === e.name) ? scopedExcs : [{ dest: p.dest, city: cityLabelTxt, name: e.name }, ...scopedExcs];
+                return `
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center bg-slate-50/60 p-1.5 rounded-lg border border-slate-200">
                   <div class="sm:col-span-7 flex items-center gap-1.5">
                     <button type="button" onclick="removePackExcursionRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1">×</button>
                     <select onchange="setPackExcursionFromDb(${idx}, this.value)" class="crm-input flex-1 py-1 text-[11px] font-semibold bg-white">
-                      ${(state.refExcursions.some(x => x.name === e.name) ? state.refExcursions : [{ dest: p.dest, name: e.name }, ...state.refExcursions]).map(ex => `<option value="${ex.name}" ${e.name===ex.name?'selected':''}>[${ex.dest}] ${ex.name}</option>`).join('')}
+                      ${rowOpts.map(ex => `<option value="${escapeHtml(ex.name)}" ${e.name===ex.name?'selected':''}>[${escapeHtml(ex.city || ex.dest)}] ${escapeHtml(ex.name)}</option>`).join('')}
                     </select>
                   </div>
                   <div class="sm:col-span-2"><input type="number" value="${e.buyPrice||0}" oninput="_packDraft.excursions[${idx}].buyPrice=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] bg-white" title="Prix d'achat (MAD)" placeholder="Achat" /></div>
                   <div class="sm:col-span-3"><input type="number" value="${e.salePrice||0}" oninput="_packDraft.excursions[${idx}].salePrice=Number(this.value)||0" class="crm-input w-full py-1 text-[11px] font-bold bg-white" title="Prix de vente (MAD)" placeholder="Vente MAD" /></div>
-                </div>
-              `).join('')}
-            </div>
+                </div>`;
+              }).join('')}
+            </div>`;
+          })()}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <div class="p-2.5 rounded-lg bg-amber-50/40 border border-amber-200 space-y-1.5">
@@ -35813,9 +36413,14 @@ function doPost(e) {
           recalcDossierTotals(resItem);
         }
       });
+      const dmcWarnings = typeof computePackDmcWarnings === 'function' ? computePackDmcWarnings(_packDraft) : [];
       logAudit(`Package enregistré : ${_packDraft.name} (${_packDraft.dates} dates, ${_packDraft.hotels} hôtels)`);
       closeModal();
-      showToast(`Package "${_packDraft.name}" enregistré !`, 'success');
+      if (dmcWarnings.length) {
+        showToast(`Package "${_packDraft.name}" enregistré (⚠ ${dmcWarnings.length} alerte(s) DMC : ${dmcWarnings[0].short})`, 'warn');
+      } else {
+        showToast(`Package "${_packDraft.name}" enregistré !`, 'success');
+      }
       renderApp();
     }
 
