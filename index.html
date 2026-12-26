@@ -36457,6 +36457,19 @@ function doPost(e) {
       return keys.map(k => MEAL_REGIME_OPTIONS.find(m => m.key === k)?.label || k).join(' + ');
     }
 
+    function formatMealShort(arr) {
+      const keys = normalizeMealArray(arr);
+      if (!keys.length) return 'LS';
+      const has = k => keys.includes(k);
+      if (has('AI')) return 'AI';
+      const sorted = ['PDJ','DEJ','DIN','FTOUR','SHOUR'].filter(has);
+      const sig = sorted.join('+');
+      if (sig === 'PDJ+DEJ+DIN') return 'PC';
+      if (sig === 'PDJ+DIN' || sig === 'PDJ+DEJ') return 'DP';
+      if (sig === 'DEJ+DIN') return 'DP';
+      return sorted.map(k => ({PDJ:'PDJ',DEJ:'DÉJ',DIN:'DÎN',FTOUR:'FTOUR',SHOUR:'SHOUR'}[k])).join('+');
+    }
+
     function renderMealCheckboxesHtml(selectedMeals, onchangeJsExpr) {
       const keys = normalizeMealArray(selectedMeals);
       return `<div class="flex flex-wrap items-center gap-1">
@@ -39730,11 +39743,11 @@ function doPost(e) {
               <!-- Hotel Pill Tabs (avec badge régime actuel) -->
               <div class="flex flex-wrap gap-1.5">
                 ${p.hotelGrid.map((h, hi) => {
-                  const hBoard = formatMealArray(h.meals !== undefined ? h.meals : h.board);
+                  const hBoardFull = formatMealArray(h.meals !== undefined ? h.meals : h.board); const hBoard = formatMealShort(h.meals !== undefined ? h.meals : h.board);
                   return `
                   <button type="button" onclick="_packActiveHotelIdx=${hi}; _packEditFlightDateIdx=null; _packEditStayDateIdx=null; _packEditBoardDateIdx=null; renderPackEditorModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${hi===_packActiveHotelIdx ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
                     ${h.name} <span class="opacity-80 text-[10px] ml-1">${h.stars}</span>
-                    <span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold ${hi===_packActiveHotelIdx ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">${escapeHtml(hBoard)}</span>
+                    <span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold ${hi===_packActiveHotelIdx ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}" title="${escapeHtml(hBoardFull)}">${escapeHtml(hBoard)}</span>
                   </button>`;
                 }).join('')}
               </div>
@@ -39899,7 +39912,7 @@ function doPost(e) {
                       ${p.departures.map((d, dIdx) => {
                         const isUnavail = (activeH.unavailDates||[]).includes(d.depart);
                         const hasBoardExc = Boolean(p.dateHotelMeals && Object.prototype.hasOwnProperty.call(p.dateHotelMeals, `${d.depart}__${_packActiveHotelIdx}`));
-                        const effBoardLbl = formatMealArray(getEffectivePackHotelMeals(p, _packActiveHotelIdx, d.depart));
+                        const effBoardLbl = formatMealArray(getEffectivePackHotelMeals(p, _packActiveHotelIdx, d.depart)); const effBoardShort = formatMealShort(getEffectivePackHotelMeals(p, _packActiveHotelIdx, d.depart));
                         return `
                           <tr class="${isUnavail ? 'bg-rose-50/40 opacity-75' : ''}">
                             <td class="whitespace-nowrap">
@@ -39914,7 +39927,7 @@ function doPost(e) {
                             <td class="whitespace-nowrap">
                               <div class="flex items-center gap-1">
                                 <button type="button" onclick="_packEditFlightDateIdx=(_packEditFlightDateIdx===${dIdx}?null:${dIdx}); _packEditBoardDateIdx=null; renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditFlightDateIdx===dIdx?'bg-blue-600 text-white border-blue-600':(d.flightOverride?'bg-amber-50 text-amber-800 border-amber-300':'bg-white text-slate-700 border-slate-200 hover:bg-slate-50')}">${d.flightOverride ? 'Exc. vol' : 'Vol std.'}</button>
-                                <button type="button" onclick="_packEditBoardDateIdx=(_packEditBoardDateIdx===${dIdx}?null:${dIdx}); _packEditFlightDateIdx=null; renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditBoardDateIdx===dIdx?'bg-emerald-600 text-white border-emerald-600':(hasBoardExc?'bg-amber-50 text-amber-900 border-amber-300':'bg-emerald-50/60 text-emerald-800 border-emerald-200 hover:bg-emerald-100')}" title="Régime pour cette période : ${escapeHtml(effBoardLbl)}">${escapeHtml(effBoardLbl)}${hasBoardExc ? ' (Exc.)' : ''}</button>
+                                <button type="button" onclick="_packEditBoardDateIdx=(_packEditBoardDateIdx===${dIdx}?null:${dIdx}); _packEditFlightDateIdx=null; renderPackEditorModal()" class="px-2 py-1 rounded-md border text-[10px] font-bold ${_packEditBoardDateIdx===dIdx?'bg-emerald-600 text-white border-emerald-600':(hasBoardExc?'bg-amber-50 text-amber-900 border-amber-300':'bg-emerald-50/60 text-emerald-800 border-emerald-200 hover:bg-emerald-100')}" title="Régime pour cette période : ${escapeHtml(effBoardLbl)}">${escapeHtml(effBoardShort)}${hasBoardExc ? ' (Exc.)' : ''}</button>
                                 <span class="px-2 py-1 rounded-md border ${d.cityStaysOverride?'bg-amber-50 text-amber-800 border-amber-200':'bg-slate-50 text-slate-600 border-slate-200'} text-[10px] font-semibold">${d.nights || p.durationNights || 7} nuits</span>
                               </div>
                               <div class="mt-1"><span class="badge bg-sky-50 text-sky-800 border border-sky-200 text-[9.5px] font-bold">${escapeHtml(getDepartureBaggageObj(p, d).shortLabel)}</span></div>
