@@ -15500,29 +15500,29 @@ function doPost(e) {
                 <table class="crm-table text-xs">
                   <thead>
                     <tr>
-                      <th class="whitespace-nowrap align-bottom">MODE DE PAIEMENT</th>
-                      ${activeCaissesRef.map(c => `<th class="text-center align-bottom px-1.5" style="min-width:74px;"><div class="text-[10px] font-extrabold leading-tight text-slate-800">${escapeHtml(c.name)}</div><div class="text-[9px] font-semibold text-slate-400">${escapeHtml(c.type || '')}</div></th>`).join('')}
-                      <th class="text-right align-bottom">ACTIONS</th>
+                      <th class="whitespace-nowrap align-bottom">CAISSE / BANQUE</th>
+                      ${(state.refPaymentMethods || []).map((m, idx) => {
+                        const rule = getPaymentModeRuleLabel(m);
+                        return `<th class="text-center align-bottom px-1.5" style="min-width:78px;" title="${escapeHtml(rule.label)}"><div class="text-[10px] font-extrabold leading-tight text-slate-800">${escapeHtml(m)}</div><div class="mt-0.5"><button type="button" onclick="renameRefPaymentMode(${idx})" class="text-[9px] text-blue-600 hover:underline">Renommer</button> · <button type="button" onclick="deleteRefPaymentMode(${idx})" class="text-[9px] text-rose-600 hover:underline">Suppr.</button></div></th>`;
+                      }).join('')}
+                      <th class="text-center align-bottom">NB</th>
                     </tr>
                   </thead>
                   <tbody>
-                    ${(state.refPaymentMethods || []).map((m, idx) => {
-                      const rule = getPaymentModeRuleLabel(m);
-                      const safeM = String(m).replace(/'/g, "\\'");
+                    ${activeCaissesRef.map(c => {
+                      const nb = (state.refPaymentMethods || []).filter(m => getAllowedModesForCaisse(c).some(x => String(x).toLowerCase() === String(m).toLowerCase())).length;
                       return `
                       <tr>
-                        <td class="whitespace-nowrap"><div class="font-extrabold text-slate-900">${escapeHtml(m)}</div><span class="badge ${rule.cls} border text-[9px] font-bold">${escapeHtml(rule.label)}</span></td>
-                        ${activeCaissesRef.map(c => {
+                        <td class="whitespace-nowrap"><div class="font-extrabold text-slate-900">${escapeHtml(c.name)}</div><div class="text-[9px] font-semibold text-slate-400">${escapeHtml(c.type || '')} · ${escapeHtml(c.currency || '')}</div></td>
+                        ${(state.refPaymentMethods || []).map(m => {
+                          const safeM = String(m).replace(/'/g, "\\'");
                           const ok = isPaymentModeCompatibleWithCaisseType(m, c.type);
                           const isLinked = getAllowedModesForCaisse(c).some(x => String(x).toLowerCase() === String(m).toLowerCase());
                           return ok
                             ? `<td class="text-center"><input type="checkbox" ${isLinked ? 'checked' : ''} onchange="togglePaymentModeOnCaisse('${safeM}', ${c.id})" class="accent-emerald-600 w-4 h-4 cursor-pointer" title="${escapeHtml(m)} sur ${escapeHtml(c.name)}" /></td>`
                             : `<td class="text-center text-slate-300" title="Incompatible avec le type « ${escapeHtml(c.type || '')} »">—</td>`;
                         }).join('')}
-                        <td class="text-right whitespace-nowrap">
-                          <button type="button" onclick="renameRefPaymentMode(${idx})" class="btn-secondary text-[10px] py-0.5 px-2 text-blue-700 border-blue-200">Renommer</button>
-                          <button type="button" onclick="deleteRefPaymentMode(${idx})" class="btn-secondary text-[10px] py-0.5 px-2 text-rose-600 border-rose-200 ml-1">Suppr.</button>
-                        </td>
+                        <td class="text-center font-mono font-extrabold ${nb ? 'text-emerald-700' : 'text-rose-600'}">${nb}</td>
                       </tr>`;
                     }).join('')}
                   </tbody>
