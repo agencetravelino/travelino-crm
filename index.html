@@ -1539,7 +1539,7 @@
         clientSearch: '', clientSource: '', clientAgency: '',
         agenceSearch: '', agenceCity: '', agenceStatus: '',
         packStatus: '', packArchived: false,
-        resSearch: '', resPack: '', resDate: '', resAgence: '', resSource: '', resStatus: '', resBillet: '', resViewMode: 'travelers',
+        resSearch: '', resPack: '', resDate: '', resAgence: '', resSource: '', resStatus: '', resBillet: '', resViewMode: 'travelers', resPage: 1, resPageSize: 20,
         devisSearch: '', devisStatus: '',
         billSearch: '', billPack: '', billSupplier: '', billAirline: '', billStatus: '',
         departsSearch: '',
@@ -12857,6 +12857,9 @@ function doPost(e) {
 
     function setStrictFilter(stateKey, val, siblingStateKeys) {
       state.filters[stateKey] = val;
+      if (String(stateKey || '').startsWith('res') && stateKey !== 'resPage' && stateKey !== 'resPageSize') {
+        state.filters.resPage = 1;
+      }
       // renderApp() will run computeCascadingFacets which strictly prunes any incompatible sibling filters
       renderApp();
     }
@@ -20928,6 +20931,13 @@ function doPost(e) {
       const bilF = resActive.billet;
       const rf = resCascade.facets;
       const rows = resCascade.filtered;
+      const pageSize = Math.max(1, Number(state.filters.resPageSize) || 20);
+      const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+      const curPage = Math.min(totalPages, Math.max(1, Number(state.filters.resPage) || 1));
+      state.filters.resPage = curPage;
+      const pageStart = (curPage - 1) * pageSize;
+      const pageEnd = Math.min(rows.length, pageStart + pageSize);
+      const pagedRows = rows.slice(pageStart, pageEnd);
 
       const cntAll = rf.cat.total;
       const cntPack = rf.cat.counts['PACK'] || 0;
@@ -21114,26 +21124,26 @@ function doPost(e) {
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
             <div class="flex flex-wrap items-center gap-2">
               <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
-                <button onclick="state.filters.resCategory='ALL'; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='ALL'?'bg-[#16325C] text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Tous (${cntAll})</button>
-                <button onclick="state.filters.resCategory='PACK'; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='PACK'?'bg-blue-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Avec Pack (${cntPack})</button>
-                <button onclick="state.filters.resCategory='SANS_PACK'; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='SANS_PACK'?'bg-amber-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Sans Pack (${cntSansPack})</button>
-                <button onclick="state.filters.resCategory='FIT'; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='FIT'?'bg-indigo-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">À la Carte / FIT (${cntFit})</button>
+                <button onclick="state.filters.resCategory='ALL'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='ALL'?'bg-[#16325C] text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Tous (${cntAll})</button>
+                <button onclick="state.filters.resCategory='PACK'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='PACK'?'bg-blue-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Avec Pack (${cntPack})</button>
+                <button onclick="state.filters.resCategory='SANS_PACK'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='SANS_PACK'?'bg-amber-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">Sans Pack (${cntSansPack})</button>
+                <button onclick="state.filters.resCategory='FIT'; state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${catF==='FIT'?'bg-indigo-600 text-white shadow-sm':'text-slate-600 hover:bg-white/70'}">À la Carte / FIT (${cntFit})</button>
                 ${(() => {
                   const cntCancelled = allUnified.filter(x => isResCancelled(x)).length;
                   const isCancF = /^annul/i.test(stF || '') || stF === '__CANCELLED__';
-                  return `<button onclick="state.filters.resStatus = (state.filters.resStatus === '__CANCELLED__' ? '' : '__CANCELLED__'); renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${isCancF ? 'bg-rose-600 text-white shadow-sm' : (cntCancelled > 0 ? 'text-rose-700 bg-rose-50 hover:bg-rose-100' : 'text-slate-500 hover:bg-white/70')}">Annulées (${cntCancelled})</button>`;
+                  return `<button onclick="state.filters.resStatus = (state.filters.resStatus === '__CANCELLED__' ? '' : '__CANCELLED__'); state.filters.resPage=1; renderApp()" class="px-3 py-1 rounded-lg font-bold transition ${isCancF ? 'bg-rose-600 text-white shadow-sm' : (cntCancelled > 0 ? 'text-rose-700 bg-rose-50 hover:bg-rose-100' : 'text-slate-500 hover:bg-white/70')}">Annulées (${cntCancelled})</button>`;
                 })()}
               </div>
               <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
-                <button onclick="state.filters.resViewMode='travelers'; renderApp()" class="px-2.5 py-1 rounded-lg font-bold ${viewMode==='travelers'?'bg-white text-blue-700 shadow-sm':'text-slate-600'}">Tous les voyageurs (${totalPax})</button>
-                <button onclick="state.filters.resViewMode='dossiers'; renderApp()" class="px-2.5 py-1 rounded-lg font-bold ${viewMode==='dossiers'?'bg-white text-blue-700 shadow-sm':'text-slate-600'}">Dossiers groupés (${rows.length})</button>
+                <button onclick="state.filters.resViewMode='travelers'; state.filters.resPage=1; renderApp()" class="px-2.5 py-1 rounded-lg font-bold ${viewMode==='travelers'?'bg-white text-blue-700 shadow-sm':'text-slate-600'}">Tous les voyageurs (${totalPax})</button>
+                <button onclick="state.filters.resViewMode='dossiers'; state.filters.resPage=1; renderApp()" class="px-2.5 py-1 rounded-lg font-bold ${viewMode==='dossiers'?'bg-white text-blue-700 shadow-sm':'text-slate-600'}">Dossiers groupés (${rows.length})</button>
               </div>
             </div>
-            ${(q || catF !== 'ALL' || packF || dateF || srcF || agF || stF || bilF) ? `<button onclick="state.filters.resCategory='ALL'; state.filters.resSearch=''; state.filters.resPack=''; state.filters.resDate=''; state.filters.resSource=''; state.filters.resAgence=''; state.filters.resStatus=''; state.filters.resBillet=''; renderApp()" class="text-xs text-rose-600 font-bold hover:underline">Réinitialiser les filtres</button>` : ''}
+            ${(q || catF !== 'ALL' || packF || dateF || srcF || agF || stF || bilF) ? `<button onclick="state.filters.resCategory='ALL'; state.filters.resSearch=''; state.filters.resPack=''; state.filters.resDate=''; state.filters.resSource=''; state.filters.resAgence=''; state.filters.resStatus=''; state.filters.resBillet=''; state.filters.resPage=1; renderApp()" class="text-xs text-rose-600 font-bold hover:underline">Réinitialiser les filtres</button>` : ''}
           </div>
 
           <div class="flex flex-wrap gap-2">
-            <input value="${state.filters.resSearch}" oninput="state.filters.resSearch=this.value; renderApp()" placeholder="Rechercher n'importe quel voyageur (principal ou accompagnant), dossier, agence..." class="crm-input flex-1 min-w-[220px]" />
+            <input value="${state.filters.resSearch}" oninput="state.filters.resSearch=this.value; state.filters.resPage=1; renderApp()" placeholder="Rechercher n'importe quel voyageur (principal ou accompagnant), dossier, agence..." class="crm-input flex-1 min-w-[220px]" />
             <select onchange="setStrictFilter('resPack', this.value)" class="crm-input text-xs font-semibold ${packF?'border-blue-500 bg-blue-50/40':''}">
               <option value="">Tous les packs (${allPacks.length})</option>
               ${allPacks.map(pk => `<option value="${pk}" ${packF===pk?'selected':''}>${pk} (${rf.pack.counts[pk]})</option>`).join('')}
@@ -21164,7 +21174,7 @@ function doPost(e) {
             <table class="crm-table crm-table-res">
               <thead><tr>${state.visibleResCols.map(c => `<th data-col="${c}">${c}</th>`).join('')}<th data-col="ACTIONS">ACTIONS</th></tr></thead>
               <tbody>
-                ${rows.length ? rows.map((r, rIdx) => {
+                ${pagedRows.length ? pagedRows.map((r, rIdx) => {
                   const mainMap = cellMap(r, null, false);
                   const groupTints = [
                     { bg: 'background:#F6FAFF;', border: 'border-l-[3px] border-l-sky-400' },
@@ -21199,6 +21209,23 @@ function doPost(e) {
               </tbody>
             </table>
           </div>
+          ${rows.length > 0 ? `
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs">
+              <div class="text-slate-600">
+                Affichage <strong class="text-slate-900">${pageStart + 1}–${pageEnd}</strong> sur <strong class="text-slate-900">${rows.length}</strong> réservation(s)
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select onchange="state.filters.resPageSize=Number(this.value)||20; state.filters.resPage=1; renderApp()" class="crm-input text-xs py-1 px-2 font-semibold" title="Nombre de réservations par page">
+                  <option value="20" ${pageSize===20?'selected':''}>20 / page</option>
+                  <option value="50" ${pageSize===50?'selected':''}>50 / page</option>
+                  <option value="100" ${pageSize===100?'selected':''}>100 / page</option>
+                  <option value="9999" ${pageSize>=9999?'selected':''}>Tout</option>
+                </select>
+                <button type="button" ${curPage<=1?'disabled':''} onclick="state.filters.resPage=${Math.max(1, curPage-1)}; renderApp()" class="btn-secondary text-xs py-1 px-2.5 ${curPage<=1?'opacity-40 cursor-not-allowed':''}">Précédent</button>
+                ${Array.from({ length: totalPages }, (_, i) => i + 1).map(p => `<button type="button" onclick="state.filters.resPage=${p}; renderApp()" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${p===curPage?'bg-blue-600 text-white border-blue-600':'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${p}</button>`).join('')}
+                <button type="button" ${curPage>=totalPages?'disabled':''} onclick="state.filters.resPage=${Math.min(totalPages, curPage+1)}; renderApp()" class="btn-secondary text-xs py-1 px-2.5 ${curPage>=totalPages?'opacity-40 cursor-not-allowed':''}">Suivant</button>
+              </div>
+            </div>` : ''}
         </div>
       `;
     }
