@@ -13455,15 +13455,19 @@ function doPost(e) {
         contentHtml = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             ${(() => {
-              const b2bRes = state.reservations.filter(r => r.status !== 'Annulé' && (r.source === 'B2B Revendeur' || r.source === 'Partenaire B2C' || (r.agence && r.agence !== 'Direct')));
+              const revRes = state.reservations.filter(r => !isResCancelled(r) && r.source === 'B2B Revendeur');
+              const partRes = state.reservations.filter(r => !isResCancelled(r) && r.source === 'B2B Partenaire');
+              const b2bRes = state.reservations.filter(r => !isResCancelled(r) && (r.source === 'B2B Revendeur' || r.source === 'Partenaire B2C' || r.source === 'B2B Partenaire' || (r.agence && r.agence !== 'Direct')));
               const caB2b = b2bRes.reduce((a, r) => a + computeResFinances(r).prixPublic, 0);
-              const commB2b = b2bRes.reduce((a, r) => a + computeResFinances(r).commission, 0);
+              const commRev = revRes.reduce((a, r) => a + computeResFinances(r).commission, 0);
+              const commPart = partRes.reduce((a, r) => a + computeResFinances(r).commission, 0);
+              const netPartDue = partRes.reduce((a, r) => a + (computeResFinances(r).partenaireDue || 0), 0);
               const resteB2b = b2bRes.reduce((a, r) => a + computeResFinances(r).reste, 0);
               return `
-            ${kpiCard('Revendeurs actifs', revendeurs.length + ' agences', 'building-2', 'bg-purple-50 text-purple-600', `${b2bRes.length} dossier(s) B2B actifs`)}
-            ${kpiCard('CA apporté (Revendeurs)', fmtMad(caB2b), 'trending-up', 'bg-blue-50 text-blue-600', 'Calculé depuis Réservations')}
-            ${kpiCard('Commissions B2B', fmtMad(commB2b), 'percent', 'bg-rose-50 text-rose-600', 'Dues / déduites aux revendeurs')}
-            ${kpiCard('Solde net à recevoir', fmtMad(resteB2b), 'arrow-down-left', 'bg-emerald-50 text-emerald-600', 'Reste dû réel B2B')}`;
+            ${kpiCard('Agences B2B actives', revendeurs.length + ' rev.', 'building-2', 'bg-purple-50 text-purple-600', `${revRes.length} Rev. · ${partRes.length} Part. (${b2bRes.length} doss.)`)}
+            ${kpiCard('CA B2B (Prix Public)', fmtMad(caB2b), 'trending-up', 'bg-blue-50 text-blue-600', 'Revendeurs + Partenaires')}
+            ${kpiCard('Comm. Revendeurs Dues', fmtMad(commRev), 'percent', 'bg-rose-50 text-rose-600', commPart > 0 ? `Partenaires : +${fmtMad(commPart)} gagnée` : 'Dues / déduites aux revendeurs')}
+            ${kpiCard('Solde net à recevoir', fmtMad(resteB2b), 'arrow-down-left', 'bg-emerald-50 text-emerald-600', netPartDue > 0 ? `Dont Net Part. à payer : ${fmtMad(netPartDue)}` : 'Reste dû réel B2B')}`;
             })()}
           </div>
 
@@ -17536,6 +17540,7 @@ function doPost(e) {
       let target = prixPublic;
       let reste = Math.max(0, prixPublic - paye);
       let commDue = 0;
+      let partenaireDue = 0;
       let commStatus = '—';
       let commBadgeClass = 'bg-slate-100 text-slate-500';
       let status = 'En attente';
@@ -17571,13 +17576,23 @@ function doPost(e) {
         if (mode === 'partenaire_encaisse') {
           target = commission;
           reste = Math.max(0, commission - paye);
-          commStatus = reste === 0 ? `Comm. Travelino encaissée (+${fmtMad(commission)})` : `Comm. à recevoir : ${fmtMad(reste)}`;
-          commBadgeClass = reste === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-teal-50 text-teal-800';
+          partenaireDue = 0;
+          commStatus = reste === 0 ? `Comm. encaissée (+${fmtMad(commission)})` : `Comm. à recevoir : ${fmtMad(reste)}`;
+          commBadgeClass = reste === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-800';
         } else {
           target = prixPublic;
           reste = Math.max(0, prixPublic - paye);
-          commStatus = `Comm. Travelino : +${fmtMad(commission)} (Net Part. ${fmtMad(netPartenaire)})`;
-          commBadgeClass = 'bg-teal-50 text-teal-800';
+          partenaireDue = (!r.partenaireRegle && netPartenaire > 0) ? netPartenaire : 0;
+          if (r.partenaireRegle) {
+            commStatus = `Net Part. reversé`;
+            commBadgeClass = 'bg-emerald-50 text-emerald-700';
+          } else if (netPartenaire > 0) {
+            commStatus = `Net Part. à payer : ${fmtMad(netPartenaire)}`;
+            commBadgeClass = 'bg-rose-50 text-rose-700';
+          } else {
+            commStatus = `Comm. Travelino : +${fmtMad(commission)}`;
+            commBadgeClass = 'bg-teal-50 text-teal-800';
+          }
         }
         status = reste === 0 ? 'Payé' : (paye > 0 ? 'Partiel' : 'En attente');
       } else {
@@ -17589,9 +17604,11 @@ function doPost(e) {
       if (isResCancelled(r)) {
         status = r.status;
         reste = 0;
+        commDue = 0;
+        partenaireDue = 0;
       }
       const resteEncaisse = isResCancelled(r) ? 0 : Math.max(0, target - validatedPaye);
-      return { prixPublic, commission, netAgence, netPartenaire, paye, validatedPaye, pendingPaye, payCount: activePays.length, target, reste, resteEncaisse, mode, isB2BRev, isB2BPart, commDue, commStatus, commBadgeClass, status, isCancelled: isResCancelled(r) };
+      return { prixPublic, commission, netAgence, netPartenaire, partenaireDue, partenaireRegle: Boolean(r.partenaireRegle), paye, validatedPaye, pendingPaye, payCount: activePays.length, target, reste, resteEncaisse, mode, isB2BRev, isB2BPart, commDue, commStatus, commBadgeClass, status, isCancelled: isResCancelled(r) };
     }
 
     function recalcDossierTotals(r) {
@@ -17676,8 +17693,20 @@ function doPost(e) {
       if (r.source === 'B2B Revendeur') {
         r.commission = commAdlSum + commEnfSum + commBebSum;
       } else if (r.source === 'B2B Partenaire') {
-        const cpp = Number(r.commPerPax);
-        if (!isNaN(cpp) && cpp >= 0) r.commission = cpp * paxCount;
+        const hasAgeOvr = (r.commAdultOverride !== undefined && r.commAdultOverride !== '' && r.commAdultOverride !== null)
+          || (r.commChildOverride !== undefined && r.commChildOverride !== '' && r.commChildOverride !== null)
+          || (r.commInfantOverride !== undefined && r.commInfantOverride !== '' && r.commInfantOverride !== null);
+        const rawCpp = r.commPerPax;
+        const cpp = (rawCpp !== undefined && rawCpp !== '' && rawCpp !== null) ? Number(rawCpp) : NaN;
+        if (hasAgeOvr) {
+          const pAdl = (r.commAdultOverride !== undefined && r.commAdultOverride !== '' && r.commAdultOverride !== null) ? Math.max(0, Number(r.commAdultOverride) || 0) : (!isNaN(cpp) && cpp >= 0 ? cpp : 0);
+          const pEnf = (r.commChildOverride !== undefined && r.commChildOverride !== '' && r.commChildOverride !== null) ? Math.max(0, Number(r.commChildOverride) || 0) : (!isNaN(cpp) && cpp >= 0 ? cpp : 0);
+          const pBeb = (r.commInfantOverride !== undefined && r.commInfantOverride !== '' && r.commInfantOverride !== null) ? Math.max(0, Number(r.commInfantOverride) || 0) : 0;
+          r.commission = (nAdl * pAdl) + (nEnf * pEnf) + (nBeb * pBeb);
+        } else if (!isNaN(cpp) && cpp >= 0) {
+          const payingPax = Math.max(0, nAdl + nEnf);
+          r.commission = cpp * (payingPax > 0 ? payingPax : paxCount);
+        }
       } else {
         r.commission = 0;
       }
@@ -18556,7 +18585,7 @@ function doPost(e) {
       const b2bBlock = f.isB2BRev ? `
         <div class="p-3.5 rounded-xl border ${f.mode==='net_agence'?'border-blue-200 bg-blue-50/50':'border-rose-200 bg-rose-50/50'} space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="font-extrabold text-slate-900">Règlement B2B — ${r.agence || 'Agence Revendeur'}</div>
+            <div class="font-extrabold text-slate-900">Règlement B2B Revendeur — ${escapeHtml(r.agence || 'Agence Revendeur')}</div>
             <span class="badge ${f.commBadgeClass}">${f.commStatus}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -18566,12 +18595,28 @@ function doPost(e) {
             <div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-slate-400">${f.mode==='net_agence'?'Reste Net Agence':'Reste Client'}</div><div class="font-extrabold ${f.reste===0?'text-emerald-700':'text-rose-600'}">${fmtMad(f.reste)}</div></div>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="switchResB2BMode('${r.id}', '${f.mode==='net_agence'?'direct_client':'net_agence'}')" class="btn-secondary text-[11px] py-1 px-2.5">Basculer vers ${f.mode==='net_agence'?'Client direct (Brut)':'Agence (Net déduit)'}
-            </button>
+            <button onclick="switchResB2BMode('${r.id}', '${f.mode==='net_agence'?'direct_client':'net_agence'}')" class="btn-secondary text-[11px] py-1 px-2.5">Basculer vers ${f.mode==='net_agence'?'Client direct (Brut)':'Agence (Net déduit)'}</button>
             ${f.commDue > 0 ? `<button onclick="reglerCommissionRes('${r.id}')" class="btn-primary text-[11px] py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Verser commission (${fmtMad(f.commDue)})</button>` : ''}
           </div>
         </div>
-      ` : '';
+      ` : (f.isB2BPart ? `
+        <div class="p-3.5 rounded-xl border ${f.partenaireDue>0?'border-rose-200 bg-rose-50/40':'border-teal-200 bg-teal-50/50'} space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="font-extrabold text-slate-900">B2B Partenaire (Pack externe) — ${escapeHtml(r.agence || 'Agence Partenaire')}</div>
+            <span class="badge ${f.commBadgeClass}">${f.commStatus}</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-slate-400">Prix Public</div><div class="font-extrabold">${fmtMad(f.prixPublic)}</div></div>
+            <div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-slate-400">Comm. Travelino (${calc.paxCount} pax)</div><div class="font-extrabold text-teal-700">+${fmtMad(f.commission)}</div></div>
+            <div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-slate-400">Net Partenaire</div><div class="font-extrabold text-sky-700">${fmtMad(f.netPartenaire)}</div></div>
+            <div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-slate-400">${f.mode==='partenaire_encaisse'?'Reste Comm.':'Reste Client'}</div><div class="font-extrabold ${f.reste===0?'text-emerald-700':'text-rose-600'}">${fmtMad(f.reste)}</div></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="switchResPartenaireMode('${r.id}', '${f.mode==='travelino_encaisse'?'partenaire_encaisse':'travelino_encaisse'}')" class="btn-secondary text-[11px] py-1 px-2.5">Basculer vers ${f.mode==='travelino_encaisse'?'Mandataire (Partenaire encaisse)':'Travelino encaisse'}</button>
+            ${f.partenaireDue > 0 ? `<button onclick="reglerNetPartenaireRes('${r.id}')" class="btn-primary text-[11px] py-1 px-2.5 bg-rose-600 hover:bg-rose-700"><i data-lucide="send" class="w-3.5 h-3.5"></i> Reverser Net Partenaire (${fmtMad(f.partenaireDue)})</button>` : ''}
+          </div>
+        </div>
+      ` : '');
 
       openModal(`Dossier Réservation — ${r.id} (${travelers.length} pax • ${rooms.length} ch.)`, `
         <div class="space-y-3 text-xs">
@@ -18784,6 +18829,8 @@ function doPost(e) {
           source: '',
           agence: '',
           b2bMode: 'net_agence',
+          partenaireMode: 'travelino_encaisse',
+          partenaireRegle: false,
           prixPublic: 0, commission: 0, commPerPax: 0,
           reduction: 0, payeNum: 0, commReglee: false,
           hotel: '', agent: '', room: 'DOUBLE', billet: 'Non assigné',
@@ -19689,41 +19736,66 @@ function doPost(e) {
           ` : ''}
 
           ${activeTab === 'paiement' ? `
-          <!-- 6. Source de vente (Direct / Revendeur / Partenaire) & Détail Financier Complet -->
+          <!-- 6. Régime Commercial (B2C Direct / B2B Revendeur / B2B Partenaire) & Détail Financier Complet -->
           ${(() => {
             const partnerAgences = state.agences.slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            const revSorted = state.agences.slice().sort((a, b) => (Number(Boolean(b.isRevendeur)) - Number(Boolean(a.isRevendeur))) || (a.name || '').localeCompare(b.name || ''));
+            const agTag = (a) => a.isRevendeur && a.isFournisseur ? ' (Rev. & Frs.)' : (a.isRevendeur ? ' (Rev.)' : (a.isFournisseur ? ' (Frs.)' : ''));
             const fraisOnly = (d.fraisSupp || []).filter(x => x.type !== 'reduction');
             const redOnly = (d.fraisSupp || []).filter(x => x.type === 'reduction');
+            const baseCl = d.client ? state.clients.find(c => c.name === d.client) : null;
+            const isPartEncaisse = (d.partenaireMode || 'travelino_encaisse') === 'partenaire_encaisse';
+            const hasPartOverrides = (d.commAdultOverride !== undefined && d.commAdultOverride !== '' && d.commAdultOverride !== null)
+              || (d.commChildOverride !== undefined && d.commChildOverride !== '' && d.commChildOverride !== null)
+              || (d.commInfantOverride !== undefined && d.commInfantOverride !== '' && d.commInfantOverride !== null);
             return `
             <div class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
-              <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
-                <i data-lucide="calculator" class="w-4 h-4 text-[#16325C]"></i>
-                <span>6. Source de vente (Direct / Revendeur / Partenaire) &amp; Détail Financier</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                <div class="sm:col-span-2">
-                  <label class="font-bold block mb-1">Provenance / Source de cette réservation *</label>
-                  <select onchange="editResSetSource(this.value)" class="crm-input w-full bg-white font-bold">
-                    <option value="" ${!d.source?'selected':''}>— Choisir la provenance de cette réservation —</option>
-                    <option value="B2C Direct" ${d.source==='B2C Direct'?'selected':''}>B2C Direct (Client direct Travelino)</option>
-                    <option value="B2B Revendeur" ${d.source==='B2B Revendeur'?'selected':''}>B2B Revendeur (Agence apporte client — Comm. à reverser)</option>
-                    <option value="B2B Partenaire" ${d.source==='B2B Partenaire'?'selected':''}>B2B Partenaire (Client envoyé chez partenaire — Comm. Travelino)</option>
-                  </select>
-                  ${(() => {
-                    const baseCl = d.client ? state.clients.find(c => c.name === d.client) : null;
-                    if (!baseCl) return '';
-                    return `<div class="text-[10px] text-slate-500 mt-1">Fiche client (base) : <b>${escapeHtml(baseCl.type || 'B2C')}${baseCl.agency ? ' — ' + escapeHtml(baseCl.agency) : ''}</b> · Libre de choisir une autre provenance pour cette réservation.</div>`;
-                  })()}
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <i data-lucide="calculator" class="w-4 h-4 text-[#16325C]"></i>
+                  <span>6. Régime commercial de cette réservation &amp; Détail Financier</span>
                 </div>
+                ${baseCl ? `<span class="badge bg-white border border-slate-200 text-slate-600 text-[10px]">Fiche client (base) : <b>${escapeHtml(baseCl.type || 'B2C')}${baseCl.agency ? ' — ' + escapeHtml(baseCl.agency) : ''}</b></span>` : ''}
+              </div>
+
+              <!-- 3 Visual Régime Cards (indépendant du profil client) -->
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold text-slate-700">Choisissez le régime <span class="underline">uniquement pour cette réservation</span> * <span class="font-normal text-slate-500">(remplace le profil par défaut du client)</span></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button type="button" onclick="editResSetSource('B2C Direct')" class="text-left p-3 rounded-xl border-2 transition ${d.source==='B2C Direct' ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                    <div class="flex items-center justify-between gap-1.5">
+                      <span class="font-extrabold text-xs text-slate-900">B2C Direct</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${d.source==='B2C Direct' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}">${d.source==='B2C Direct' ? 'Actif' : 'Choisir'}</span>
+                    </div>
+                    <div class="text-[10.5px] text-slate-600 mt-1">Notre pack • Vendu en direct au client (<b>100% marge Travelino</b>).</div>
+                  </button>
+                  <button type="button" onclick="editResSetSource('B2B Revendeur')" class="text-left p-3 rounded-xl border-2 transition ${d.source==='B2B Revendeur' ? 'border-purple-600 bg-purple-50 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                    <div class="flex items-center justify-between gap-1.5">
+                      <span class="font-extrabold text-xs text-slate-900">B2B Revendeur</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${d.source==='B2B Revendeur' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-500'}">${d.source==='B2B Revendeur' ? 'Actif' : 'Choisir'}</span>
+                    </div>
+                    <div class="text-[10.5px] text-slate-600 mt-1">Notre pack • Agence vend au même prix (<b>comm. à déduire / reverser</b>).</div>
+                  </button>
+                  <button type="button" onclick="editResSetSource('B2B Partenaire')" class="text-left p-3 rounded-xl border-2 transition ${d.source==='B2B Partenaire' ? 'border-teal-600 bg-teal-50 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                    <div class="flex items-center justify-between gap-1.5">
+                      <span class="font-extrabold text-xs text-slate-900">B2B Partenaire</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold ${d.source==='B2B Partenaire' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-500'}">${d.source==='B2B Partenaire' ? 'Actif' : 'Choisir'}</span>
+                    </div>
+                    <div class="text-[10.5px] text-slate-600 mt-1">Pack d’une autre agence • On revend au même prix (<b>on garde notre comm.</b>).</div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 ${d.source === 'B2B Revendeur' ? (() => {
                   const cb = calc.commBreakdown;
                   const isNet = (d.b2bMode || 'net_agence') === 'net_agence';
                   return `
-                  <div class="sm:col-span-2">
-                    <label class="font-bold block mb-1 text-purple-900">Agence Revendeur *</label>
+                  <div class="sm:col-span-4">
+                    <label class="font-bold block mb-1 text-purple-900">Agence Revendeur (qui vend notre pack) *</label>
                     <select onchange="editResDraft.agence=this.value; renderEditResModalBody()" class="crm-input w-full bg-white border-purple-300 font-bold">
                       <option value="" ${!d.agence?'selected':''}>— Choisir l'agence revendeur —</option>
-                      ${revAgences.map(a => `<option value="${a.name}" ${d.agence===a.name?'selected':''}>${a.name}</option>`).join('')}
+                      ${revSorted.map(a => `<option value="${escapeHtml(a.name)}" ${d.agence===a.name?'selected':''}>${escapeHtml(a.name)}${agTag(a)}</option>`).join('')}
                     </select>
                   </div>
 
@@ -19798,28 +19870,90 @@ function doPost(e) {
                       </div>
                     ` : ''}
                   </div>`;
-                })() : d.source === 'B2B Partenaire' ? `
-                  <div>
-                    <label class="font-bold block mb-1 text-teal-900">Agence Partenaire (Chez qui on envoie le client)</label>
+                })() : d.source === 'B2B Partenaire' ? (() => {
+                  const cb = calc.commBreakdown;
+                  return `
+                  <div class="sm:col-span-2">
+                    <label class="font-bold block mb-1 text-teal-900">Agence Partenaire (Propriétaire du pack) *</label>
                     <select onchange="editResDraft.agence=this.value; renderEditResModalBody()" class="crm-input w-full bg-white border-teal-300 font-bold">
                       <option value="" ${!d.agence?'selected':''}>— Choisir l'agence partenaire —</option>
-                      ${partnerAgences.map(a => `<option value="${a.name}" ${d.agence===a.name?'selected':''}>${a.name}</option>`).join('')}
+                      ${partnerAgences.map(a => `<option value="${escapeHtml(a.name)}" ${d.agence===a.name?'selected':''}>${escapeHtml(a.name)}${agTag(a)}</option>`).join('')}
                     </select>
                   </div>
-                  <div>
-                    <label class="font-bold block mb-1 text-teal-900">Comm. Travelino / pax (MAD)</label>
-                    <input type="number" value="${d.commPerPax ?? 700}" onchange="editResDraft.commPerPax=Number(this.value)||0; renderEditResModalBody()" class="crm-input w-full bg-white border-teal-300 font-extrabold text-teal-700" />
+                  <div class="sm:col-span-2">
+                    <label class="font-bold block mb-1 text-teal-900">Comm. Travelino / pax (MAD)${hasPartOverrides ? ' <span class="text-[10px] font-normal text-amber-700">(override par âge actif)</span>' : ''}</label>
+                    <input type="number" min="0" value="${d.commPerPax ?? 700}" onchange="editResDraft.commPerPax=Math.max(0, Number(this.value)||0); delete editResDraft.commAdultOverride; delete editResDraft.commChildOverride; delete editResDraft.commInfantOverride; renderEditResModalBody()" class="crm-input w-full bg-white border-teal-300 font-extrabold text-teal-700" />
                   </div>
+
+                  <!-- Override optionnel par âge (Adulte / Enfant / Bébé) -->
+                  <div class="sm:col-span-4 p-2.5 rounded-xl bg-white border border-teal-200 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="text-[11px] font-extrabold text-teal-900">Détail commission Travelino par âge (optionnel — remplace le montant / pax)</div>
+                      ${hasPartOverrides ? `<button type="button" onclick="delete editResDraft.commAdultOverride; delete editResDraft.commChildOverride; delete editResDraft.commInfantOverride; renderEditResModalBody()" class="text-[10.5px] font-bold text-teal-700 hover:underline">Revenir au forfait / pax (${fmtMad(d.commPerPax ?? 700)})</button>` : `<span class="text-[10px] text-slate-500">Total actuel : <b>+${fmtMad(f.commission)}</b></span>`}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <label class="text-[10px] font-bold text-slate-600 block mb-1">Adulte (${cb.nAdl} adl)</label>
+                        <input type="number" min="0" placeholder="${d.commPerPax ?? 700}" value="${d.commAdultOverride !== undefined && d.commAdultOverride !== '' && d.commAdultOverride !== null ? d.commAdultOverride : ''}" onchange="editResDraft.commAdultOverride=this.value===''?undefined:Math.max(0, Number(this.value)||0); renderEditResModalBody()" class="crm-input w-full text-xs py-1 bg-white font-mono font-bold text-teal-800" />
+                      </div>
+                      <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <label class="text-[10px] font-bold text-slate-600 block mb-1">Enfant (${cb.nEnf} enf)</label>
+                        <input type="number" min="0" placeholder="${d.commPerPax ?? 700}" value="${d.commChildOverride !== undefined && d.commChildOverride !== '' && d.commChildOverride !== null ? d.commChildOverride : ''}" onchange="editResDraft.commChildOverride=this.value===''?undefined:Math.max(0, Number(this.value)||0); renderEditResModalBody()" class="crm-input w-full text-xs py-1 bg-white font-mono font-bold text-teal-800" />
+                      </div>
+                      <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                        <label class="text-[10px] font-bold text-slate-600 block mb-1">Bébé INF (${cb.nBeb} bébé)</label>
+                        <input type="number" min="0" placeholder="0" value="${d.commInfantOverride !== undefined && d.commInfantOverride !== '' && d.commInfantOverride !== null ? d.commInfantOverride : ''}" onchange="editResDraft.commInfantOverride=this.value===''?undefined:Math.max(0, Number(this.value)||0); renderEditResModalBody()" class="crm-input w-full text-xs py-1 bg-white font-mono font-bold text-teal-800" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 2 Visual Settlement Mode Cards -->
+                  <div class="sm:col-span-4 space-y-2">
+                    <label class="font-extrabold text-slate-800 block">Qui encaisse le client ? (Impact comptable &amp; TVA sur la marge)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button type="button" onclick="editResDraft.partenaireMode='travelino_encaisse'; renderEditResModalBody()" class="text-left p-3 rounded-xl border-2 transition ${!isPartEncaisse ? 'border-teal-600 bg-teal-50/80 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-extrabold text-xs text-slate-900">1. Travelino encaisse le client</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${!isPartEncaisse ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-500'}">${!isPartEncaisse ? 'Actif' : 'Choisir'}</span>
+                        </div>
+                        <div class="text-[10.5px] text-slate-600 mt-1">On encaisse <b>${fmtMad(f.prixPublic)}</b>, on garde <b class="text-teal-800">+${fmtMad(f.commission)}</b> (seule base TVA) &amp; on envoie <b class="text-rose-700">${fmtMad(f.netPartenaire)}</b> à ${escapeHtml(d.agence || "l'agence")}.</div>
+                      </button>
+                      <button type="button" onclick="editResDraft.partenaireMode='partenaire_encaisse'; renderEditResModalBody()" class="text-left p-3 rounded-xl border-2 transition ${isPartEncaisse ? 'border-sky-600 bg-sky-50/80 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-extrabold text-xs text-slate-900">2. Le Partenaire encaisse (Mandataire)</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isPartEncaisse ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-500'}">${isPartEncaisse ? 'Actif' : 'Choisir'}</span>
+                        </div>
+                        <div class="text-[10.5px] text-slate-600 mt-1">Le partenaire encaisse le prix public et nous reverse notre commission de <b class="text-sky-800">+${fmtMad(f.commission)}</b> (à suivre en « Reste à recevoir »).</div>
+                      </button>
+                    </div>
+
+                    ${!isPartEncaisse && f.netPartenaire > 0 ? `
+                      <div class="p-3 rounded-xl border-2 ${d.partenaireRegle ? 'border-emerald-300 bg-emerald-50/70' : 'border-rose-300 bg-rose-50'} flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                          <div class="text-xs font-extrabold ${d.partenaireRegle ? 'text-emerald-900' : 'text-rose-900'}">
+                            ${d.partenaireRegle
+                              ? `Net Partenaire reversé à ${escapeHtml(d.agence || "l'agence")} (${fmtMad(f.netPartenaire)})`
+                              : `RAPPEL REVERSEMENT : Nous devons ${fmtMad(f.netPartenaire)} à ${escapeHtml(d.agence || "l'agence partenaire")}`}
+                          </div>
+                          <div class="text-[10.5px] ${d.partenaireRegle ? 'text-emerald-700' : 'text-rose-700'}">
+                            ${d.partenaireRegle
+                              ? 'Ce dossier est soldé côté partenaire (commission Travelino acquise).'
+                              : 'Pour enregistrer automatiquement la sortie bancaire + écriture CGNC 4411/5141, utilisez le bouton « Reverser » dans le dossier Agence ou la fiche Réservation.'}
+                          </div>
+                        </div>
+                        <button type="button" onclick="editResDraft.partenaireRegle=${!d.partenaireRegle}; renderEditResModalBody()" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition ${d.partenaireRegle ? 'bg-white border border-emerald-400 text-emerald-800 hover:bg-emerald-100' : 'bg-rose-600 hover:bg-rose-700 text-white'}">
+                          ${d.partenaireRegle ? 'Marquer non reversé' : 'Marquer Net reversé'}
+                        </button>
+                      </div>
+                    ` : ''}
+                  </div>`;
+                })() : d.source === 'B2C Direct' ? `
                   <div class="sm:col-span-4">
-                    <label class="font-bold block mb-1 text-teal-900">Mode règlement Partenaire</label>
-                    <select onchange="editResDraft.partenaireMode=this.value; renderEditResModalBody()" class="crm-input w-full bg-white border-teal-300">
-                      <option value="travelino_encaisse" ${(d.partenaireMode||'travelino_encaisse')==='travelino_encaisse'?'selected':''}>Travelino encaisse le client (${fmtMad(f.prixPublic)}), garde sa comm. (+${fmtMad(f.commission)}) &amp; reverse Net (${fmtMad(f.netPartenaire)}) au Partenaire</option>
-                      <option value="partenaire_encaisse" ${d.partenaireMode==='partenaire_encaisse'?'selected':''}>Le Partenaire encaisse le client directement &amp; reverse notre commission (+${fmtMad(f.commission)}) à Travelino</option>
-                    </select>
+                    <div class="text-[11px] text-blue-800 bg-white border border-blue-200 rounded-lg px-3 py-2">Vente directe Travelino (aucune commission externe — 100% de la marge appartient à Travelino). Utilisez l’onglet 3 pour toute remise ou frais supplémentaire.</div>
                   </div>
                 ` : `
-                  <div class="sm:col-span-2 flex items-end">
-                    <div class="text-[11px] text-slate-500 pb-1.5">Vente directe Travelino (aucune commission externe). Utilisez la section 5 pour toute remise ou frais supplémentaire.</div>
+                  <div class="sm:col-span-4">
+                    <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Veuillez sélectionner l’un des 3 régimes ci-dessus pour calculer la comptabilité, la TVA et le reste à payer de cette réservation.</div>
                   </div>
                 `}
               </div>
@@ -19873,6 +20007,15 @@ function doPost(e) {
                         <span class="font-mono font-extrabold">${d.commReglee ? 'Reversée' : `À envoyer : ${fmtMad(f.commission)}`}</span>
                       </div>`;
                   })() : ''}
+                  ${d.source === 'B2B Partenaire' ? (!isPartEncaisse ? `
+                    <div class="flex items-center justify-between ${d.partenaireRegle ? 'text-emerald-800 bg-emerald-50/70' : 'text-teal-900 bg-teal-50/80'} px-2 py-1 rounded-md">
+                      <span class="font-bold">Net Partenaire à reverser à ${escapeHtml(d.agence || "l'agence")} <span class="text-[10px] font-semibold">(Comm. Travelino gardée : +${fmtMad(f.commission)})</span></span>
+                      <span class="font-mono font-extrabold">${d.partenaireRegle ? 'Reversé' : fmtMad(f.netPartenaire)}</span>
+                    </div>` : `
+                    <div class="flex items-center justify-between text-sky-900 bg-sky-50/80 px-2 py-1 rounded-md">
+                      <span class="font-bold">Commission Travelino à recevoir de ${escapeHtml(d.agence || "l'agence")} (Mandataire)</span>
+                      <span class="font-mono font-extrabold">+ ${fmtMad(f.commission)}</span>
+                    </div>`) : ''}
 
                   <div class="pt-2 mt-1.5 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
@@ -19903,7 +20046,7 @@ function doPost(e) {
                       <div class="font-extrabold text-emerald-700 font-mono">${fmtMad(f.paye)}</div>
                     </div>
                     <div class="p-2 rounded-lg ${f.reste===0?'bg-emerald-50 border-emerald-300':'bg-rose-50/70 border-rose-200'} border">
-                      <div class="text-[10px] ${f.reste===0?'text-emerald-700':'text-rose-700'}">Reste à payer</div>
+                      <div class="text-[10px] ${f.reste===0?'text-emerald-700':'text-rose-700'}">${d.source==='B2B Partenaire' && isPartEncaisse ? 'Reste Comm.' : 'Reste à payer'}</div>
                       <div class="font-extrabold font-mono ${f.reste===0?'text-emerald-700':'text-rose-600'}">${fmtMad(f.reste)}</div>
                     </div>
                   </div>
@@ -20302,16 +20445,16 @@ function doPost(e) {
     }
     function editResSetSource(val) {
       if (!editResDraft) return;
-      const prevSrc = editResDraft.source;
       editResDraft.source = val;
       if (val === 'B2B Revendeur') {
-        if (prevSrc !== 'B2B Revendeur') editResDraft.agence = '';
-        if (!editResDraft.commPerPax) editResDraft.commPerPax = 700;
+        if (!editResDraft.commPerPax && editResDraft.commPerPax !== 0) editResDraft.commPerPax = 700;
         editResDraft.b2bMode = editResDraft.b2bMode || 'net_agence';
       } else if (val === 'B2B Partenaire') {
-        if (prevSrc !== 'B2B Partenaire') editResDraft.agence = '';
-        if (!editResDraft.commPerPax) editResDraft.commPerPax = 700;
+        if (editResDraft.commPerPax === undefined || editResDraft.commPerPax === null || editResDraft.commPerPax === '' || Number(editResDraft.commPerPax) === 0) {
+          editResDraft.commPerPax = 700;
+        }
         editResDraft.partenaireMode = editResDraft.partenaireMode || 'travelino_encaisse';
+        editResDraft.partenaireRegle = Boolean(editResDraft.partenaireRegle);
       } else {
         editResDraft.agence = '';
       }
@@ -20677,7 +20820,21 @@ function doPost(e) {
       const f = computeResFinances(r);
       r.reste = fmtMad(f.reste);
       r.status = f.status;
+      saveCrmState();
       showToast(newMode === 'net_agence' ? 'Mode Net Agence activé (commission déduite auto)' : 'Mode Client Direct activé (commission à reverser)', 'info');
+      renderApp();
+      openResDetailModal(resId);
+    }
+
+    function switchResPartenaireMode(resId, newMode) {
+      const r = state.reservations.find(x => x.id === resId);
+      if (!r) return;
+      r.partenaireMode = newMode;
+      const f = computeResFinances(r);
+      r.reste = fmtMad(f.reste);
+      r.status = f.status;
+      saveCrmState();
+      showToast(newMode === 'travelino_encaisse' ? 'Mode « Travelino encaisse » activé (Net Partenaire dû)' : 'Mode « Mandataire » activé (Commission Travelino à recevoir)', 'info');
       renderApp();
       openResDetailModal(resId);
     }
@@ -20686,9 +20843,66 @@ function doPost(e) {
       const r = state.reservations.find(x => x.id === resId);
       if (!r) return;
       r.commReglee = true;
+      logAudit(`Commission B2B Revendeur (${fmtMad(r.commission)}) marquée reversée à ${r.agence || 'l’agence'} sur ${r.id}`);
+      saveCrmState();
       showToast(`Commission de ${fmtMad(r.commission)} reversée à ${r.agence || 'l’agence'} !`, 'success');
       renderApp();
       if (fromAgencyId) openAgencyDossierModal(fromAgencyId, 'Compte & Commissions');
+      else openResDetailModal(resId);
+    }
+
+    function reglerNetPartenaireRes(resId, fromAgencyId = null) {
+      const r = state.reservations.find(x => x.id === resId);
+      if (!r) return;
+      if (r.partenaireRegle) {
+        showToast(`Net Partenaire déjà reversé pour ${r.id}.`, 'info');
+        return;
+      }
+      const f = computeResFinances(r);
+      const amt = Math.max(0, Number(f.netPartenaire) || 0);
+      r.partenaireRegle = true;
+      if (amt > 0 && f.mode === 'travelino_encaisse') {
+        const c = (state.caisses || []).find(x => !x.archived && /ATTIJARIWAFA.*AT310/i.test(x.name))
+          || (state.caisses || []).find(x => !x.archived && /ATTIJARIWAFA/i.test(x.name))
+          || (state.caisses || []).find(x => !x.archived && x.type === 'Banque')
+          || (state.caisses || []).find(x => !x.archived);
+        const ref = 'PART-' + String(Date.now()).slice(-4);
+        if (c) {
+          c.balanceNum = (Number(c.balanceNum) || 0) - amt;
+          c.balance = `${c.balanceNum.toLocaleString('fr-FR')} ${c.currency}`;
+          state.caisseTransactions.unshift({
+            id: 'MV-' + (100 + state.caisseTransactions.length + 1),
+            date: getTodayFr(),
+            type: 'Sortie',
+            caisse: c.name,
+            category: 'Reversement Net Partenaire',
+            method: c.type === 'Banque' ? 'Virement bancaire' : 'Espèces',
+            amount: amt,
+            currency: c.currency,
+            ref,
+            note: `Reversement Net Partenaire ${r.id} (${r.agence || 'Partenaire'} — Comm. gardée : ${fmtMad(f.commission)})`,
+            user: getActiveCrmUserLabel()
+          });
+        }
+        postGrandLivreEntry({
+          type: 'Reversement Net Partenaire',
+          ref: `${ref} — ${r.id} ${r.agence || ''}`,
+          branch: getBranchIdForRecord(r) === 'CMN' ? 'Casablanca' : 'Agadir',
+          caisse: c ? c.name : 'Banque',
+          amountOrig: amt,
+          currency: 'MAD',
+          compteDebit: '4411',
+          compteCredit: '5141',
+          locked: true
+        });
+        logAudit(`Reversement Net Partenaire ${fmtMad(amt)} à ${r.agence || 'l’agence'} sur ${r.id} (Comm. Travelino : ${fmtMad(f.commission)})`);
+      } else {
+        logAudit(`Dossier B2B Partenaire ${r.id} marqué soldé côté partenaire`);
+      }
+      saveCrmState();
+      showToast(`Net Partenaire de ${fmtMad(amt)} reversé à ${r.agence || 'l’agence'} et comptabilisé (4411 / 5141) !`, 'success');
+      renderApp();
+      if (fromAgencyId) openAgencyDossierModal(fromAgencyId, 'Compte Partenaire');
       else openResDetailModal(resId);
     }
 
@@ -20706,7 +20920,7 @@ function doPost(e) {
             </select>
           </div>
           <div id="payB2BModeWrap" class="hidden p-3 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2">
-            <label class="font-bold text-blue-900 block">Qui effectue le paiement ? (Règle B2B)</label>
+            <label id="payB2BLabel" class="font-bold text-blue-900 block">Qui effectue le paiement ? (Règle B2B)</label>
             <select id="payB2BMode" onchange="updatePayModalPreview(true)" class="crm-input w-full bg-white">
               <option value="net_agence">Agence revendeur (Net — commission déduite automatiquement)</option>
               <option value="direct_client">Client direct (Prix public complet — commission à reverser à l’agence)</option>
@@ -20738,13 +20952,41 @@ function doPost(e) {
       const r = state.reservations.find(x => x.id === sel.value);
       if (!r) return;
       const wrap = document.getElementById('payB2BModeWrap');
+      const lbl = document.getElementById('payB2BLabel');
       const modeSel = document.getElementById('payB2BMode');
       const sumEl = document.getElementById('payB2BSummary');
       const amtEl = document.getElementById('payAmount');
 
-      if (r.source === 'B2B Revendeur' && (r.commission || 0) > 0) {
+      if (r.source === 'B2B Partenaire') {
         wrap.classList.remove('hidden');
-        if (!fromModeSelect) modeSel.value = r.b2bMode || 'net_agence';
+        wrap.className = 'p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2';
+        if (lbl) { lbl.textContent = 'Mode d’encaissement (B2B Partenaire — Pack externe)'; lbl.className = 'font-bold text-teal-900 block'; }
+        if (!fromModeSelect) {
+          modeSel.innerHTML = `
+            <option value="travelino_encaisse">Travelino encaisse le client (Prix public — Net Partenaire à reverser)</option>
+            <option value="partenaire_encaisse">Le Partenaire encaisse (Commission Travelino à recevoir)</option>
+          `;
+          modeSel.value = r.partenaireMode || 'travelino_encaisse';
+        }
+        const tempR = { ...r, partenaireMode: modeSel.value };
+        const f = computeResFinances(tempR);
+        amtEl.value = f.reste > 0 ? f.reste : 0;
+        if (modeSel.value === 'travelino_encaisse') {
+          sumEl.innerHTML = `Prix public <b>${fmtMad(f.prixPublic)}</b> • Comm. Travelino <b>+${fmtMad(f.commission)}</b> • Net Partenaire dû : <b>${fmtMad(f.netPartenaire)}</b> • Déjà payé <b>${fmtMad(f.paye)}</b> → <b>Reste client : ${fmtMad(f.reste)}</b>.`;
+        } else {
+          sumEl.innerHTML = `Mandataire : le Partenaire <b>${escapeHtml(r.agence || '')}</b> encaisse <b>${fmtMad(f.prixPublic)}</b> et verse notre commission <b>${fmtMad(f.commission)}</b> • Déjà reçu <b>${fmtMad(f.paye)}</b> → <b>Reste comm. : ${fmtMad(f.reste)}</b>.`;
+        }
+      } else if (r.source === 'B2B Revendeur' && (r.commission || 0) > 0) {
+        wrap.classList.remove('hidden');
+        wrap.className = 'p-3 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2';
+        if (lbl) { lbl.textContent = 'Qui effectue le paiement ? (Règle B2B Revendeur)'; lbl.className = 'font-bold text-blue-900 block'; }
+        if (!fromModeSelect) {
+          modeSel.innerHTML = `
+            <option value="net_agence">Agence revendeur (Net — commission déduite automatiquement)</option>
+            <option value="direct_client">Client direct (Prix public complet — commission à reverser à l’agence)</option>
+          `;
+          modeSel.value = r.b2bMode || 'net_agence';
+        }
         const tempR = { ...r, b2bMode: modeSel.value };
         const f = computeResFinances(tempR);
         amtEl.value = f.reste > 0 ? f.reste : 0;
@@ -20779,6 +21021,9 @@ function doPost(e) {
       if (r.source === 'B2B Revendeur') {
         const modeSel = document.getElementById('payB2BMode');
         if (modeSel) r.b2bMode = modeSel.value;
+      } else if (r.source === 'B2B Partenaire') {
+        const modeSel = document.getElementById('payB2BMode');
+        if (modeSel) r.partenaireMode = modeSel.value;
       }
       r.payeNum = (Number(r.payeNum) || 0) + amt;
       const f = computeResFinances(r);
@@ -20788,7 +21033,9 @@ function doPost(e) {
 
       const labelDetail = r.source === 'B2B Revendeur'
         ? (r.b2bMode === 'net_agence' ? `Règlement Net (${r.agence})` : `Paiement Client Direct (${r.agence})`)
-        : `Paiement ${r.pack.split(' ')[0]}`;
+        : (r.source === 'B2B Partenaire'
+          ? ((r.partenaireMode || 'travelino_encaisse') === 'partenaire_encaisse' ? `Commission reçue (${r.agence})` : `Encaissement Client — Pack ${r.agence}`)
+          : `Paiement ${r.pack.split(' ')[0]}`);
 
       const nowStr = getNowFr();
       const isCash = normMethod === 'Espèces';
@@ -20799,7 +21046,7 @@ function doPost(e) {
         date: nowStr,
         client: r.client,
         res: r.id,
-        payerType: r.b2bMode || 'direct_client',
+        payerType: r.source === 'B2B Partenaire' ? (r.partenaireMode || 'travelino_encaisse') : (r.b2bMode || 'direct_client'),
         detail: labelDetail,
         montant: amt,
         total: fmtMad(f.prixPublic),
@@ -20810,7 +21057,7 @@ function doPost(e) {
         status: 'En attente',
         validated: false,
         validatedAt: '',
-        createdBy: 'Agent',
+        createdBy: getActiveCrmUserLabel(),
         ref,
         encaisse: false
       });
@@ -20962,7 +21209,7 @@ function doPost(e) {
           const cleanPhone = String(r.phone || '').replace(/[^0-9+]/g, '');
           const srcColor = r.source === 'B2B Revendeur'
             ? 'bg-purple-50 text-purple-700'
-            : (r.source === 'Partenaire B2C' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-700');
+            : (r.source === 'B2B Partenaire' ? 'bg-teal-50 text-teal-800 border border-teal-200' : (r.source === 'Partenaire B2C' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-700'));
           const eyeFitBtn = (fitId, docCode, cls) =>
             `<button onclick="event.stopPropagation(); openFitDocPreview('${fitId}','${docCode}')" title="Visualiser / Télécharger ${docCode}" class="inline-flex items-center gap-1 px-1.5 py-1 rounded-md border text-[10px] font-bold transition ${cls}"><i data-lucide="eye" class="w-3 h-3"></i><span>${docCode}</span></button>`;
           return {
@@ -21049,7 +21296,7 @@ function doPost(e) {
           const cleanTPhone = String(tPhone).replace(/[^0-9+]/g, '');
           const srcColorSub = r.source === 'B2B Revendeur'
             ? 'bg-purple-50 text-purple-700'
-            : (r.source === 'Partenaire B2C' ? 'bg-amber-50 text-amber-800' : (r.source === 'À zéro' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700'));
+            : (r.source === 'B2B Partenaire' ? 'bg-teal-50 text-teal-800 border border-teal-200' : (r.source === 'Partenaire B2C' ? 'bg-amber-50 text-amber-800' : (r.source === 'À zéro' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700')));
           return {
             'PACK & DÉPART': `<div class="font-bold text-slate-800 text-[11.5px] leading-snug max-w-[205px]">${r.pack}</div><div class="text-[11px] font-bold text-[#1CACE0] mt-0.5">${r.depart} <span class="text-[10px] text-slate-400 font-normal">· ${r.id}</span></div>`,
             'CLIENT & PAX': `<div class="${isQHit?'bg-amber-100/80 px-1.5 py-0.5 rounded':''}"><div class="font-extrabold text-slate-900 leading-tight">${trav.name}</div><div class="mt-0.5 flex items-center gap-1 flex-wrap"><span class="badge bg-sky-50 text-sky-800 text-[10px] font-bold">Voyageur</span><span class="text-[10px] text-slate-400">Dossier ${r.client}</span>${badge}</div></div>`,
@@ -21082,12 +21329,15 @@ function doPost(e) {
           : `<span class="badge bg-slate-100 text-slate-600 text-[10px]">1 pax</span>`;
         const srcColor = r.source === 'B2B Revendeur'
           ? 'bg-purple-50 text-purple-700'
-          : (r.source === 'Partenaire B2C' ? 'bg-amber-50 text-amber-800' : (r.source === 'À zéro' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700'));
+          : (r.source === 'B2B Partenaire' ? 'bg-teal-50 text-teal-800 border border-teal-200' : (r.source === 'Partenaire B2C' ? 'bg-amber-50 text-amber-800' : (r.source === 'À zéro' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700')));
+        const srcSubLabel = r.source === 'B2B Partenaire'
+          ? `<div class="text-[9.5px] font-semibold text-teal-700">Pack externe${f.partenaireDue > 0 ? ' • Net dû' : (f.mode === 'partenaire_encaisse' ? ' • Comm. à recev.' : '')}</div>`
+          : '';
         return {
           'PACK & DÉPART': `<div class="font-extrabold text-slate-900 text-[11.5px] leading-snug max-w-[205px]" title="${r.pack}">${r.pack}</div><div class="text-[11px] font-bold text-[#1CACE0] mt-0.5">${r.depart} <span class="text-[10px] font-mono text-slate-400 font-normal">· ${r.id}</span></div>`,
           'CLIENT & PAX': `<div class="font-extrabold text-slate-900 leading-tight">${r.client}</div><div class="mt-1 flex items-center gap-1 flex-wrap">${accPill}${badge}</div>`,
           'TÉLÉPHONE': `<div class="font-mono font-bold text-[11.5px] text-slate-800 whitespace-nowrap">${r.phone || '—'}</div>${cleanPhone ? `<div class="mt-0.5"><a href="https://wa.me/${cleanPhone.replace(/^\+/, '')}" target="_blank" onclick="event.stopPropagation()" class="text-[10px] font-bold text-emerald-700 hover:underline">WhatsApp</a></div>` : ''}`,
-          'SOURCE & AGENT': `<div class="space-y-0.5"><div><span class="badge ${srcColor} text-[10px] font-bold">${r.source}</span></div>${r.agence ? `<div class="text-[11px] font-extrabold text-slate-800 leading-tight">${r.agence}</div>` : ''}<div class="text-[11px] text-slate-500 font-medium leading-tight">${r.agent}</div></div>`,
+          'SOURCE & AGENT': `<div class="space-y-0.5"><div><span class="badge ${srcColor} text-[10px] font-bold">${r.source}</span></div>${srcSubLabel}${r.agence ? `<div class="text-[11px] font-extrabold text-slate-800 leading-tight">${r.agence}</div>` : ''}<div class="text-[11px] text-slate-500 font-medium leading-tight">${r.agent}</div></div>`,
           'HÔTEL & CHAMBRES': `<div class="font-extrabold text-slate-900 text-[11.5px] leading-snug">${r.hotel}</div><div class="mt-1"><span class="badge bg-slate-100 text-slate-800 text-[10px] font-bold">${roomSummary}</span></div>${r.activities && r.activities !== 'Inclus' ? `<div class="text-[10px] text-purple-700 font-semibold mt-0.5">${r.activities}</div>` : ''}`,
           'DÉTAIL VOL': (() => {
             const resTks = (r.travelers || []).map(t => findTicketForTraveler(r, t).ticket).filter(Boolean);
@@ -21096,8 +21346,8 @@ function doPost(e) {
             const liveBilletSt = getLiveBilletStatus(r);
             return `<div class="space-y-0.5 leading-tight"><div class="text-[11px] font-extrabold text-[#16325C] flex items-center gap-1 flex-wrap"><span>${airInfo.airline}</span>${airInfo.differsFromPack ? `<span class="badge bg-amber-100 text-amber-800 text-[9px] font-extrabold">≠ Pack</span>` : ''}</div><div class="text-[10.5px] text-slate-700">Aller : ${fl.aller}</div><div class="text-[10.5px] text-slate-500">Retour : ${fl.retour}</div>${tk && tk.pnr ? `<div class="text-[10.5px] font-extrabold text-blue-700 pt-0.5">PNR : ${tk.pnr}</div>` : ''}${tk && tk.ticketNumber ? `<div class="text-[10px] font-semibold text-slate-600">E-Ticket : ${tk.ticketNumber}</div>` : ''}<div class="pt-0.5 flex items-center gap-1 flex-wrap">${statusBadge(liveBilletSt)}${r.addon && r.addon !== '-' ? `<span class="text-[9.5px] text-amber-700 font-bold">${r.addon}</span>` : ''}</div></div>`;
           })(),
-          'FINANCES': `<div class="space-y-0.5 leading-tight"><div class="font-extrabold text-slate-900 font-mono">${fmtMad(f.prixPublic)}${f.isB2BRev && f.commission>0 ? (f.mode==='net_agence' ? `<div class="text-[10px] text-blue-600 font-semibold">Net Agence : ${fmtMad(f.netAgence)}</div>` : `<div class="text-[10px] text-purple-700 font-semibold">Brut Client (Comm. ${fmtMad(f.commission)})</div>`) : ''}</div><div class="text-[10.5px] text-emerald-700 font-semibold font-mono">Payé : ${fmtMad(f.paye)}${f.payCount>0 ? ` <span class="text-[9px] text-slate-400">(${f.payCount})</span>` : ''}</div>${f.pendingPaye>0 ? `<div class="text-[9.5px] text-amber-700 font-semibold">Dont ${fmtMad(f.pendingPaye)} en attente</div>` : ''}<div class="text-[10.5px] font-mono ${f.reste===0?'text-emerald-600 font-semibold':'text-rose-600 font-extrabold'}">Reste : ${fmtMad(f.reste)}</div></div>`,
-          'STATUT': `<div>${statusBadge(f.status)}</div>${f.pendingPaye>0 ? `<div class="mt-0.5"><span class="badge bg-amber-50 text-amber-700 text-[9px]">Validation banque en attente</span></div>` : ''}${f.isB2BRev && f.commission>0 ? `<div class="mt-0.5"><span class="badge text-[9px] ${f.commBadgeClass}">${f.commStatus}</span></div>` : ''}`,
+          'FINANCES': `<div class="space-y-0.5 leading-tight"><div class="font-extrabold text-slate-900 font-mono">${fmtMad(f.prixPublic)}${f.isB2BRev && f.commission>0 ? (f.mode==='net_agence' ? `<div class="text-[10px] text-blue-600 font-semibold">Net Agence : ${fmtMad(f.netAgence)}</div>` : `<div class="text-[10px] text-purple-700 font-semibold">Brut Client (Comm. ${fmtMad(f.commission)})</div>`) : ''}${f.isB2BPart ? (f.mode==='travelino_encaisse' ? `<div class="text-[10px] text-teal-700 font-semibold">Comm. +${fmtMad(f.commission)} · Net Part. ${fmtMad(f.netPartenaire)}</div>` : `<div class="text-[10px] text-teal-700 font-semibold">Mandataire · Comm. +${fmtMad(f.commission)}</div>`) : ''}</div><div class="text-[10.5px] text-emerald-700 font-semibold font-mono">Payé : ${fmtMad(f.paye)}${f.payCount>0 ? ` <span class="text-[9px] text-slate-400">(${f.payCount})</span>` : ''}</div>${f.pendingPaye>0 ? `<div class="text-[9.5px] text-amber-700 font-semibold">Dont ${fmtMad(f.pendingPaye)} en attente</div>` : ''}<div class="text-[10.5px] font-mono ${f.reste===0?'text-emerald-600 font-semibold':'text-rose-600 font-extrabold'}">Reste : ${fmtMad(f.reste)}</div></div>`,
+          'STATUT': `<div>${statusBadge(f.status)}</div>${f.pendingPaye>0 ? `<div class="mt-0.5"><span class="badge bg-amber-50 text-amber-700 text-[9px]">Validation banque en attente</span></div>` : ''}${f.isB2BRev && f.commission>0 ? `<div class="mt-0.5"><span class="badge text-[9px] ${f.commBadgeClass}">${f.commStatus}</span></div>` : ''}${f.isB2BPart ? `<div class="mt-0.5"><span class="badge text-[9px] ${f.commBadgeClass}">${f.commStatus}</span></div>` : ''}`,
           'DOCS': `<div class="flex items-center gap-1">${docEyeBtn(r.id, 'BVG', 'BVG', 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100')}${docEyeBtn(r.id, 'FCT', 'FCT', 'bg-blue-50 border-blue-200 text-blue-800 hover:bg-blue-100')}${docEyeBtn(r.id, 'DVS', 'DVS', 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100')}</div>`
         };
       };
@@ -27332,7 +27582,7 @@ function doPost(e) {
         const st = f.reste === 0 ? 'Payée' : (f.paye > 0 ? 'Partielle' : 'Impayée');
         const hasCash = state.paiements.some(p => p.res === r.id && p.method === 'Espèces');
         const ag = state.agences.find(a => a.name === r.agence);
-        const isB2B = r.source === 'B2B Revendeur' || r.source === 'Partenaire B2C';
+        const isB2B = r.source === 'B2B Revendeur' || r.source === 'Partenaire B2C' || r.source === 'B2B Partenaire';
         const isIssued = Boolean(r.facture && r.facture !== '-');
         return { num: isIssued ? r.facture : 'Non facturé (BVG/PFM)', isIssued, resId: r.id, client: r.client, agence: r.agence, source: r.source, isB2B, ice: ag?.ice || '', pax: (r.travelers||[]).length || 1, pack: r.pack, depart: r.depart, f, status: st, hasCash };
       });
@@ -27915,6 +28165,13 @@ function doPost(e) {
     }
 
     function computeResRealCost(r, fin) {
+      if ((fin && fin.isB2BPart) || r.source === 'B2B Partenaire') {
+        const f = fin || computeResFinances(r);
+        if (f.mode === 'partenaire_encaisse') {
+          return { cost: 0, isReal: true, source: 'Comm. Mandataire' };
+        }
+        return { cost: Math.max(0, f.netPartenaire), isReal: true, source: 'Net Partenaire' };
+      }
       const activeTravs = (r.travelers || []).length ? r.travelers : [{ ageCat: 'double' }];
       const paxPaying = Math.max(1, activeTravs.filter(t => t.ageCat !== 'bebe' && t.role !== 'Bébé (INF)').length || 1);
       const depKey = `${r.depart || ''}__${r.pack || ''}`;
@@ -28040,7 +28297,7 @@ function doPost(e) {
         showToast(`Facture ${r.facture} déjà émise pour ce dossier.`, 'info');
         return;
       }
-      const isB2B = r.source === 'B2B Revendeur' || r.source === 'Partenaire B2C';
+      const isB2B = r.source === 'B2B Revendeur' || r.source === 'Partenaire B2C' || r.source === 'B2B Partenaire';
       const ag = state.agences.find(a => a.name === r.agence);
       if (isB2B && (!ag || !ag.ice || String(ag.ice).trim().length < 5)) {
         showToast(`Facturation bloquée (CGI Art. 145) : ICE obligatoire manquant pour l'agence B2B ${r.agence || ''}. Complétez la fiche Agence d'abord.`, 'warning');
@@ -28056,19 +28313,66 @@ function doPost(e) {
       r.facture = fctNum;
       r.factureDate = getTodayFr();
       const fin = computeResFinances(r);
-      postGrandLivreEntry({
-        type: 'Facture Vente (FCT)',
-        ref: `${fctNum} — ${r.client}`,
-        branch: getBranchIdForRecord(r) === 'CMN' ? 'Casablanca' : 'Agadir',
-        caisse: 'Journal Ventes',
-        departDate: r.depart,
-        amountOrig: fin.target,
-        currency: 'MAD',
-        compteDebit: '3421',
-        compteCredit: '7124',
-        locked: true
-      });
-      logAudit(`Facture légale séquentielle ${fctNum} émise pour ${r.client} (${fmtMad(fin.target)})`);
+      const branchLabel = getBranchIdForRecord(r) === 'CMN' ? 'Casablanca' : 'Agadir';
+      if (r.source === 'B2B Partenaire') {
+        if (fin.mode === 'travelino_encaisse') {
+          if (fin.commission > 0) {
+            postGrandLivreEntry({
+              type: 'Facture Commission Partenaire (FCT)',
+              ref: `${fctNum} — Comm. ${r.agence || r.client}`,
+              branch: branchLabel,
+              caisse: 'Journal Ventes',
+              departDate: r.depart,
+              amountOrig: fin.commission,
+              currency: 'MAD',
+              compteDebit: '3421',
+              compteCredit: '7124',
+              locked: true
+            });
+          }
+          if (fin.netPartenaire > 0) {
+            postGrandLivreEntry({
+              type: 'Dette Net Partenaire (FCT)',
+              ref: `${fctNum} — Net Part. ${r.agence || r.client}`,
+              branch: branchLabel,
+              caisse: 'Journal Ventes',
+              departDate: r.depart,
+              amountOrig: fin.netPartenaire,
+              currency: 'MAD',
+              compteDebit: '3421',
+              compteCredit: '4411',
+              locked: true
+            });
+          }
+        } else if (fin.commission > 0) {
+          postGrandLivreEntry({
+            type: 'Facture Commission Mandataire (FCT)',
+            ref: `${fctNum} — Comm. ${r.agence || r.client}`,
+            branch: branchLabel,
+            caisse: 'Journal Ventes',
+            departDate: r.depart,
+            amountOrig: fin.commission,
+            currency: 'MAD',
+            compteDebit: '3421',
+            compteCredit: '7124',
+            locked: true
+          });
+        }
+      } else {
+        postGrandLivreEntry({
+          type: 'Facture Vente (FCT)',
+          ref: `${fctNum} — ${r.client}`,
+          branch: branchLabel,
+          caisse: 'Journal Ventes',
+          departDate: r.depart,
+          amountOrig: fin.target,
+          currency: 'MAD',
+          compteDebit: '3421',
+          compteCredit: '7124',
+          locked: true
+        });
+      }
+      logAudit(`Facture légale séquentielle ${fctNum} émise pour ${r.client} (${fmtMad(fin.target)}${r.source==='B2B Partenaire' ? ` — Comm. Travelino ${fmtMad(fin.commission)}` : ''})`);
       saveCrmState();
       showToast(`Facture officielle ${fctNum} émise et comptabilisée au Grand Livre CGNC !`, 'success');
       renderApp();
@@ -28376,40 +28680,49 @@ function doPost(e) {
 
         ${renderRapportsTabBar('synthese')}
         ${(() => {
-          const livePacksCA = activeRes.reduce((a, r) => a + computeResFinances(r).target, 0);
+          const finCache = activeRes.map(r => ({ r, f: computeResFinances(r) }));
+          const livePacksCA = finCache.reduce((a, x) => a + x.f.target, 0);
           const liveFitCA = state.fitDossiers.reduce((a, f) => a + f.services.reduce((x, s) => x + (Number(s.sale)||0), 0), 0);
           const liveFitBuy = state.fitDossiers.reduce((a, f) => a + f.services.reduce((x, s) => x + (Number(s.buy)||0), 0), 0);
           const liveVisaCA = state.visas.filter(v => v.status !== 'Refusé').reduce((a, v) => a + (Number(v.salePrice)||0), 0);
           const liveTotalCA = livePacksCA + liveFitCA + liveVisaCA;
-          const liveComm = activeRes.reduce((a, r) => a + computeResFinances(r).commission, 0);
-          const livePackCost = activeRes.reduce((a, r) => a + computeResRealCost(r, computeResFinances(r)).cost, 0);
-          const liveCharges = livePackCost + liveFitBuy + liveComm;
+          // Separate Revendeur commissions (cost) from Partenaire commissions (Travelino revenue, never subtracted!)
+          const liveCommRev = finCache.filter(x => x.f.isB2BRev).reduce((a, x) => a + x.f.commission, 0);
+          const liveCommPart = finCache.filter(x => x.f.isB2BPart).reduce((a, x) => a + x.f.commission, 0);
+          const livePartDue = finCache.filter(x => x.f.isB2BPart).reduce((a, x) => a + (x.f.partenaireDue || 0), 0);
+          const livePackCost = finCache.reduce((a, x) => a + computeResRealCost(x.r, x.f).cost, 0);
+          const liveCharges = livePackCost + liveFitBuy + liveCommRev;
           const liveBenef = liveTotalCA - liveCharges;
           const liveMargePct = liveTotalCA > 0 ? ((liveBenef / liveTotalCA) * 100).toFixed(1) : '0.0';
-          const liveEncaisse = activeRes.reduce((a, r) => a + (Number(computeResFinances(r).validatedPaye) || 0), 0) + state.fitDossiers.reduce((a, f) => a + (Number(f.paid)||0), 0);
-          const liveReste = activeRes.reduce((a, r) => a + (Number(computeResFinances(r).resteEncaisse) || 0), 0) + state.fitDossiers.reduce((a, f) => a + Math.max(0, f.services.reduce((x,s)=>x+(Number(s.sale)||0),0) - (Number(f.paid)||0)), 0);
-          const srcB2C = activeRes.filter(r => r.source === 'B2C Direct').reduce((a, r) => a + computeResFinances(r).target, 0);
-          const srcPart = activeRes.filter(r => r.source === 'Partenaire B2C' || r.source === 'B2B Partenaire').reduce((a, r) => a + computeResFinances(r).target, 0);
-          const srcRev = activeRes.filter(r => r.source === 'B2B Revendeur').reduce((a, r) => a + computeResFinances(r).target, 0);
-          const srcZero = activeRes.filter(r => r.source === 'À zéro').reduce((a, r) => a + computeResFinances(r).target, 0);
+          const liveEncaisse = finCache.reduce((a, x) => a + (Number(x.f.validatedPaye) || 0), 0) + state.fitDossiers.reduce((a, f) => a + (Number(f.paid)||0), 0);
+          const liveReste = finCache.reduce((a, x) => a + (Number(x.f.resteEncaisse) || 0), 0) + state.fitDossiers.reduce((a, f) => a + Math.max(0, f.services.reduce((x,s)=>x+(Number(s.sale)||0),0) - (Number(f.paid)||0)), 0);
+          const srcB2C = finCache.filter(x => x.r.source === 'B2C Direct').reduce((a, x) => a + x.f.target, 0);
+          const srcRev = finCache.filter(x => x.r.source === 'B2B Revendeur').reduce((a, x) => a + x.f.target, 0);
+          const srcPartExt = finCache.filter(x => x.r.source === 'B2B Partenaire').reduce((a, x) => a + x.f.target, 0);
+          const srcPartExtCount = finCache.filter(x => x.r.source === 'B2B Partenaire').length;
+          const srcPartLegacy = finCache.filter(x => x.r.source === 'Partenaire B2C').reduce((a, x) => a + x.f.target, 0);
+          const srcZero = finCache.filter(x => x.r.source === 'À zéro').reduce((a, x) => a + x.f.target, 0);
           return `
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
               ${kpiCard("CHIFFRE D'AFFAIRES LIVE", fmtMad(liveTotalCA), 'trending-up', 'bg-blue-50 text-blue-600', 'Packs actifs + FIT + Visas')}
-              ${kpiCard('COÛTS DIRECTS & COMM.', fmtMad(liveCharges), 'trending-down', 'bg-rose-50 text-rose-600', 'Fournisseurs + B2B')}
+              ${kpiCard('COÛTS DIRECTS, NET PART. & COMM.', fmtMad(liveCharges), 'trending-down', 'bg-rose-50 text-rose-600', 'Fournisseurs + Net Part. + Revendeurs')}
               ${kpiCard('BÉNÉFICE NET ESTIMÉ', fmtMad(liveBenef), 'award', liveBenef>=0?'bg-emerald-50 text-emerald-600':'bg-rose-50 text-rose-600', 'Calculé hors annulées')}
               ${kpiCard('MARGE RÉELLE', liveMargePct + '%', 'percent', 'bg-purple-50 text-purple-600', 'Live CRM')}
             </div>
 
             <div class="crm-card p-4">
-              <div class="flex items-center justify-between mb-3">
-                <h2 class="font-bold text-sm text-slate-800">Répartition live des ventes par source (dossiers actifs)</h2>
-                <span class="badge bg-amber-50 text-amber-700">Total commissions B2B : ${fmtMad(liveComm)}</span>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="font-bold text-sm text-slate-800">Répartition live des ventes par régime commercial (dossiers actifs)</h2>
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="badge bg-purple-50 text-purple-700">Comm. Revendeurs (à déduire/payer) : ${fmtMad(liveCommRev)}</span>
+                  <span class="badge bg-teal-50 text-teal-800">Comm. Partenaires (gagnée) : +${fmtMad(liveCommPart)}</span>
+                </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100"><div class="text-slate-500 font-semibold">B2C — Vente directe</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcB2C)}</div></div>
-                <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100"><div class="text-slate-500 font-semibold">Partenaire B2C</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcPart)}</div></div>
-                <div class="p-3 rounded-xl bg-purple-50/60 border border-purple-100"><div class="text-slate-500 font-semibold">B2B — Agence revendeur</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcRev)}</div></div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-500 font-semibold">B2B — Agence à zéro</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcZero)}</div></div>
+                <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100"><div class="text-slate-600 font-semibold">B2C — Vente directe</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcB2C)}</div><div class="text-[10px] text-blue-700 mt-0.5">Nos packs • 100% marge Travelino</div></div>
+                <div class="p-3 rounded-xl bg-purple-50/60 border border-purple-100"><div class="text-slate-600 font-semibold">B2B — Revendeur (Nos packs)</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcRev)}</div><div class="text-[10px] text-purple-700 mt-0.5">Comm. agence : -${fmtMad(liveCommRev)}</div></div>
+                <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200"><div class="text-teal-900 font-semibold">B2B — Partenaire (Packs externes)</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcPartExt)}</div><div class="text-[10px] text-teal-800 mt-0.5">${srcPartExtCount} doss. • Comm. : +${fmtMad(liveCommPart)}${livePartDue > 0 ? ` • Net dû : ${fmtMad(livePartDue)}` : ''}</div></div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-600 font-semibold">Partenaire B2C (ancien) / À zéro</div><div class="text-base font-extrabold text-slate-900 mt-1">${fmtMad(srcPartLegacy + srcZero)}</div><div class="text-[10px] text-slate-500 mt-0.5">Part. B2C : ${fmtMad(srcPartLegacy)}${srcZero > 0 ? ` • À zéro : ${fmtMad(srcZero)}` : ''}</div></div>
               </div>
             </div>
 
@@ -30630,16 +30943,25 @@ function doPost(e) {
     function renderPnlDepartTab() {
       const depGroups = {};
       state.reservations.filter(r => !isResCancelled(r)).forEach(r => {
-        const key = `${r.depart}__${r.pack}`;
-        if (!depGroups[key]) depGroups[key] = { key, depart: r.depart, pack: r.pack, pax: 0, dossiers: 0, ca: 0, comm: 0, paye: 0 };
         const f = computeResFinances(r);
+        const isPart = Boolean(f.isB2BPart || r.source === 'B2B Partenaire');
+        const key = isPart ? `${r.depart}__${r.pack}__PART` : `${r.depart}__${r.pack}`;
+        if (!depGroups[key]) depGroups[key] = { key, depart: r.depart, pack: r.pack, isPart, pax: 0, dossiers: 0, ca: 0, prixPublic: 0, comm: 0, netPart: 0, paye: 0 };
         depGroups[key].dossiers += 1;
         depGroups[key].pax += (r.travelers || []).length || 1;
-        depGroups[key].ca += f.prixPublic;
+        depGroups[key].prixPublic += f.prixPublic;
+        depGroups[key].ca += isPart ? f.target : f.prixPublic;
         depGroups[key].comm += f.commission;
+        if (isPart && f.mode !== 'partenaire_encaisse') depGroups[key].netPart += Math.max(0, f.netPartenaire);
         depGroups[key].paye += f.validatedPaye;
       });
       const rows = Object.values(depGroups).map(g => {
+        if (g.isPart) {
+          const totalCost = g.netPart;
+          const marge = g.ca - totalCost; // Always equals Travelino's earned commission
+          const pct = g.prixPublic > 0 ? ((marge / g.prixPublic) * 100).toFixed(1) : (g.ca > 0 ? '100.0' : '0.0');
+          return { ...g, c: { billets: 0, hotels: 0, transferts: 0 }, isReal: true, totalCost, marge, pct: Number(pct), breakEvenPax: 0 };
+        }
         const altKey = `${g.pack}|${g.depart}`;
         const rawC = state.depCosts[g.key] || state.depCosts[altKey];
         const isReal = Boolean(rawC && ((rawC.billets || 0) + (rawC.hotels || 0) + (rawC.transferts || 0) > 0));
@@ -30674,8 +30996,8 @@ function doPost(e) {
           <button onclick="state.rapportsTab='grand_livre'; renderApp()" class="tab-btn">Grand Livre &amp; CGNC</button>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          ${kpiCard('CA TOTAL DÉPARTS ACTIFS', fmtMad(totCA), 'trending-up', 'bg-blue-50 text-blue-700', rows.length + ' départs (hors annulés)')}
-          ${kpiCard('COÛTS DIRECTS + COMM B2B', fmtMad(totCost), 'trending-down', 'bg-rose-50 text-rose-700', 'Billets + Hôtels + Réceptif')}
+          ${kpiCard('CA TOTAL DÉPARTS ACTIFS', fmtMad(totCA), 'trending-up', 'bg-blue-50 text-blue-700', rows.length + ' lignes (hors annulés)')}
+          ${kpiCard('COÛTS DIRECTS + NET PART. + COMM', fmtMad(totCost), 'trending-down', 'bg-rose-50 text-rose-700', 'Billets + Hôtels + Net Part. + Revendeurs')}
           ${kpiCard('MARGE NETTE GLOBALE', fmtMad(totMarge), 'award', 'bg-emerald-50 text-emerald-700', 'Avant charges fixes')}
           ${kpiCard('RENTABILITÉ MOYENNE', avgPct + '%', 'percent', 'bg-indigo-50 text-indigo-700', 'Objectif >= 18%')}
         </div>
@@ -30683,7 +31005,7 @@ function doPost(e) {
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h2 class="font-extrabold text-sm text-slate-900">Compte d'Exploitation Réel par Départ (P&amp;L — Hors Annulés)</h2>
-              <p class="text-[11px] text-slate-500">Formule : CA Total − Billets − Hôtels/Réceptif − Guide/Transferts − Commissions B2B = Marge Nette · Seuil de rentabilité (Break-Even Pax) sur coûts fixes transfert/guide.</p>
+              <p class="text-[11px] text-slate-500">Nos packs : CA − Billets − Hôtels − Transferts − Comm. Revendeur = Marge · Packs externes (<b>B2B Partenaire</b>) : Marge = Commission Travelino (Net Partenaire déduit, sans coûts estimés).</p>
             </div>
           </div>
           <div class="table-wrap border border-slate-200 rounded-xl">
@@ -30696,13 +31018,36 @@ function doPost(e) {
                   <th>BILLETS</th>
                   <th>HÔTELS / RÉCEPTIF</th>
                   <th>GUIDE &amp; TRANSF.</th>
-                  <th>COMM. B2B</th>
+                  <th>COMM. / NET PART.</th>
                   <th>MARGE NETTE</th>
                   <th>ACTIONS</th>
                 </tr>
               </thead>
               <tbody>
-                ${rows.map(r => `
+                ${rows.map(r => r.isPart ? `
+                  <tr class="bg-teal-50/20">
+                    <td>
+                      <div class="font-extrabold text-slate-900">${escapeHtml(r.depart)} <span class="badge text-[9px] bg-teal-100 text-teal-800">Pack Partenaire</span></div>
+                      <div class="text-[11px] text-slate-600">${escapeHtml(r.pack)}</div>
+                    </td>
+                    <td>
+                      <span class="font-bold">${r.pax} pax</span><div class="text-[10px] text-slate-400">${r.dossiers} doss.</div>
+                      <div class="text-[9.5px] font-bold text-teal-700">Mandataire</div>
+                    </td>
+                    <td class="font-mono font-extrabold text-slate-900">${fmtMad(r.ca)}${r.ca !== r.prixPublic ? `<div class="text-[9.5px] text-slate-400 font-normal">Pub: ${fmtMad(r.prixPublic)}</div>` : ''}</td>
+                    <td class="font-mono text-slate-400">—</td>
+                    <td class="font-mono text-slate-400">—</td>
+                    <td class="font-mono text-slate-400">—</td>
+                    <td class="font-mono text-teal-800">${r.netPart > 0 ? `-${fmtMad(r.netPart)}<div class="text-[9.5px] text-teal-700">Net Partenaire</div>` : `<span class="text-emerald-700">+${fmtMad(r.comm)}</span><div class="text-[9.5px] text-slate-500">Comm. directe</div>`}</td>
+                    <td>
+                      <div class="font-mono font-black text-emerald-700">${fmtMad(r.marge)}</div>
+                      <span class="badge bg-teal-50 text-teal-800 text-[10px] font-bold">${r.pct}% comm.</span>
+                    </td>
+                    <td>
+                      <span class="text-[10px] font-semibold text-teal-700">Pack externe</span>
+                    </td>
+                  </tr>
+                ` : `
                   <tr>
                     <td>
                       <div class="font-extrabold text-slate-900">${escapeHtml(r.depart)} <span class="badge text-[9px] ${r.isReal?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}">${r.isReal?'Réel':'Est.'}</span></div>
@@ -32197,9 +32542,11 @@ function doPost(e) {
     function openAgencyDossierModal(id, activeTab = 'Profil') {
       const a = state.agences.find(x => x.id === id);
       if (!a) return;
+      const revRes = state.reservations.filter(r => !isResCancelled(r) && r.source === 'B2B Revendeur' && r.agence === a.name);
+      const partRes = state.reservations.filter(r => !isResCancelled(r) && r.source === 'B2B Partenaire' && r.agence === a.name);
       const tabs = ['Profil'];
-      if (a.isRevendeur) tabs.push('Compte & Commissions');
-      if (a.isFournisseur) tabs.push('Compte Fournisseur');
+      if (a.isRevendeur || revRes.length) tabs.push('Compte & Commissions');
+      if (a.isFournisseur || partRes.length) tabs.push('Compte Partenaire');
       tabs.push('Documents');
       if (!tabs.includes(activeTab)) activeTab = 'Profil';
       const agDocs = state.documents.filter(d => d.client === a.name);
@@ -32232,11 +32579,11 @@ function doPost(e) {
           <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
             <div class="font-extrabold text-slate-900 text-sm">Identité &amp; Fiscalité</div>
             <div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">RAISON SOCIALE</span><span class="text-right font-bold">${a.name}</span></div>
-            <div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">RÔLES</span><span class="text-right font-bold text-blue-700">${[a.isRevendeur?'Revendeur B2B':'', a.isFournisseur?'Fournisseur':''].filter(Boolean).join(' + ')}</span></div>
+            <div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">RÔLES</span><span class="text-right font-bold text-blue-700">${[a.isRevendeur?'Revendeur B2B':'', a.isFournisseur?'Fournisseur / Partenaire':''].filter(Boolean).join(' + ')}</span></div>
             ${a.isFournisseur ? `<div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">SERVICES FOURNIS</span><span class="text-right font-semibold">${(a.services||[]).join(' • ') || '—'}</span></div>` : ''}
             <div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">ICE</span><span class="text-right font-mono font-semibold">${a.ice || '—'}</span></div>
             <div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">RC</span><span class="text-right font-mono font-semibold">${a.rc || '—'}</span></div>
-            <div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">VILLE / PAYS</span><span class="text-right font-semibold">${a.city} — ${a.country || 'MAROC'}</span></div>
+            <div class="grid grid-cols-2 py-1 border-b border-slate-100"><span class="text-slate-400 font-semibold">VILLE / PAYS</span><span class="text-right font-semibold">${a.city || '—'} — ${a.country || 'MAROC'}</span></div>
             <div class="grid grid-cols-2 py-1"><span class="text-slate-400 font-semibold">ADRESSE</span><span class="text-right font-semibold">${a.address || '—'}</span></div>
           </div>
 
@@ -32254,7 +32601,7 @@ function doPost(e) {
           </div>
         `;
       } else if (activeTab === 'Compte & Commissions') {
-        const linkedRes = state.reservations.filter(r => r.source === 'B2B Revendeur' && r.agence === a.name);
+        const linkedRes = revRes;
         const liveCA = linkedRes.reduce((acc, r) => acc + (Number(r.prixPublic) || 0), 0);
         const liveCommDue = linkedRes.reduce((acc, r) => acc + computeResFinances(r).commDue, 0);
         const liveToReceive = linkedRes.reduce((acc, r) => {
@@ -32266,7 +32613,7 @@ function doPost(e) {
         body = `
           <div class="space-y-3">
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-semibold">CA Apporté</div><div class="font-extrabold text-slate-900 mt-0.5">${linkedRes.length ? fmtMad(liveCA) : (a.caTotal || '0 MAD')}</div></div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-semibold">CA Apporté (Nos packs)</div><div class="font-extrabold text-slate-900 mt-0.5">${linkedRes.length ? fmtMad(liveCA) : (a.caTotal || '0 MAD')}</div></div>
               <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-100"><div class="text-rose-600 font-semibold">Comm. à Reverser</div><div class="font-extrabold text-rose-700 mt-0.5">${linkedRes.length ? fmtMad(liveCommDue) : (a.commDue || '0 MAD')}</div></div>
               <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100"><div class="text-emerald-600 font-semibold">Reste Net Agence</div><div class="font-extrabold text-emerald-700 mt-0.5">${linkedRes.length ? fmtMad(liveToReceive) : a.toReceive}</div></div>
               <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100"><div class="text-blue-600 font-semibold">Solde Net</div><div class="font-extrabold text-blue-700 mt-0.5">${linkedRes.length ? (liveNet === 0 ? '0 MAD (Soldé)' : (liveNet > 0 ? '+' + fmtMad(liveNet) : '-' + fmtMad(Math.abs(liveNet)))) : a.balance}</div></div>
@@ -32293,18 +32640,51 @@ function doPost(e) {
                       </tr>`;
                   }).join('') : (ledger.length ? ledger.map(l => `
                     <tr><td class="font-mono text-blue-600 font-bold">${l.ref}</td><td>${l.pack}</td><td>${l.vente}</td><td class="font-bold text-purple-700">${l.comm}</td><td>${l.collectedBy}</td><td>—</td><td class="font-bold">${l.net}</td></tr>
-                  `).join('') : `<tr><td colspan="7" class="text-center py-4 text-slate-400">Aucune opération enregistrée.</td></tr>`)}
+                  `).join('') : `<tr><td colspan="7" class="text-center py-4 text-slate-400">Aucune opération revendeur enregistrée.</td></tr>`)}
                 </tbody>
               </table>
             </div>
           </div>
         `;
-      } else if (activeTab === 'Compte Fournisseur') {
+      } else if (activeTab === 'Compte Partenaire' || activeTab === 'Compte Fournisseur') {
+        const totPublic = partRes.reduce((acc, r) => acc + (Number(r.prixPublic) || 0), 0);
+        const totCommTrv = partRes.reduce((acc, r) => acc + computeResFinances(r).commission, 0);
+        const totNetDue = partRes.reduce((acc, r) => acc + (computeResFinances(r).partenaireDue || 0), 0);
+        const totCommToReceive = partRes.reduce((acc, r) => {
+          const f = computeResFinances(r);
+          return acc + (f.mode === 'partenaire_encaisse' ? f.reste : 0);
+        }, 0);
         body = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-semibold">Total Achats</div><div class="text-base font-extrabold mt-1">${a.caTotal || '0 MAD'}</div></div>
-            <div class="p-3 rounded-xl bg-rose-50 border border-rose-100"><div class="text-rose-600 font-semibold">Reste à Payer</div><div class="text-base font-extrabold text-rose-700 mt-1">${a.toPay}</div></div>
-            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100"><div class="text-emerald-600 font-semibold">Comm. à Recevoir</div><div class="text-base font-extrabold text-emerald-700 mt-1">${a.toReceive}</div></div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-semibold">Ventes Packs Partenaire</div><div class="text-sm font-extrabold text-slate-900 mt-0.5">${partRes.length ? fmtMad(totPublic) : (a.caTotal || '0 MAD')}</div></div>
+              <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200"><div class="text-teal-700 font-semibold">Comm. Travelino</div><div class="text-sm font-extrabold text-teal-800 mt-0.5">+ ${fmtMad(totCommTrv)}</div></div>
+              <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-100"><div class="text-rose-600 font-semibold">Net Partenaire à Payer</div><div class="text-sm font-extrabold text-rose-700 mt-0.5">${partRes.length ? fmtMad(totNetDue) : (a.toPay || '0 MAD')}</div></div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100"><div class="text-emerald-600 font-semibold">Comm. à Recevoir</div><div class="text-sm font-extrabold text-emerald-700 mt-0.5">${partRes.length ? fmtMad(totCommToReceive) : (a.toReceive || '0 MAD')}</div></div>
+            </div>
+            <div class="table-wrap border border-slate-200 rounded-xl">
+              <table class="crm-table text-xs">
+                <thead><tr><th>Réf.</th><th>Client / Pack externe</th><th>Prix Public</th><th>Comm. Travelino</th><th>Net Partenaire</th><th>Mode</th><th>Situation</th></tr></thead>
+                <tbody>
+                  ${partRes.length ? partRes.map(r => {
+                    const f = computeResFinances(r);
+                    return `
+                      <tr>
+                        <td class="font-mono text-blue-600 font-bold">${r.id}</td>
+                        <td><div class="font-bold text-slate-900">${escapeHtml(r.client)}</div><div class="text-[10px] text-slate-500">${escapeHtml(r.pack)}</div></td>
+                        <td class="font-mono font-semibold">${fmtMad(f.prixPublic)}</td>
+                        <td class="font-mono font-bold text-teal-700">+ ${fmtMad(f.commission)}</td>
+                        <td class="font-mono font-bold text-sky-800">${fmtMad(f.netPartenaire)}</td>
+                        <td><span class="badge ${f.mode==='travelino_encaisse'?'bg-teal-50 text-teal-800':'bg-amber-50 text-amber-800'}">${f.mode==='travelino_encaisse'?'Travelino encaisse':'Partenaire encaisse'}</span></td>
+                        <td>
+                          <span class="badge ${f.commBadgeClass}">${f.commStatus}</span>
+                          ${f.partenaireDue > 0 ? `<div class="mt-1"><button onclick="reglerNetPartenaireRes('${r.id}', ${a.id})" class="btn-primary text-[10px] py-0.5 px-2 bg-rose-600 hover:bg-rose-700">Reverser ${fmtMad(f.partenaireDue)}</button></div>` : ''}
+                        </td>
+                      </tr>`;
+                  }).join('') : `<tr><td colspan="7" class="text-center py-4 text-slate-400">Aucune réservation « B2B Partenaire » (pack externe revendu) liée à cette agence.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
           </div>
         `;
       } else {
@@ -34192,22 +34572,23 @@ function doPost(e) {
           <div><label class="font-bold block mb-1">Prix public (MAD) *</label><input id="nrPrix" type="number" value="8500" oninput="updateNrNetPreview()" class="crm-input w-full font-bold" /></div>
           <div><label class="font-bold block mb-1">Avance initiale (MAD)</label><input id="nrAvance" type="number" value="5000" oninput="updateNrNetPreview()" class="crm-input w-full" /></div>
           <div>
-            <label class="font-bold block mb-1">Source</label>
-            <select id="nrSource" onchange="updateNrNetPreview()" class="crm-input w-full">
-              <option value="B2C Direct">B2C Direct</option>
-              <option value="B2B Revendeur">B2B Revendeur</option>
+            <label class="font-bold block mb-1">Régime commercial (pour CETTE réservation)</label>
+            <select id="nrSource" onchange="updateNrNetPreview()" class="crm-input w-full font-bold">
+              <option value="B2C Direct">B2C Direct (Notre pack — Vente directe)</option>
+              <option value="B2B Revendeur">B2B Revendeur (Notre pack — Agence vend)</option>
+              <option value="B2B Partenaire">B2B Partenaire (Pack externe — On revend)</option>
             </select>
           </div>
           <div id="nrAgencyWrap" class="hidden">
-            <label class="font-bold block mb-1">Agence Revendeur</label>
-            <select id="nrAgence" class="crm-input w-full">${revAgences.map(a => `<option value="${a.name}">${a.name}</option>`).join('')}</select>
+            <label id="nrAgencyLabel" class="font-bold block mb-1">Agence Revendeur</label>
+            <select id="nrAgence" class="crm-input w-full">${state.agences.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(a => `<option value="${escapeHtml(a.name)}">${escapeHtml(a.name)}${a.isRevendeur?' (Rev.)':''}${a.isFournisseur?' (Frs.)':''}</option>`).join('')}</select>
           </div>
           <div id="nrCommWrap" class="hidden">
-            <label class="font-bold block mb-1">Commission Agence (MAD)</label>
+            <label id="nrCommLabel" class="font-bold block mb-1">Commission Agence (MAD)</label>
             <input id="nrComm" type="number" value="700" oninput="updateNrNetPreview()" class="crm-input w-full font-bold text-purple-700" />
           </div>
           <div id="nrModeWrap" class="hidden">
-            <label class="font-bold block mb-1">Mode règlement B2B</label>
+            <label id="nrModeLabel" class="font-bold block mb-1">Mode règlement B2B</label>
             <select id="nrMode" onchange="updateNrNetPreview()" class="crm-input w-full">
               <option value="net_agence">Agence paie en Net (comm. déduite)</option>
               <option value="direct_client">Client paie en Brut (comm. à reverser)</option>
@@ -34225,33 +34606,72 @@ function doPost(e) {
       if (!cl) return;
       const srcEl = document.getElementById('nrSource');
       const agEl = document.getElementById('nrAgence');
-      if (cl.type === 'B2B') {
-        srcEl.value = 'B2B Revendeur';
-        if (cl.agency && agEl) agEl.value = cl.agency;
-      } else {
-        srcEl.value = 'B2C Direct';
+      // Only suggest client's default if user hasn't picked B2B Partenaire manually
+      if (srcEl && srcEl.value !== 'B2B Partenaire') {
+        if (cl.type === 'B2B') {
+          srcEl.value = 'B2B Revendeur';
+          if (cl.agency && agEl) agEl.value = cl.agency;
+        } else {
+          srcEl.value = 'B2C Direct';
+        }
       }
       updateNrNetPreview();
     }
 
     function updateNrNetPreview() {
-      const isB2B = document.getElementById('nrSource')?.value === 'B2B Revendeur';
+      const src = document.getElementById('nrSource')?.value || 'B2C Direct';
+      const isRev = src === 'B2B Revendeur';
+      const isPart = src === 'B2B Partenaire';
+      const isAnyB2B = isRev || isPart;
       ['nrAgencyWrap','nrCommWrap','nrModeWrap','nrNetPreview'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', !isB2B);
+        if (el) el.classList.toggle('hidden', !isAnyB2B);
       });
-      if (!isB2B) return;
+      if (!isAnyB2B) return;
+      const modeSel = document.getElementById('nrMode');
+      const agLbl = document.getElementById('nrAgencyLabel');
+      const cmLbl = document.getElementById('nrCommLabel');
+      const mdLbl = document.getElementById('nrModeLabel');
+      const curMode = modeSel?.value || '';
+      if (isPart) {
+        if (agLbl) agLbl.textContent = 'Agence Partenaire (Propriétaire du pack)';
+        if (cmLbl) cmLbl.textContent = 'Commission Travelino (MAD)';
+        if (mdLbl) mdLbl.textContent = 'Mode règlement Partenaire';
+        if (modeSel && !['travelino_encaisse','partenaire_encaisse'].includes(curMode)) {
+          modeSel.innerHTML = `
+            <option value="travelino_encaisse">Travelino encaisse client &amp; reverse Net Partenaire</option>
+            <option value="partenaire_encaisse">Partenaire encaisse client &amp; reverse notre comm.</option>`;
+        }
+      } else {
+        if (agLbl) agLbl.textContent = 'Agence Revendeur';
+        if (cmLbl) cmLbl.textContent = 'Commission Agence (MAD)';
+        if (mdLbl) mdLbl.textContent = 'Mode règlement B2B';
+        if (modeSel && !['net_agence','direct_client'].includes(curMode)) {
+          modeSel.innerHTML = `
+            <option value="net_agence">Agence paie en Net (comm. déduite)</option>
+            <option value="direct_client">Client paie en Brut (comm. à reverser)</option>`;
+        }
+      }
       const prix = Number(document.getElementById('nrPrix')?.value) || 0;
       const comm = Number(document.getElementById('nrComm')?.value) || 0;
       const av = Number(document.getElementById('nrAvance')?.value) || 0;
-      const mode = document.getElementById('nrMode')?.value || 'net_agence';
+      const mode = modeSel?.value || (isPart ? 'travelino_encaisse' : 'net_agence');
       const net = Math.max(0, prix - comm);
-      const reste = mode === 'net_agence' ? Math.max(0, net - av) : Math.max(0, prix - av);
       const prev = document.getElementById('nrNetPreview');
       if (prev) {
-        prev.innerHTML = mode === 'net_agence'
-          ? `Net Agence = ${fmtMad(prix)} − ${fmtMad(comm)} = <b>${fmtMad(net)}</b> • Après avance ${fmtMad(av)} → <b>Reste Net Agence : ${fmtMad(reste)}</b> (comm. déduite auto).`
-          : `Client Direct = <b>${fmtMad(prix)}</b> • Après avance ${fmtMad(av)} → <b>Reste Client : ${fmtMad(reste)}</b> • Commission <b>${fmtMad(comm)}</b> à reverser à l'agence.`;
+        if (isPart) {
+          const reste = mode === 'partenaire_encaisse' ? Math.max(0, comm - av) : Math.max(0, prix - av);
+          prev.className = 'sm:col-span-2 p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-[11px] text-teal-900 font-semibold';
+          prev.innerHTML = mode === 'travelino_encaisse'
+            ? `Pack Partenaire : Client paie <b>${fmtMad(prix)}</b> → Travelino garde <b>+${fmtMad(comm)}</b> et doit <b>Net Partenaire : ${fmtMad(net)}</b> · Reste client : <b>${fmtMad(reste)}</b>.`
+            : `Pack Partenaire : Partenaire encaisse <b>${fmtMad(prix)}</b> → Travelino reçoit sa comm. <b>+${fmtMad(comm)}</b> · Reste comm. à recevoir : <b>${fmtMad(reste)}</b>.`;
+        } else {
+          const reste = mode === 'net_agence' ? Math.max(0, net - av) : Math.max(0, prix - av);
+          prev.className = 'sm:col-span-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-900 font-semibold';
+          prev.innerHTML = mode === 'net_agence'
+            ? `Net Agence = ${fmtMad(prix)} − ${fmtMad(comm)} = <b>${fmtMad(net)}</b> • Après avance ${fmtMad(av)} → <b>Reste Net Agence : ${fmtMad(reste)}</b> (comm. déduite auto).`
+            : `Client Direct = <b>${fmtMad(prix)}</b> • Après avance ${fmtMad(av)} → <b>Reste Client : ${fmtMad(reste)}</b> • Commission <b>${fmtMad(comm)}</b> à reverser à l'agence.`;
+        }
       }
     }
 
@@ -34263,10 +34683,14 @@ function doPost(e) {
       const prix = Number(document.getElementById('nrPrix')?.value) || 8500;
       const av = Number(document.getElementById('nrAvance')?.value) || 0;
       const source = document.getElementById('nrSource')?.value || 'B2C Direct';
-      const isB2B = source === 'B2B Revendeur';
-      const agence = isB2B ? (document.getElementById('nrAgence')?.value || '') : '';
-      const commission = isB2B ? (Number(document.getElementById('nrComm')?.value) || 0) : 0;
-      const b2bMode = isB2B ? (document.getElementById('nrMode')?.value || 'net_agence') : 'direct_client';
+      const isRev = source === 'B2B Revendeur';
+      const isPart = source === 'B2B Partenaire';
+      const isAnyB2B = isRev || isPart;
+      const agence = isAnyB2B ? (document.getElementById('nrAgence')?.value || '') : '';
+      const commission = isAnyB2B ? (Number(document.getElementById('nrComm')?.value) || 0) : 0;
+      const rawMode = document.getElementById('nrMode')?.value || '';
+      const b2bMode = isRev ? (rawMode === 'direct_client' ? 'direct_client' : 'net_agence') : 'direct_client';
+      const partenaireMode = isPart ? (rawMode === 'partenaire_encaisse' ? 'partenaire_encaisse' : 'travelino_encaisse') : undefined;
       const newId = 'RES-' + (2647 + state.reservations.length);
       const quickCheck = findAllReservationConflicts({ id: newId, depart: '28/12/2026', pack, status: 'Partiel', travelers: [{ id: 'q1', name: cl.name, clientId: cl.id, passport: cl.passport || '' }] });
       if (quickCheck.length > 0) {
@@ -34275,8 +34699,9 @@ function doPost(e) {
       }
       const newRes = {
         id: newId, depart: '28/12/2026', client: cl.name, phone: cl.phone || '—', pack, source, agence, b2bMode,
+        partenaireMode, partenaireRegle: false, commPerPax: isPart ? commission : 0,
         prixPublic: prix, commission, payeNum: av, commReglee: false,
-        hotel: 'Grand Ant Hotel 4*', agent: cl.agent || 'AMINA NADOUI', room: 'DOUBLE', billet: 'En attente',
+        hotel: 'Grand Ant Hotel 4*', agent: cl.agent || getActiveCrmUserLabel(), room: 'DOUBLE', billet: 'En attente',
         vol: 'AT910 CMN-IST', addon: '-', activities: 'Inclus', devis: '-', bvg: '-', facture: '-',
         total: fmtMad(prix), paye: fmtMad(av), reste: '0 MAD', status: 'Partiel'
       };
@@ -34286,14 +34711,18 @@ function doPost(e) {
       state.reservations.unshift(newRes);
       if (av > 0) {
         state.paiements.unshift({
-          id: Date.now(), date: getTodayFr(), client: cl.name, res: newId, payerType: b2bMode,
-          detail: isB2B ? (b2bMode==='net_agence'?`Avance Net (${agence})`:`Paiement Client Direct (${agence})`) : 'Acompte initial',
+          id: Date.now(), date: getTodayFr(), client: cl.name, res: newId,
+          payerType: isPart ? partenaireMode : b2bMode,
+          detail: isPart
+            ? (partenaireMode==='partenaire_encaisse'?`Comm. Travelino reçue (${agence})`:`Paiement Client — Pack Partenaire (${agence})`)
+            : (isRev ? (b2bMode==='net_agence'?`Avance Net (${agence})`:`Paiement Client Direct (${agence})`) : 'Acompte initial'),
           montant: av, total: fmtMad(prix), avance: fmtMad(av), reste: fmtMad(f.reste),
-          method: 'Virement', bank: 'ATTIJARIWAFA', status: 'Validé', ref: 'VIR-' + Math.floor(1000+Math.random()*9000), encaisse: true
+          method: 'Virement', bank: 'ATTIJARIWAFA BANK - AT310', status: 'Validé en compte', validated: true, createdBy: getActiveCrmUserLabel(), ref: 'VIR-' + Math.floor(1000+Math.random()*9000), encaisse: true
         });
       }
+      saveCrmState();
       closeModal();
-      showToast(`Réservation ${newId} créée — Reste ${fmtMad(f.reste)}`, 'success');
+      showToast(`Réservation ${newId} créée (${source}) — Reste ${fmtMad(f.reste)}`, 'success');
       renderApp();
     }
 
