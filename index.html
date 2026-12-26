@@ -1039,7 +1039,7 @@
         downloadRealCsv('Travelino_Agences_Fournisseurs.csv', ['Nom', 'Ville', 'ICE', 'Téléphone', 'Email', 'Revendeur', 'Fournisseur'], (state.agences || []).map(a => [a.name, a.city || '', a.ice || '', a.phone || '', a.email || '', a.isRevendeur ? 'Oui' : 'Non', a.isFournisseur ? 'Oui' : 'Non']));
       } else if (mod === 'presence') {
         const staffRows = (state.staff || [
-          { name: 'Chorouk', role: 'Agent Commercial', branch: 'Agadir', status: 'Présente', hours: '176h' },
+          { name: 'CHOROUK EL BAHIRI', role: 'Agent Commercial', branch: 'Agadir', status: 'Présente', hours: '176h' },
           { name: 'Youssef', role: 'Billetterie & Ops', branch: 'Agadir', status: 'Présent', hours: '176h' },
           { name: 'Direction', role: 'Gérant', branch: 'Agadir', status: 'Présent', hours: '184h' }
         ]).map(s => [s.name, s.role || '', s.branch || 'Agadir', s.status || 'Présent', s.hours || '176h', getTodayFr()]);
@@ -1173,10 +1173,10 @@
       cascadeDemoCity: 'Istanbul',
       grandLivre: [
         { id: 'GL-2026-091', date: '23/12/2026 09:40', type: 'Paiement Client', ref: 'CLT - IST270115AT01', branch: 'Agadir', caisse: 'ATTIJARIWAFA BANK - AT310', cgnc: '5141 / 3421', compteDebit: '5141', compteCredit: '3421', debitMad: 8900, creditMad: 8900, amountOrig: 8900, currency: 'MAD', rateFixed: 1.00, amountMad: 8900, locked: true, by: 'AMINA NADOUI' },
-        { id: 'GL-2026-090', date: '23/12/2026 08:55', type: 'Règlement Fournisseur', ref: 'ALFA TRAVEL — ISTANBUL', branch: 'Global', caisse: 'CAISSE - ISTANBUL', cgnc: '4411 / 5161', compteDebit: '4411', compteCredit: '5161', debitMad: 24120, creditMad: 24120, amountOrig: -2400, currency: 'USD', rateFixed: 10.05, amountMad: -24120, locked: true, by: 'ADMIN' },
+        { id: 'GL-2026-090', date: '23/12/2026 08:55', type: 'Règlement Fournisseur', ref: 'ALFA TRAVEL — ISTANBUL', branch: 'Global', caisse: 'CAISSE - ISTANBUL', cgnc: '4411 / 5161', compteDebit: '4411', compteCredit: '5161', debitMad: 24120, creditMad: 24120, amountOrig: -2400, currency: 'USD', rateFixed: 10.05, amountMad: -24120, locked: true, by: 'Agence Travelino' },
         { id: 'GL-2026-089', date: '22/12/2026 19:10', type: 'Compensation B2B', ref: 'SUD EVASION TRAVEL', branch: 'Casablanca', caisse: 'COMPENSATION INTER-AGENCES', cgnc: '4411 / 3421', compteDebit: '4411', compteCredit: '3421', debitMad: 5500, creditMad: 5500, amountOrig: -5500, currency: 'MAD', rateFixed: 1.00, amountMad: -5500, locked: true, by: 'AMINA NADOUI' },
         { id: 'GL-2026-088', date: '22/12/2026 17:30', type: 'Paiement Client', ref: 'CLT - OMR270210SV04', branch: 'Casablanca', caisse: 'CAISSE - CASABLANCA', cgnc: '5161 / 3421', compteDebit: '5161', compteCredit: '3421', debitMad: 13020, creditMad: 13020, amountOrig: 1200, currency: 'EUR', rateFixed: 10.85, amountMad: 13020, locked: true, by: 'CHOROUK EL BAHIRI' },
-        { id: 'GL-2026-087', date: '22/12/2026 14:00', type: 'Charge Fixe', ref: 'Loyer Succursale Casablanca', branch: 'Casablanca', caisse: 'CIH BANK - RB', cgnc: '6131 / 5141', compteDebit: '6131', compteCredit: '5141', debitMad: 8500, creditMad: 8500, amountOrig: -8500, currency: 'MAD', rateFixed: 1.00, amountMad: -8500, locked: false, by: 'ADMIN' },
+        { id: 'GL-2026-087', date: '22/12/2026 14:00', type: 'Charge Fixe', ref: 'Loyer Succursale Casablanca', branch: 'Casablanca', caisse: 'CIH BANK - RB', cgnc: '6131 / 5141', compteDebit: '6131', compteCredit: '5141', debitMad: 8500, creditMad: 8500, amountOrig: -8500, currency: 'MAD', rateFixed: 1.00, amountMad: -8500, locked: false, by: 'Agence Travelino' },
       ],
       devisTab: 'Devis & Pipeline',
       billetterieTab: 'Billets',
@@ -1550,9 +1550,9 @@
       },
       // Sample representative rows (KPIs match live CRM exactly)
       clients: [
-{"id": 9101, "created": "23/12/2026", "name": "BENALI KARIM", "nat": "MAROCAINE", "doc": "EE451820", "cin": "J451820", "dob": "1988-05-14", "expiry": "2031-06-10", "warn": "", "phone": "+212 661-428910", "email": "karim.benali@gmail.com", "gender": "Homme", "paxType": "ADL — Adulte", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "ALFAROUK TRAVELS", "agent": "Chorouk"},
-{"id": 9102, "created": "23/12/2026", "name": "BENALI SALMA", "nat": "MAROCAINE", "doc": "EE451821", "cin": "J451821", "dob": "1992-09-22", "expiry": "2031-06-10", "warn": "", "phone": "+212 661-428911", "email": "salma.benali@gmail.com", "gender": "Femme", "paxType": "ADL — Adulte", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "ALFAROUK TRAVELS", "agent": "Chorouk"},
-{"id": 9103, "created": "23/12/2026", "name": "BENALI ADAM", "nat": "MAROCAINE", "doc": "EE451822", "cin": "", "dob": "2025-07-04", "expiry": "2030-07-04", "warn": "", "phone": "+212 661-428910", "email": "—", "gender": "Homme", "paxType": "INF — Bébé", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "ALFAROUK TRAVELS", "agent": "Chorouk"},
+{"id": 9101, "created": "23/12/2026", "name": "BENALI KARIM", "nat": "MAROCAINE", "doc": "EE451820", "cin": "J451820", "dob": "1988-05-14", "expiry": "2031-06-10", "warn": "", "phone": "+212 661-428910", "email": "karim.benali@gmail.com", "gender": "Homme", "paxType": "ADL — Adulte", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "ALFAROUK TRAVELS", "agent": "CHOROUK EL BAHIRI"},
+{"id": 9102, "created": "23/12/2026", "name": "BENALI SALMA", "nat": "MAROCAINE", "doc": "EE451821", "cin": "J451821", "dob": "1992-09-22", "expiry": "2031-06-10", "warn": "", "phone": "+212 661-428911", "email": "salma.benali@gmail.com", "gender": "Femme", "paxType": "ADL — Adulte", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "ALFAROUK TRAVELS", "agent": "CHOROUK EL BAHIRI"},
+{"id": 9103, "created": "23/12/2026", "name": "BENALI ADAM", "nat": "MAROCAINE", "doc": "EE451822", "cin": "", "dob": "2025-07-04", "expiry": "2030-07-04", "warn": "", "phone": "+212 661-428910", "email": "—", "gender": "Homme", "paxType": "INF — Bébé", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "ALFAROUK TRAVELS", "agent": "CHOROUK EL BAHIRI"},
 {"id": 9104, "created": "23/12/2026", "name": "EL IDRISSI YOUSSEF", "nat": "MAROCAINE", "doc": "MA782310", "cin": "JB782310", "dob": "1984-03-11", "expiry": "2032-02-18", "warn": "", "phone": "+212 662-731540", "email": "youssef.elidrissi@gmail.com", "gender": "Homme", "paxType": "ADL — Adulte", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "IBTISSAM TRAVEL", "agent": "AMINA NADOUI"},
 {"id": 9105, "created": "23/12/2026", "name": "EL IDRISSI NADIA", "nat": "MAROCAINE", "doc": "MA782311", "cin": "JB782311", "dob": "1987-11-29", "expiry": "2032-02-18", "warn": "", "phone": "+212 662-731541", "email": "nadia.elidrissi@gmail.com", "gender": "Femme", "paxType": "ADL — Adulte", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "IBTISSAM TRAVEL", "agent": "AMINA NADOUI"},
 {"id": 9106, "created": "23/12/2026", "name": "EL IDRISSI RAYAN", "nat": "MAROCAINE", "doc": "MA782312", "cin": "", "dob": "2019-04-16", "expiry": "2030-04-16", "warn": "", "phone": "+212 662-731540", "email": "—", "gender": "Homme", "paxType": "CHD — Enfant", "city": "AGADIR", "type": "B2B", "source": "B2B (Revendeur)", "agency": "IBTISSAM TRAVEL", "agent": "AMINA NADOUI"},
@@ -1564,7 +1564,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JF***97",
           "cinExp": "",
           "doc": "ZG***90",
@@ -1576,7 +1576,7 @@
           "city": "AGADIR",
           "source": "B2B (Revendeur)",
           "agency": "ALFAROUK TRAVELS",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-025)"
         },
@@ -1587,7 +1587,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J5***40",
           "cinExp": "",
           "doc": "EQ***s)",
@@ -1599,7 +1599,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-780)"
         },
@@ -1610,7 +1610,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "D6***96",
           "cinExp": "",
           "doc": "MO***65",
@@ -1633,7 +1633,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "W4***92",
           "cinExp": "",
           "doc": "OI***69",
@@ -1645,7 +1645,7 @@
           "city": "AGADIR",
           "source": "B2B (Revendeur)",
           "agency": "EXPRESS MAROC",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-045)"
         },
@@ -1656,7 +1656,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JT***68",
           "cinExp": "",
           "doc": "AE***30",
@@ -1679,7 +1679,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "BE***83",
           "cinExp": "",
           "doc": "EN***s)",
@@ -1691,7 +1691,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-165)"
         },
@@ -1702,7 +1702,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "",
           "cinExp": "",
           "doc": "—",
@@ -1725,7 +1725,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "F7***78",
           "cinExp": "",
           "doc": "QI***87",
@@ -1737,7 +1737,7 @@
           "city": "AGADIR",
           "source": "B2B (Revendeur)",
           "agency": "EXPRESS MAROC",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-064)"
         },
@@ -1748,7 +1748,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JB***97",
           "cinExp": "",
           "doc": "OI***32",
@@ -1760,7 +1760,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-101)"
         },
@@ -1771,7 +1771,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "AA***97",
           "cinExp": "",
           "doc": "FB***60",
@@ -1794,7 +1794,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JD***60",
           "cinExp": "",
           "doc": "PE***07",
@@ -1806,7 +1806,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-050)"
         },
@@ -1817,7 +1817,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JB***87",
           "cinExp": "",
           "doc": "DR***71",
@@ -1829,7 +1829,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-931)"
         },
@@ -1840,7 +1840,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JM***61",
           "cinExp": "",
           "doc": "MK***17",
@@ -1863,7 +1863,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J4***39",
           "cinExp": "",
           "doc": "YS***60",
@@ -1875,7 +1875,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-630)"
         },
@@ -1886,7 +1886,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "L1***66",
           "cinExp": "",
           "doc": "IC***14",
@@ -1898,7 +1898,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-170)"
         },
@@ -1909,7 +1909,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "X4***00",
           "cinExp": "",
           "doc": "OH***84",
@@ -1932,7 +1932,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J5***30",
           "cinExp": "",
           "doc": "TF***17",
@@ -1955,7 +1955,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J2***91",
           "cinExp": "",
           "doc": "MF***12",
@@ -1978,7 +1978,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J3***44",
           "cinExp": "",
           "doc": "SZ***35",
@@ -2001,7 +2001,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JC***69",
           "cinExp": "",
           "doc": "YQ***43",
@@ -2013,7 +2013,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-040)"
         },
@@ -2024,7 +2024,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "BJ***15",
           "cinExp": "",
           "doc": "ZH***08",
@@ -2047,7 +2047,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "N3***46",
           "cinExp": "",
           "doc": "VD***04",
@@ -2070,7 +2070,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "BK***82",
           "cinExp": "",
           "doc": "MH***47",
@@ -2082,7 +2082,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-243)"
         },
@@ -2093,7 +2093,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "DA***56",
           "cinExp": "",
           "doc": "DK***81",
@@ -2105,7 +2105,7 @@
           "city": "AGADIR",
           "source": "B2B (Revendeur)",
           "agency": "YANA TRAVEL",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-034)"
         },
@@ -2116,7 +2116,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JY***01",
           "cinExp": "",
           "doc": "ZN***78",
@@ -2128,7 +2128,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-024)"
         },
@@ -2139,7 +2139,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "Q3***65",
           "cinExp": "",
           "doc": "SL***23",
@@ -2151,7 +2151,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-018)"
         },
@@ -2162,7 +2162,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "EE***67",
           "cinExp": "",
           "doc": "PU***04",
@@ -2185,7 +2185,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "BK***36",
           "cinExp": "",
           "doc": "JI***83",
@@ -2208,7 +2208,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "A1***42",
           "cinExp": "",
           "doc": "SY***15",
@@ -2231,7 +2231,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "FC***78",
           "cinExp": "",
           "doc": "XY***85",
@@ -2254,7 +2254,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J4***00",
           "cinExp": "",
           "doc": "ED***56",
@@ -2266,7 +2266,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "Agence Travelino (super_admin)",
+          "agent": "Agence Travelino",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-818)"
         },
@@ -2277,7 +2277,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "GK***89",
           "cinExp": "",
           "doc": "OU***62",
@@ -2300,7 +2300,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JM***53",
           "cinExp": "",
           "doc": "EQ***16",
@@ -2312,7 +2312,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-628)"
         },
@@ -2323,7 +2323,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "A1***10",
           "cinExp": "",
           "doc": "CR***56",
@@ -2335,7 +2335,7 @@
           "city": "AGADIR",
           "source": "B2B (Revendeur)",
           "agency": "WE TRAVEL SARL",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-191)"
         },
@@ -2346,7 +2346,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "P3***93",
           "cinExp": "",
           "doc": "PU***21",
@@ -2369,7 +2369,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J2***35",
           "cinExp": "",
           "doc": "OY***95",
@@ -2381,7 +2381,7 @@
           "city": "AGADIR",
           "source": "B2B (Revendeur)",
           "agency": "ENIGMA TRAVEL",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-032)"
         },
@@ -2392,7 +2392,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "BJ***61",
           "cinExp": "",
           "doc": "—",
@@ -2404,7 +2404,7 @@
           "city": "AGADIR",
           "source": "B2B (Revendeur)",
           "agency": "SOCIETE MAYAR TRAVELS",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-068)"
         },
@@ -2415,7 +2415,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "C1***86",
           "cinExp": "",
           "doc": "OR***04",
@@ -2427,7 +2427,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-205)"
         },
@@ -2438,7 +2438,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J4***62",
           "cinExp": "",
           "doc": "JM***s)",
@@ -2450,7 +2450,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-795)"
         },
@@ -2461,7 +2461,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "WA***78",
           "cinExp": "",
           "doc": "IN***76",
@@ -2473,7 +2473,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-248)"
         },
@@ -2484,7 +2484,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JE***66",
           "cinExp": "",
           "doc": "WA***43",
@@ -2507,7 +2507,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J4***44",
           "cinExp": "",
           "doc": "XQ***64",
@@ -2519,7 +2519,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-095)"
         },
@@ -2530,7 +2530,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "D1***22",
           "cinExp": "",
           "doc": "GH***49",
@@ -2553,7 +2553,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "HH***05",
           "cinExp": "",
           "doc": "QH***45",
@@ -2576,7 +2576,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "TA***90",
           "cinExp": "",
           "doc": "OG***49",
@@ -2588,7 +2588,7 @@
           "city": "AGADIR",
           "source": "B2C Direct",
           "agency": "",
-          "agent": "RIDA BELAZIZ (director)",
+          "agent": "RIDA BELAZIZ",
           "photo": "",
           "notes": "Fiche synchronisée CRM (CLT-260)"
         },
@@ -2599,7 +2599,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "",
           "cinExp": "",
           "doc": "—",
@@ -2622,7 +2622,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "M5***15",
           "cinExp": "",
           "doc": "EQ***46",
@@ -2645,7 +2645,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "HH***07",
           "cinExp": "",
           "doc": "BY***71",
@@ -2668,7 +2668,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "J5***13",
           "cinExp": "",
           "doc": "OC***80",
@@ -2691,7 +2691,7 @@
           "dob": "1988-06-15",
           "gender": "Homme",
           "paxType": "ADL — Adulte",
-          "nat": "Marocaine",
+          "nat": "MAROCAINE",
           "cin": "JM***58",
           "cinExp": "",
           "doc": "NQ***92",
@@ -2747,7 +2747,7 @@
             "Billetterie",
             "Packages"
           ],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -2776,7 +2776,7 @@
             "Billetterie",
             "Packages"
           ],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -2805,7 +2805,7 @@
             "Billetterie",
             "Packages"
           ],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -2967,7 +2967,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -3051,7 +3051,7 @@
             "Billetterie",
             "Packages"
           ],
-          "city": "FÈS",
+          "city": "FES",
           "country": "MAROC",
           "address": "FÈS",
           "ice": "",
@@ -3155,7 +3155,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -3259,7 +3259,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -3337,7 +3337,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -3389,7 +3389,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "FÈS",
+          "city": "FES",
           "country": "MAROC",
           "address": "FÈS",
           "ice": "",
@@ -3415,7 +3415,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -3442,7 +3442,7 @@
           "isFournisseur": false,
           "services": [],
           "city": "ISTANBUL",
-          "country": "MAROC",
+          "country": "TURQUIE",
           "address": "ISTANBUL",
           "ice": "",
           "rc": "",
@@ -3545,7 +3545,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -3571,7 +3571,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MEKNÈS",
+          "city": "MEKNES",
           "country": "MAROC",
           "address": "MEKNÈS",
           "ice": "",
@@ -3705,7 +3705,7 @@
             "Packages"
           ],
           "city": "ISTANBUL",
-          "country": "MAROC",
+          "country": "TURQUIE",
           "address": "ISTANBUL",
           "ice": "",
           "rc": "",
@@ -3731,7 +3731,7 @@
           "isFournisseur": false,
           "services": [],
           "city": "DUBAI",
-          "country": "MAROC",
+          "country": "EMIRATS ARABES UNIS",
           "address": "DUBAI",
           "ice": "",
           "rc": "",
@@ -3860,7 +3860,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -3912,7 +3912,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MEKNÈS",
+          "city": "MEKNES",
           "country": "MAROC",
           "address": "MEKNÈS",
           "ice": "",
@@ -3964,7 +3964,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -4042,7 +4042,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -4068,7 +4068,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -4094,7 +4094,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "KÉNITRA",
+          "city": "KENITRA",
           "country": "MAROC",
           "address": "KÉNITRA",
           "ice": "",
@@ -4395,7 +4395,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -4473,7 +4473,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -4499,7 +4499,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "SALÉ",
+          "city": "SALE",
           "country": "MAROC",
           "address": "SALÉ",
           "ice": "",
@@ -4551,7 +4551,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "FÈS",
+          "city": "FES",
           "country": "MAROC",
           "address": "FÈS",
           "ice": "",
@@ -4785,7 +4785,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -4837,7 +4837,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MEKNÈS",
+          "city": "MEKNES",
           "country": "MAROC",
           "address": "MEKNÈS",
           "ice": "",
@@ -4915,7 +4915,7 @@
           "isRevendeur": true,
           "isFournisseur": false,
           "services": [],
-          "city": "MAROC",
+          "city": "",
           "country": "MAROC",
           "address": "MAROC",
           "ice": "",
@@ -5145,69 +5145,69 @@
         { id: 2, dest: 'IST', pnrGroupe: 'LOT-IDEAL-2812', pack: 'ISTANBUL DEC 2026 07N - ROYAL AIR MAROC', depart: '28/12/2026', retour: '04/01/2027', airline: 'Royal Air Maroc', buySource: 'Fournisseur', provider: 'IDEAL TRAVEL MOROCCO', totalSeats: 10, buyPricePerSeat: 3950, cutoff: 'J-5 (23/12)', closed: false, manualReservedSeats: 0 },
         { id: 3, dest: 'IST', pnrGroupe: 'LOT-RAM-0201', pack: 'ISTANBUL JAN 2027 07N - ROYAL AIR MAROC', depart: '02/01/2027', retour: '09/01/2027', airline: 'Royal Air Maroc', buySource: 'Direct Compagnie', provider: 'Royal Air Maroc (Direct)', totalSeats: 20, buyPricePerSeat: 3900, cutoff: 'J-9 (24/12)', closed: false, manualReservedSeats: 0 },
         { id: 4, dest: 'IST', pnrGroupe: 'LOT-RAM-1001', pack: 'ISTANBUL JAN 2027 07N - ROYAL AIR MAROC', depart: '10/01/2027', retour: '17/01/2027', airline: 'Royal Air Maroc', buySource: 'Direct Compagnie', provider: 'Royal Air Maroc (Direct)', totalSeats: 24, buyPricePerSeat: 3750, cutoff: 'J-9 (01/01)', closed: false, manualReservedSeats: 0 },
-        { id: 5, dest: 'IST', pnrGroupe: 'LOT-3O-0201', pack: 'ISTANBUL JAN 2027 07N - AIR ARABIA', depart: '02/01/2027', retour: '09/01/2027', airline: 'Air Arabia', buySource: 'Fournisseur', provider: 'ALWA AGENCE', totalSeats: 15, buyPricePerSeat: 2950, cutoff: 'J-7 (26/12)', closed: false, manualReservedSeats: 0 },
+        { id: 5, dest: 'IST', pnrGroupe: 'LOT-3O-0201', pack: 'ISTANBUL 2026 07N - AIR ARABIA (RBA)', depart: '02/01/2027', retour: '09/01/2027', airline: 'Air Arabia', buySource: 'Fournisseur', provider: 'ALWA AGENCE', totalSeats: 15, buyPricePerSeat: 2950, cutoff: 'J-7 (26/12)', closed: false, manualReservedSeats: 0 },
         { id: 6, dest: 'DXB', pnrGroupe: 'LOT-DXB-2712', pack: 'DUBAI NOV&DEC 2026 07N - ROYAL AIR MAROC', depart: '27/12/2026', retour: '03/01/2027', airline: 'Royal Air Maroc', buySource: 'Fournisseur', provider: 'IDEAL TRAVEL MOROCCO', totalSeats: 12, buyPricePerSeat: 4650, cutoff: 'J-9 (18/12)', closed: false, manualReservedSeats: 0 },
         { id: 7, dest: 'DXB', pnrGroupe: 'LOT-DXB-2401', pack: 'DUBAI JAN 2027 07N - ROYAL AIR MAROC', depart: '24/01/2027', retour: '31/01/2027', airline: 'Royal Air Maroc', buySource: 'Direct Compagnie', provider: 'Royal Air Maroc (Direct)', totalSeats: 16, buyPricePerSeat: 4550, cutoff: 'J-10 (14/01)', closed: false, manualReservedSeats: 0 },
         { id: 8, dest: 'OMR', pnrGroupe: 'LOT-SV-1201', pack: 'OMRA JAN 2027 14N - SAUDIA', depart: '12/01/2027', retour: '26/01/2027', airline: 'Saudia', buySource: 'Fournisseur', provider: 'RAMLA TOURS', totalSeats: 20, buyPricePerSeat: 7600, cutoff: 'J-15 (28/12)', closed: false, manualReservedSeats: 0 },
         { id: 9, dest: 'TUN', pnrGroupe: 'LOT-BJ-2401', pack: 'TUNISIE JAN 2027 07N - NOUVELAIR', depart: '24/01/2027', retour: '31/01/2027', airline: 'Nouvelair', buySource: 'Direct Compagnie', provider: 'NOUVELAIR (Direct)', totalSeats: 18, buyPricePerSeat: 2350, cutoff: 'J-7 (17/01)', closed: false, manualReservedSeats: 0 }
       ],
       hotelsCatalog: [
-        { id: 1, name: 'GRAND ONS HOTEL', stars: '3*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 518 63 70 / +90 212 518 63 74', email: 'reservation@grandons.com', address: 'Mesihpaşa Caddesi Azimkar Sokak, Laleli Cd. No : 32, 34180 Fatih/İstanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+ONS+HOTEL+Laleli+Istanbul' },
-        { id: 2, name: 'GRAND ASIYAN HOTEL', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 518 62 90 / +90 212 518 62 91', email: 'info@grandasiyanhotel.com', address: 'Mesih Paşa, Azimkar Sk. No:24, 34020 Fatih/İstanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+ASIYAN+HOTEL+Laleli+Istanbul' },
-        { id: 3, name: 'HAMIT HOTEL', stars: '3*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 518 2200', email: 'info@hamithotel.com', address: 'Laleli, Fatih, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HAMIT+HOTEL%2C+Laleli%2C+Fatih%2C+Istanbul' },
-        { id: 4, name: 'GRAND MEDIA HOTEL', stars: '3*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 516 9090', email: 'res@grandmediahotel.com', address: 'Aksaray, Fatih, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+MEDIA+HOTEL%2C+Aksaray%2C+Fatih%2C+Istanbul' },
-        { id: 5, name: 'CROWNE PLAZA ISTANBUL - OLD CITY', stars: '5*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 514 90 00', email: 'info@cpoldcity.com', address: 'Balabanaga Mah. Fethi Bey Cad. No:2, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=CROWNE+PLAZA+ISTANBUL+-+OLD+CITY%2C+Balabanaga+Mah.+Fethi+Bey+Cad.+No%3A2%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 6, name: 'TAKSIM STAR HOTEL', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 245 0000', email: 'res@taksimstar.com', address: 'Taksim, Beyoglu, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=TAKSIM+STAR+HOTEL%2C+Taksim%2C+Beyoglu%2C+Istanbul' },
-        { id: 7, name: 'WESCOTT HOTEL', stars: '3*', city: 'Dubaï', country: 'Émirats Arabes Unis', phone: '+971 4 352 0000', email: 'res@wescotthotel.com', address: 'Bur Dubai, Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=WESCOTT+HOTEL%2C+Bur+Dubai%2C+Dubai' },
-        { id: 8, name: 'SIGNATURE 1 TECOM', stars: '4*', city: 'Dubaï', country: 'Émirats Arabes Unis', phone: '+971 4 561 0600', email: 'res@signature1hotel.com', address: 'Barsha Heights, Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SIGNATURE+1+TECOM%2C+Barsha+Heights%2C+Dubai' },
-        { id: 9, name: 'GRAND MILLENNIUM DUBAI', stars: '5*', city: 'Dubaï', country: 'Émirats Arabes Unis', phone: '+971 4 429 9999', email: 'reservations.gmd@millenniumhotels.com', address: 'Barsha Heights, Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+MILLENNIUM+DUBAI%2C+Barsha+Heights%2C+Dubai' },
-        { id: 10, name: 'CITYMAX BUR DUBAI', stars: '3*', city: 'Dubaï', country: 'Émirats Arabes Unis', phone: '+971 4 407 8000', email: 'reservations.bd@citymaxhotels.com', address: 'Kuwait Street, Bur Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=CITYMAX+BUR+DUBAI%2C+Kuwait+Street%2C+Bur+Dubai' },
-        { id: 11, name: 'MILLENNIUM PLACE MARINA', stars: '4*', city: 'Dubaï', country: 'Émirats Arabes Unis', phone: '+971 4 550 8100', email: 'res.mpm@millenniumhotels.com', address: 'Al Marsa Street, Dubai Marina', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=MILLENNIUM+PLACE+MARINA%2C+Al+Marsa+Street%2C+Dubai+Marina' },
-        { id: 12, name: 'EMAAR TAIBA', stars: '4*', city: 'Médine', country: 'Arabie Saoudite', phone: '+966 14 820 1100', email: 'res@emaartaiba.com', address: 'Zone Centrale Nord, Médine', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+TAIBA%2C+Zone+Centrale+Nord%2C+M%C3%A9dine' },
-        { id: 13, name: 'EMAAR AL DIWAN', stars: '4*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 530 2200', email: 'res@emaaraldiwan.com', address: 'Ibrahim Al Khalil St, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+DIWAN%2C+Ibrahim+Al+Khalil+St%2C+Makkah' },
-        { id: 14, name: 'EMAAR ROYAL', stars: '5*', city: 'Médine', country: 'Arabie Saoudite', phone: '+966 14 820 5500', email: 'res@emaarroyal.com', address: 'Zone Centrale, Médine', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+ROYAL%2C+Zone+Centrale%2C+M%C3%A9dine' },
-        { id: 15, name: 'EMAAR AL SHOHADA', stars: '5*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 531 4400', email: 'res@emaaralshohada.com', address: 'Ajyad, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+SHOHADA%2C+Ajyad%2C+Makkah' },
-        { id: 16, name: 'WORTH AL THARAWAT', stars: '5*', city: 'Médine', country: 'Arabie Saoudite', phone: '+966 14 829 0000', email: 'res@worthmedine.com', address: 'Zone Centrale, Médine', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=WORTH+AL+THARAWAT%2C+Zone+Centrale%2C+M%C3%A9dine' },
-        { id: 17, name: 'SHERATON MAKKAH', stars: '5*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 551 8900', email: 'res@sheratonmakkah.com', address: 'Jabal Al Kaaba, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SHERATON+MAKKAH%2C+Jabal+Al+Kaaba%2C+Makkah' },
-        { id: 18, name: 'MAKKAH TOWERS', stars: '5*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 534 0000', email: 'reservations@makkahtowers.com', address: 'Ibrahim Al Khalil St, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=MAKKAH+TOWERS%2C+Ibrahim+Al+Khalil+St%2C+Makkah' },
-        { id: 19, name: 'ANWAR AL MADINAH MOVENPICK', stars: '5*', city: 'Médine', country: 'Arabie Saoudite', phone: '+966 14 818 1000', email: 'hotel.madinah@movenpick.com', address: 'Central Zone, Madinah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ANWAR+AL+MADINAH+MOVENPICK%2C+Central+Zone%2C+Madinah' },
-        { id: 20, name: 'AZAL PYRAMIDS', stars: '4*', city: 'Le Caire', country: 'Égypte', phone: '+20 2 3388 0000', email: 'res@azalpyramids.com', address: 'Al Haram, Le Caire', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=AZAL+PYRAMIDS%2C+Al+Haram%2C+Le+Caire' },
-        { id: 21, name: 'HILTON GRAND NILE', stars: '5*', city: 'Le Caire', country: 'Égypte', phone: '+20 2 2365 1234', email: 'res@hiltongrandnile.com', address: 'Corniche El Nil, Le Caire', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HILTON+GRAND+NILE%2C+Corniche+El+Nil%2C+Le+Caire' },
-        { id: 22, name: 'CROISIERE NIL 5* DELUXE', stars: '5*', city: 'Croisière Nil', country: 'Égypte', phone: '+20 95 237 0000', email: 'res@nilecruise5.com', address: 'Louxor / Assouan, Égypte', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=CROISIERE+NIL+5%2A+DELUXE%2C+Louxor+%2F+Assouan%2C+%C3%89gypte' },
-        { id: 23, name: 'STELLA GARDEN HURGHADA', stars: '5*', city: 'Hurghada', country: 'Égypte', phone: '+20 65 359 0000', email: 'res@stellagarden.com', address: 'Makadi Bay, Hurghada', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=STELLA+GARDEN+HURGHADA%2C+Makadi+Bay%2C+Hurghada' },
-        { id: 24, name: 'HOTEL MARABOUT SOUSSE', stars: '3*', city: 'Sousse', country: 'Tunisie', phone: '+216 73 226 245', email: 'res@maraboutsousse.com', address: 'Bd 14 Janvier, Sousse', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+MARABOUT+SOUSSE%2C+Bd+14+Janvier%2C+Sousse' },
-        { id: 25, name: 'EL KSAR RESORT & THALASSO', stars: '4*', city: 'Sousse', country: 'Tunisie', phone: '+216 73 241 820', email: 'res@elksarresort.com', address: 'Route Touristique, Sousse', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EL+KSAR+RESORT+%26+THALASSO%2C+Route+Touristique%2C+Sousse' },
-        { id: 26, name: 'SENTIDO BELLEVUE PARK', stars: '5*', city: 'Sousse', country: 'Tunisie', phone: '+216 73 246 400', email: 'res@bellevuepark.com', address: 'Port El Kantaoui, Sousse', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SENTIDO+BELLEVUE+PARK%2C+Port+El+Kantaoui%2C+Sousse' },
-        { id: 27, name: 'HOTEL SORRISO ISTANBUL', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 518 0100', email: 'res@hotelsorriso.com', address: 'Laleli, Fatih, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+SORRISO+ISTANBUL%2C+Laleli%2C+Fatih%2C+Istanbul' },
-        { id: 28, name: 'RAMADA PLAZA BY WYNDHAM ISTANBUL SULTANAHMET', stars: '5*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 519 41 50', email: 'reservation@ramadaplazasultanahmet.com', address: 'Kemalpaşa Mah. Fevziye Cad. No: 1, Şehzadebaşı, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=RAMADA+PLAZA+BY+WYNDHAM+ISTANBUL+SULTANAHMET%2C+Kemalpa%C5%9Fa+Mah.+Fevziye+Cad.+No%3A+1%2C+%C5%9Eehzadeba%C5%9F%C4%B1%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 29, name: 'EMAAR AL KHALIL', stars: '4*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 531 1000', email: 'res@emaaralkhalil.com', address: 'Ibrahim Al Khalil, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+KHALIL%2C+Ibrahim+Al+Khalil%2C+Makkah' },
-        { id: 30, name: 'EMAAR AL MANAR', stars: '4*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 532 2000', email: 'res@emaaralmanar.com', address: 'Ibrahim Al Khalil, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+MANAR%2C+Ibrahim+Al+Khalil%2C+Makkah' },
-        { id: 31, name: 'EMAAR GRAND', stars: '5*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 533 3000', email: 'res@emaargrand.com', address: 'Ibrahim Al Khalil, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+GRAND%2C+Ibrahim+Al+Khalil%2C+Makkah' },
-        { id: 32, name: 'MITHRA CAVE HOTEL', stars: '4*', city: 'Cappadoce', country: 'Turquie', phone: '+90 384 271 2612', email: 'info@mithracavehotel.com', address: 'Aydinli Mah., Göreme, Cappadoce', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=MITHRA+CAVE+HOTEL%2C+Aydinli+Mah.%2C+G%C3%B6reme%2C+Cappadoce' },
-        { id: 33, name: 'SULTAN CAVE SUITES', stars: '4*', city: 'Cappadoce', country: 'Turquie', phone: '+90 384 271 2432', email: 'info@sultancavesuites.com', address: 'Aydinli Sok., Göreme, Cappadoce', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SULTAN+CAVE+SUITES%2C+Aydinli+Sok.%2C+G%C3%B6reme%2C+Cappadoce' },
-        { id: 34, name: 'ARIANA SUSTAINABLE LUXURY LODGE', stars: '5*', city: 'Cappadoce', country: 'Turquie', phone: '+90 384 219 2223', email: 'reservations@arianalodge.com', address: 'Uçhisar, Nevsehir, Cappadoce', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ARIANA+SUSTAINABLE+LUXURY+LODGE%2C+U%C3%A7hisar%2C+Nevsehir%2C+Cappadoce' },
-        { id: 35, name: 'RIXOS DOWNTOWN ANTALYA', stars: '5*', city: 'Antalya', country: 'Turquie', phone: '+90 242 249 4949', email: 'downtown@rixos.com', address: 'Sakip Sabanci Blv., Antalya', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=RIXOS+DOWNTOWN+ANTALYA%2C+Sakip+Sabanci+Blv.%2C+Antalya' },
-        { id: 36, name: 'RADISSON BLU TRABZON', stars: '5*', city: 'Trabzon', country: 'Turquie', phone: '+90 462 455 5555', email: 'info.trabzon@radissonblu.com', address: 'Boztepe Mah., Trabzon', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=RADISSON+BLU+TRABZON%2C+Boztepe+Mah.%2C+Trabzon' },
-        { id: 37, name: 'ASMA HOTEL AL BARSHA', stars: '4*', city: 'Dubaï', country: 'Émirats Arabes Unis', phone: '+971 4 428 9999', email: 'welcome@asmahotels.com', address: 'Al Barsha Road, Al Barsha 1, Dubai, Emirats Arabes Unis', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ASMA+HOTEL+AL+BARSHA%2C+Al+Barsha+Road%2C+Al+Barsha+1%2C+Dubai%2C+Emirats+Arabes+Unis' },
-        { id: 38, name: 'THE PARMA HOTEL DOWNTOWN', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 511 74 54', email: 'info@theparmahoteldowntown.com', address: 'Gençtürk Cad., Şehzadebaşı Cad. No:43, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=THE+PARMA+HOTEL+DOWNTOWN%2C+Gen%C3%A7t%C3%BCrk+Cad.%2C+%C5%9Eehzadeba%C5%9F%C4%B1+Cad.+No%3A43%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 39, name: 'GLORIOUS HOTEL ISTANBUL', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 522 27 27', email: 'info@glorioushotelistanbul.com', address: 'Kemal Paşa, Ordu Cad., Yeşiltulumba Sok. No:9, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GLORIOUS+HOTEL+ISTANBUL%2C+Kemal+Pa%C5%9Fa%2C+Ordu+Cad.%2C+Ye%C5%9Filtulumba+Sok.+No%3A9%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 40, name: 'HOTEL BUYUK SAHINLER', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 518 74 40', email: 'reservation@hotelbuyuksahinler.com.tr', address: 'Mesih Paşa, Mesihpaşa Cad. No:71, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BUYUK+SAHINLER%2C+Mesih+Pa%C5%9Fa%2C+Mesihpa%C5%9Fa+Cad.+No%3A71%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 41, name: 'HOTEL BUYUK PARIS', stars: '3*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 518 73 75', email: 'info@buyukparishotel.com', address: 'Mesih Paşa, Mesihpaşa Cad. No:49, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BUYUK+PARIS%2C+Mesih+Pa%C5%9Fa%2C+Mesihpa%C5%9Fa+Cad.+No%3A49%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 42, name: 'GRAND LARA HOTEL', stars: '3*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 518 86 67', email: 'info@grandlarahotel.com', address: 'Mesih Paşa Mah., Saitefendi Sok. No:12, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+LARA+HOTEL%2C+Mesih+Pa%C5%9Fa+Mah.%2C+Saitefendi+Sok.+No%3A12%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 43, name: 'ILKBAL DELUXE HOTEL', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 516 64 66', email: 'info@ilkbaldeluxehotel.com', address: 'Koska Caddesi No:43, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ILKBAL+DELUXE+HOTEL%2C+Koska+Caddesi+No%3A43%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 44, name: 'KLAS HOTEL', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 511 78 74', email: 'info@klashotel.com.tr', address: 'Harikzedeler Sokak No:48, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=KLAS+HOTEL%2C+Harikzedeler+Sokak+No%3A48%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 45, name: 'HOTEL BUYUK HAMIT', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 512 33 48', email: 'info@hotelbuyukhamit.com', address: 'Kemal Pasa Mah. Gencturk Cad. No:72-74, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BUYUK+HAMIT%2C+Kemal+Pasa+Mah.+Gencturk+Cad.+No%3A72-74%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 46, name: 'GRAND LALELI HOTEL', stars: '3*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 513 51 23', email: 'info@grandlalelihotel.com', address: 'Kemal Pasa Mah. Gencturk Cad. No:30, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+LALELI+HOTEL%2C+Kemal+Pasa+Mah.+Gencturk+Cad.+No%3A30%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 47, name: 'EMAAR FORUM', stars: '1*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 535 3601', email: 'info@emaaraldiyafa.com', address: 'Aziziah Street 5064, Al Noor Area, Al Aziziyah, La Mecque, Arabie Saoudite', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+FORUM%2C+Aziziah+Street+5064%2C+Al+Noor+Area%2C+Al+Aziziyah%2C+La+Mecque%2C+Arabie+Saoudite' },
-        { id: 48, name: 'ABRAJ AL MANSI', stars: '—', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 59 059 9318', email: '—', address: '3489, Al Misfalah, La Mecque, Arabie Saoudite', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ABRAJ+AL+MANSI%2C+3489%2C+Al+Misfalah%2C+La+Mecque%2C+Arabie+Saoudite' },
-        { id: 49, name: 'ABRAJ AL TAYSEER TUWA HOTEL', stars: '2*', city: 'Makkah', country: 'Arabie Saoudite', phone: '+966 12 546 0001', email: 'abrajaltayseer@ihg.com', address: 'Bir Tuwa Street, Al Tayseer, La Mecque, Arabie Saoudite', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ABRAJ+AL+TAYSEER+TUWA+HOTEL%2C+Bir+Tuwa+Street%2C+Al+Tayseer%2C+La+Mecque%2C+Arabie+Saoudite' },
-        { id: 50, name: 'GRAND MARCELLO HOTEL & SPA', stars: '4*', city: 'Istanbul', country: 'Turquie', phone: '+90 212 517 67 15', email: 'info@grandmarcellohotel.com', address: 'Mesihpasa Mah Sait Efendi Sokak, Laleli Cd. No:23, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+MARCELLO+HOTEL+%26+SPA%2C+Mesihpasa+Mah+Sait+Efendi+Sokak%2C+Laleli+Cd.+No%3A23%2C+Fatih%2C+Istanbul%2C+Turquie' },
-        { id: 51, name: 'HILTON GARDEN INN DUBAI DEIRA', stars: '4*', city: 'Dubaï', country: 'Émirats Arabes Unis', phone: '+971 4 609 7000', email: 'dxbgi_fo@hilton.com', address: 'Abu Baker Al Siddique Road, Al Muraqqabat, Deira, Dubai, Emirats Arabes Unis', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HILTON+GARDEN+INN+DUBAI+DEIRA%2C+Abu+Baker+Al+Siddique+Road%2C+Al+Muraqqabat%2C+Deira%2C+Dubai%2C+Emirats+Arabes+Unis' },
-        { id: 52, name: 'HOTEL BELERE ERFOUD', stars: '4*', city: 'Erfoud', country: 'Maroc', phone: '+212 535 57 81 91', email: 'belerearfoud@yahoo.com', address: 'Avenue Moulay Ali Sherif, Erfoud, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BELERE+ERFOUD%2C+Avenue+Moulay+Ali+Sherif%2C+Erfoud%2C+Maroc' },
-        { id: 53, name: 'ASELIA HOTEL TRABZON', stars: '4*', city: 'Trabzon', country: 'Turquie', phone: '+90 462 343 43 43', email: 'info@aseliahotel.com', address: 'Kaşüstü Mahallesi, Devlet Karayolu Caddesi No:33, Yomra, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ASELIA+HOTEL+TRABZON%2C+Ka%C5%9F%C3%BCst%C3%BC+Mahallesi%2C+Devlet+Karayolu+Caddesi+No%3A33%2C+Yomra%2C+Trabzon%2C+Turquie' },
-        { id: 54, name: 'LIFEPOINT HOTEL', stars: '3*', city: 'Trabzon', country: 'Turquie', phone: '+90 462 551 08 88', email: 'info@lifepointhotel.com', address: 'Kemerkaya Mahallesi, Halkevi Caddesi No:31, Ortahisar, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=LIFEPOINT+HOTEL%2C+Kemerkaya+Mahallesi%2C+Halkevi+Caddesi+No%3A31%2C+Ortahisar%2C+Trabzon%2C+Turquie' },
-        { id: 55, name: 'FUNDA HOTEL', stars: '4*', city: 'Trabzon', country: 'Turquie', phone: '+90 462 323 17 61', email: 'info@fundahotel.net', address: 'Çarşı Mahallesi, Cumhuriyet Caddesi No:2, Ortahisar, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=FUNDA+HOTEL%2C+%C3%87ar%C5%9F%C4%B1+Mahallesi%2C+Cumhuriyet+Caddesi+No%3A2%2C+Ortahisar%2C+Trabzon%2C+Turquie' },
-        { id: 56, name: 'ZORLU GRAND HOTEL TRABZON', stars: '5*', city: 'Trabzon', country: 'Turquie', phone: '+90 462 326 84 00', email: 'reservation@zorlu.com', address: 'Kemerkaya Mahallesi, Kahramanmaraş Caddesi No:9, Ortahisar, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ZORLU+GRAND+HOTEL+TRABZON%2C+Kemerkaya+Mahallesi%2C+Kahramanmara%C5%9F+Caddesi+No%3A9%2C+Ortahisar%2C+Trabzon%2C+Turquie' }
+        { id: 1, name: 'GRAND ONS HOTEL', stars: '3*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 518 63 70 / +90 212 518 63 74', email: 'reservation@grandons.com', address: 'Mesihpaşa Caddesi Azimkar Sokak, Laleli Cd. No : 32, 34180 Fatih/İstanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+ONS+HOTEL+Laleli+Istanbul' },
+        { id: 2, name: 'GRAND ASIYAN HOTEL', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 518 62 90 / +90 212 518 62 91', email: 'info@grandasiyanhotel.com', address: 'Mesih Paşa, Azimkar Sk. No:24, 34020 Fatih/İstanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+ASIYAN+HOTEL+Laleli+Istanbul' },
+        { id: 3, name: 'HAMIT HOTEL', stars: '3*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 518 2200', email: 'info@hamithotel.com', address: 'Laleli, Fatih, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HAMIT+HOTEL%2C+Laleli%2C+Fatih%2C+Istanbul' },
+        { id: 4, name: 'GRAND MEDIA HOTEL', stars: '3*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 516 9090', email: 'res@grandmediahotel.com', address: 'Aksaray, Fatih, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+MEDIA+HOTEL%2C+Aksaray%2C+Fatih%2C+Istanbul' },
+        { id: 5, name: 'CROWNE PLAZA ISTANBUL - OLD CITY', stars: '5*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 514 90 00', email: 'info@cpoldcity.com', address: 'Balabanaga Mah. Fethi Bey Cad. No:2, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=CROWNE+PLAZA+ISTANBUL+-+OLD+CITY%2C+Balabanaga+Mah.+Fethi+Bey+Cad.+No%3A2%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 6, name: 'TAKSIM STAR HOTEL', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 245 0000', email: 'res@taksimstar.com', address: 'Taksim, Beyoglu, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=TAKSIM+STAR+HOTEL%2C+Taksim%2C+Beyoglu%2C+Istanbul' },
+        { id: 7, name: 'WESCOTT HOTEL', stars: '3*', city: 'DUBAI', country: 'EMIRATS ARABES UNIS', phone: '+971 4 352 0000', email: 'res@wescotthotel.com', address: 'Bur Dubai, Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=WESCOTT+HOTEL%2C+Bur+Dubai%2C+Dubai' },
+        { id: 8, name: 'SIGNATURE 1 TECOM', stars: '4*', city: 'DUBAI', country: 'EMIRATS ARABES UNIS', phone: '+971 4 561 0600', email: 'res@signature1hotel.com', address: 'Barsha Heights, Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SIGNATURE+1+TECOM%2C+Barsha+Heights%2C+Dubai' },
+        { id: 9, name: 'GRAND MILLENNIUM DUBAI', stars: '5*', city: 'DUBAI', country: 'EMIRATS ARABES UNIS', phone: '+971 4 429 9999', email: 'reservations.gmd@millenniumhotels.com', address: 'Barsha Heights, Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+MILLENNIUM+DUBAI%2C+Barsha+Heights%2C+Dubai' },
+        { id: 10, name: 'CITYMAX BUR DUBAI', stars: '3*', city: 'DUBAI', country: 'EMIRATS ARABES UNIS', phone: '+971 4 407 8000', email: 'reservations.bd@citymaxhotels.com', address: 'Kuwait Street, Bur Dubai', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=CITYMAX+BUR+DUBAI%2C+Kuwait+Street%2C+Bur+Dubai' },
+        { id: 11, name: 'MILLENNIUM PLACE MARINA', stars: '4*', city: 'DUBAI', country: 'EMIRATS ARABES UNIS', phone: '+971 4 550 8100', email: 'res.mpm@millenniumhotels.com', address: 'Al Marsa Street, Dubai Marina', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=MILLENNIUM+PLACE+MARINA%2C+Al+Marsa+Street%2C+Dubai+Marina' },
+        { id: 12, name: 'EMAAR TAIBA', stars: '4*', city: 'MEDINE', country: 'ARABIE SAOUDITE', phone: '+966 14 820 1100', email: 'res@emaartaiba.com', address: 'Zone Centrale Nord, Médine', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+TAIBA%2C+Zone+Centrale+Nord%2C+M%C3%A9dine' },
+        { id: 13, name: 'EMAAR AL DIWAN', stars: '4*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 530 2200', email: 'res@emaaraldiwan.com', address: 'Ibrahim Al Khalil St, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+DIWAN%2C+Ibrahim+Al+Khalil+St%2C+Makkah' },
+        { id: 14, name: 'EMAAR ROYAL', stars: '5*', city: 'MEDINE', country: 'ARABIE SAOUDITE', phone: '+966 14 820 5500', email: 'res@emaarroyal.com', address: 'Zone Centrale, Médine', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+ROYAL%2C+Zone+Centrale%2C+M%C3%A9dine' },
+        { id: 15, name: 'EMAAR AL SHOHADA', stars: '5*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 531 4400', email: 'res@emaaralshohada.com', address: 'Ajyad, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+SHOHADA%2C+Ajyad%2C+Makkah' },
+        { id: 16, name: 'WORTH AL THARAWAT', stars: '5*', city: 'MEDINE', country: 'ARABIE SAOUDITE', phone: '+966 14 829 0000', email: 'res@worthmedine.com', address: 'Zone Centrale, Médine', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=WORTH+AL+THARAWAT%2C+Zone+Centrale%2C+M%C3%A9dine' },
+        { id: 17, name: 'SHERATON MAKKAH', stars: '5*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 551 8900', email: 'res@sheratonmakkah.com', address: 'Jabal Al Kaaba, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SHERATON+MAKKAH%2C+Jabal+Al+Kaaba%2C+Makkah' },
+        { id: 18, name: 'MAKKAH TOWERS', stars: '5*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 534 0000', email: 'reservations@makkahtowers.com', address: 'Ibrahim Al Khalil St, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=MAKKAH+TOWERS%2C+Ibrahim+Al+Khalil+St%2C+Makkah' },
+        { id: 19, name: 'ANWAR AL MADINAH MOVENPICK', stars: '5*', city: 'MEDINE', country: 'ARABIE SAOUDITE', phone: '+966 14 818 1000', email: 'hotel.madinah@movenpick.com', address: 'Central Zone, Madinah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ANWAR+AL+MADINAH+MOVENPICK%2C+Central+Zone%2C+Madinah' },
+        { id: 20, name: 'AZAL PYRAMIDS', stars: '4*', city: 'LE CAIRE', country: 'EGYPTE', phone: '+20 2 3388 0000', email: 'res@azalpyramids.com', address: 'Al Haram, Le Caire', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=AZAL+PYRAMIDS%2C+Al+Haram%2C+Le+Caire' },
+        { id: 21, name: 'HILTON GRAND NILE', stars: '5*', city: 'LE CAIRE', country: 'EGYPTE', phone: '+20 2 2365 1234', email: 'res@hiltongrandnile.com', address: 'Corniche El Nil, Le Caire', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HILTON+GRAND+NILE%2C+Corniche+El+Nil%2C+Le+Caire' },
+        { id: 22, name: 'CROISIERE NIL 5* DELUXE', stars: '5*', city: 'CROISIERE NIL', country: 'EGYPTE', phone: '+20 95 237 0000', email: 'res@nilecruise5.com', address: 'Louxor / Assouan, Égypte', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=CROISIERE+NIL+5%2A+DELUXE%2C+Louxor+%2F+Assouan%2C+%C3%89gypte' },
+        { id: 23, name: 'STELLA GARDEN HURGHADA', stars: '5*', city: 'HURGHADA', country: 'EGYPTE', phone: '+20 65 359 0000', email: 'res@stellagarden.com', address: 'Makadi Bay, Hurghada', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=STELLA+GARDEN+HURGHADA%2C+Makadi+Bay%2C+Hurghada' },
+        { id: 24, name: 'HOTEL MARABOUT SOUSSE', stars: '3*', city: 'SOUSSE', country: 'TUNISIE', phone: '+216 73 226 245', email: 'res@maraboutsousse.com', address: 'Bd 14 Janvier, Sousse', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+MARABOUT+SOUSSE%2C+Bd+14+Janvier%2C+Sousse' },
+        { id: 25, name: 'EL KSAR RESORT & THALASSO', stars: '4*', city: 'SOUSSE', country: 'TUNISIE', phone: '+216 73 241 820', email: 'res@elksarresort.com', address: 'Route Touristique, Sousse', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EL+KSAR+RESORT+%26+THALASSO%2C+Route+Touristique%2C+Sousse' },
+        { id: 26, name: 'SENTIDO BELLEVUE PARK', stars: '5*', city: 'SOUSSE', country: 'TUNISIE', phone: '+216 73 246 400', email: 'res@bellevuepark.com', address: 'Port El Kantaoui, Sousse', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SENTIDO+BELLEVUE+PARK%2C+Port+El+Kantaoui%2C+Sousse' },
+        { id: 27, name: 'HOTEL SORRISO ISTANBUL', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 518 0100', email: 'res@hotelsorriso.com', address: 'Laleli, Fatih, Istanbul', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+SORRISO+ISTANBUL%2C+Laleli%2C+Fatih%2C+Istanbul' },
+        { id: 28, name: 'RAMADA PLAZA BY WYNDHAM ISTANBUL SULTANAHMET', stars: '5*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 519 41 50', email: 'reservation@ramadaplazasultanahmet.com', address: 'Kemalpaşa Mah. Fevziye Cad. No: 1, Şehzadebaşı, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=RAMADA+PLAZA+BY+WYNDHAM+ISTANBUL+SULTANAHMET%2C+Kemalpa%C5%9Fa+Mah.+Fevziye+Cad.+No%3A+1%2C+%C5%9Eehzadeba%C5%9F%C4%B1%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 29, name: 'EMAAR AL KHALIL', stars: '4*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 531 1000', email: 'res@emaaralkhalil.com', address: 'Ibrahim Al Khalil, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+KHALIL%2C+Ibrahim+Al+Khalil%2C+Makkah' },
+        { id: 30, name: 'EMAAR AL MANAR', stars: '4*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 532 2000', email: 'res@emaaralmanar.com', address: 'Ibrahim Al Khalil, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+AL+MANAR%2C+Ibrahim+Al+Khalil%2C+Makkah' },
+        { id: 31, name: 'EMAAR GRAND', stars: '5*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 533 3000', email: 'res@emaargrand.com', address: 'Ibrahim Al Khalil, Makkah', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+GRAND%2C+Ibrahim+Al+Khalil%2C+Makkah' },
+        { id: 32, name: 'MITHRA CAVE HOTEL', stars: '4*', city: 'CAPPADOCE', country: 'TURQUIE', phone: '+90 384 271 2612', email: 'info@mithracavehotel.com', address: 'Aydinli Mah., Göreme, Cappadoce', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=MITHRA+CAVE+HOTEL%2C+Aydinli+Mah.%2C+G%C3%B6reme%2C+Cappadoce' },
+        { id: 33, name: 'SULTAN CAVE SUITES', stars: '4*', city: 'CAPPADOCE', country: 'TURQUIE', phone: '+90 384 271 2432', email: 'info@sultancavesuites.com', address: 'Aydinli Sok., Göreme, Cappadoce', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=SULTAN+CAVE+SUITES%2C+Aydinli+Sok.%2C+G%C3%B6reme%2C+Cappadoce' },
+        { id: 34, name: 'ARIANA SUSTAINABLE LUXURY LODGE', stars: '5*', city: 'CAPPADOCE', country: 'TURQUIE', phone: '+90 384 219 2223', email: 'reservations@arianalodge.com', address: 'Uçhisar, Nevsehir, Cappadoce', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ARIANA+SUSTAINABLE+LUXURY+LODGE%2C+U%C3%A7hisar%2C+Nevsehir%2C+Cappadoce' },
+        { id: 35, name: 'RIXOS DOWNTOWN ANTALYA', stars: '5*', city: 'ANTALYA', country: 'TURQUIE', phone: '+90 242 249 4949', email: 'downtown@rixos.com', address: 'Sakip Sabanci Blv., Antalya', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=RIXOS+DOWNTOWN+ANTALYA%2C+Sakip+Sabanci+Blv.%2C+Antalya' },
+        { id: 36, name: 'RADISSON BLU TRABZON', stars: '5*', city: 'TRABZON', country: 'TURQUIE', phone: '+90 462 455 5555', email: 'info.trabzon@radissonblu.com', address: 'Boztepe Mah., Trabzon', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=RADISSON+BLU+TRABZON%2C+Boztepe+Mah.%2C+Trabzon' },
+        { id: 37, name: 'ASMA HOTEL AL BARSHA', stars: '4*', city: 'DUBAI', country: 'EMIRATS ARABES UNIS', phone: '+971 4 428 9999', email: 'welcome@asmahotels.com', address: 'Al Barsha Road, Al Barsha 1, Dubai, Emirats Arabes Unis', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ASMA+HOTEL+AL+BARSHA%2C+Al+Barsha+Road%2C+Al+Barsha+1%2C+Dubai%2C+Emirats+Arabes+Unis' },
+        { id: 38, name: 'THE PARMA HOTEL DOWNTOWN', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 511 74 54', email: 'info@theparmahoteldowntown.com', address: 'Gençtürk Cad., Şehzadebaşı Cad. No:43, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=THE+PARMA+HOTEL+DOWNTOWN%2C+Gen%C3%A7t%C3%BCrk+Cad.%2C+%C5%9Eehzadeba%C5%9F%C4%B1+Cad.+No%3A43%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 39, name: 'GLORIOUS HOTEL ISTANBUL', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 522 27 27', email: 'info@glorioushotelistanbul.com', address: 'Kemal Paşa, Ordu Cad., Yeşiltulumba Sok. No:9, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GLORIOUS+HOTEL+ISTANBUL%2C+Kemal+Pa%C5%9Fa%2C+Ordu+Cad.%2C+Ye%C5%9Filtulumba+Sok.+No%3A9%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 40, name: 'HOTEL BUYUK SAHINLER', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 518 74 40', email: 'reservation@hotelbuyuksahinler.com.tr', address: 'Mesih Paşa, Mesihpaşa Cad. No:71, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BUYUK+SAHINLER%2C+Mesih+Pa%C5%9Fa%2C+Mesihpa%C5%9Fa+Cad.+No%3A71%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 41, name: 'HOTEL BUYUK PARIS', stars: '3*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 518 73 75', email: 'info@buyukparishotel.com', address: 'Mesih Paşa, Mesihpaşa Cad. No:49, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BUYUK+PARIS%2C+Mesih+Pa%C5%9Fa%2C+Mesihpa%C5%9Fa+Cad.+No%3A49%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 42, name: 'GRAND LARA HOTEL', stars: '3*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 518 86 67', email: 'info@grandlarahotel.com', address: 'Mesih Paşa Mah., Saitefendi Sok. No:12, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+LARA+HOTEL%2C+Mesih+Pa%C5%9Fa+Mah.%2C+Saitefendi+Sok.+No%3A12%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 43, name: 'ILKBAL DELUXE HOTEL', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 516 64 66', email: 'info@ilkbaldeluxehotel.com', address: 'Koska Caddesi No:43, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ILKBAL+DELUXE+HOTEL%2C+Koska+Caddesi+No%3A43%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 44, name: 'KLAS HOTEL', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 511 78 74', email: 'info@klashotel.com.tr', address: 'Harikzedeler Sokak No:48, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=KLAS+HOTEL%2C+Harikzedeler+Sokak+No%3A48%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 45, name: 'HOTEL BUYUK HAMIT', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 512 33 48', email: 'info@hotelbuyukhamit.com', address: 'Kemal Pasa Mah. Gencturk Cad. No:72-74, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BUYUK+HAMIT%2C+Kemal+Pasa+Mah.+Gencturk+Cad.+No%3A72-74%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 46, name: 'GRAND LALELI HOTEL', stars: '3*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 513 51 23', email: 'info@grandlalelihotel.com', address: 'Kemal Pasa Mah. Gencturk Cad. No:30, Laleli, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+LALELI+HOTEL%2C+Kemal+Pasa+Mah.+Gencturk+Cad.+No%3A30%2C+Laleli%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 47, name: 'EMAAR FORUM', stars: '1*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 535 3601', email: 'info@emaaraldiyafa.com', address: 'Aziziah Street 5064, Al Noor Area, Al Aziziyah, La Mecque, Arabie Saoudite', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=EMAAR+FORUM%2C+Aziziah+Street+5064%2C+Al+Noor+Area%2C+Al+Aziziyah%2C+La+Mecque%2C+Arabie+Saoudite' },
+        { id: 48, name: 'ABRAJ AL MANSI', stars: '—', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 59 059 9318', email: '—', address: '3489, Al Misfalah, La Mecque, Arabie Saoudite', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ABRAJ+AL+MANSI%2C+3489%2C+Al+Misfalah%2C+La+Mecque%2C+Arabie+Saoudite' },
+        { id: 49, name: 'ABRAJ AL TAYSEER TUWA HOTEL', stars: '2*', city: 'MAKKAH', country: 'ARABIE SAOUDITE', phone: '+966 12 546 0001', email: 'abrajaltayseer@ihg.com', address: 'Bir Tuwa Street, Al Tayseer, La Mecque, Arabie Saoudite', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ABRAJ+AL+TAYSEER+TUWA+HOTEL%2C+Bir+Tuwa+Street%2C+Al+Tayseer%2C+La+Mecque%2C+Arabie+Saoudite' },
+        { id: 50, name: 'GRAND MARCELLO HOTEL & SPA', stars: '4*', city: 'ISTANBUL', country: 'TURQUIE', phone: '+90 212 517 67 15', email: 'info@grandmarcellohotel.com', address: 'Mesihpasa Mah Sait Efendi Sokak, Laleli Cd. No:23, Fatih, Istanbul, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=GRAND+MARCELLO+HOTEL+%26+SPA%2C+Mesihpasa+Mah+Sait+Efendi+Sokak%2C+Laleli+Cd.+No%3A23%2C+Fatih%2C+Istanbul%2C+Turquie' },
+        { id: 51, name: 'HILTON GARDEN INN DUBAI DEIRA', stars: '4*', city: 'DUBAI', country: 'EMIRATS ARABES UNIS', phone: '+971 4 609 7000', email: 'dxbgi_fo@hilton.com', address: 'Abu Baker Al Siddique Road, Al Muraqqabat, Deira, Dubai, Emirats Arabes Unis', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HILTON+GARDEN+INN+DUBAI+DEIRA%2C+Abu+Baker+Al+Siddique+Road%2C+Al+Muraqqabat%2C+Deira%2C+Dubai%2C+Emirats+Arabes+Unis' },
+        { id: 52, name: 'HOTEL BELERE ERFOUD', stars: '4*', city: 'ERFOUD', country: 'MAROC', phone: '+212 535 57 81 91', email: 'belerearfoud@yahoo.com', address: 'Avenue Moulay Ali Sherif, Erfoud, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=HOTEL+BELERE+ERFOUD%2C+Avenue+Moulay+Ali+Sherif%2C+Erfoud%2C+Maroc' },
+        { id: 53, name: 'ASELIA HOTEL TRABZON', stars: '4*', city: 'TRABZON', country: 'TURQUIE', phone: '+90 462 343 43 43', email: 'info@aseliahotel.com', address: 'Kaşüstü Mahallesi, Devlet Karayolu Caddesi No:33, Yomra, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ASELIA+HOTEL+TRABZON%2C+Ka%C5%9F%C3%BCst%C3%BC+Mahallesi%2C+Devlet+Karayolu+Caddesi+No%3A33%2C+Yomra%2C+Trabzon%2C+Turquie' },
+        { id: 54, name: 'LIFEPOINT HOTEL', stars: '3*', city: 'TRABZON', country: 'TURQUIE', phone: '+90 462 551 08 88', email: 'info@lifepointhotel.com', address: 'Kemerkaya Mahallesi, Halkevi Caddesi No:31, Ortahisar, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=LIFEPOINT+HOTEL%2C+Kemerkaya+Mahallesi%2C+Halkevi+Caddesi+No%3A31%2C+Ortahisar%2C+Trabzon%2C+Turquie' },
+        { id: 55, name: 'FUNDA HOTEL', stars: '4*', city: 'TRABZON', country: 'TURQUIE', phone: '+90 462 323 17 61', email: 'info@fundahotel.net', address: 'Çarşı Mahallesi, Cumhuriyet Caddesi No:2, Ortahisar, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=FUNDA+HOTEL%2C+%C3%87ar%C5%9F%C4%B1+Mahallesi%2C+Cumhuriyet+Caddesi+No%3A2%2C+Ortahisar%2C+Trabzon%2C+Turquie' },
+        { id: 56, name: 'ZORLU GRAND HOTEL TRABZON', stars: '5*', city: 'TRABZON', country: 'TURQUIE', phone: '+90 462 326 84 00', email: 'reservation@zorlu.com', address: 'Kemerkaya Mahallesi, Kahramanmaraş Caddesi No:9, Ortahisar, Trabzon, Turquie', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ZORLU+GRAND+HOTEL+TRABZON%2C+Kemerkaya+Mahallesi%2C+Kahramanmara%C5%9F+Caddesi+No%3A9%2C+Ortahisar%2C+Trabzon%2C+Turquie' }
       ],
       officeChangesTransfers: [
         { id: 'TRF-OC-2026-014', date: '18/12/2026', dossierBanque: 'ATW-IGOC-2026-8841', banque: 'ATTIJARIWAFA BANK (AT310)', supplier: 'ALFA TRAVEL — ISTANBUL', depart: '28/12/2026 — ISTANBUL DEC 2026 07N', amountOrig: 4850, currency: 'EUR', rateFixed: 10.82, amountMad: 52477, swiftRef: 'SWFT261218TRIST09', status: 'Exécuté SWIFT' },
@@ -5349,35 +5349,35 @@
         { code: 'AA', name: 'AMERICAN AIRLINES' }
       ],
       refAirports: [
-        { code: 'CMN', city: 'Casablanca', name: 'Mohammed V' },
-        { code: 'RBA', city: 'Rabat', name: 'Rabat-Salé' },
-        { code: 'AGA', city: 'Agadir', name: 'Al Massira' },
-        { code: 'RAK', city: 'Marrakech', name: 'Menara' },
-        { code: 'TNG', city: 'Tanger', name: 'Ibn Battouta' },
-        { code: 'FEZ', city: 'Fès', name: 'Fès-Saïss' },
-        { code: 'OUD', city: 'Oujda', name: 'Angads' },
-        { code: 'IST', city: 'Istanbul', name: 'Istanbul Airport' },
-        { code: 'SAW', city: 'Istanbul', name: 'Sabiha Gökçen' },
-        { code: 'DXB', city: 'Dubaï', name: 'Dubai International' },
-        { code: 'DWC', city: 'Dubaï', name: 'Al Maktoum' },
-        { code: 'SHJ', city: 'Sharjah', name: 'Sharjah International' },
-        { code: 'AUH', city: 'Abou Dabi', name: 'Zayed International' },
-        { code: 'TUN', city: 'Tunis', name: 'Tunis-Carthage' },
-        { code: 'MIR', city: 'Monastir', name: 'Habib Bourguiba' },
-        { code: 'JED', city: 'Djeddah', name: 'King Abdulaziz' },
-        { code: 'MED', city: 'Médine', name: 'Prince Mohammad Bin Abdulaziz' },
-        { code: 'CAI', city: 'Le Caire', name: 'Cairo International' },
-        { code: 'HRG', city: 'Hurghada', name: 'Hurghada International' },
-        { code: 'ASW', city: 'Assouan', name: 'Aswan International' },
-        { code: 'AYT', city: 'Antalya', name: 'Antalya Airport' },
-        { code: 'TZX', city: 'Trabzon', name: 'Trabzon Airport' },
-        { code: 'BKK', city: 'Bangkok', name: 'Suvarnabhumi' },
-        { code: 'DMK', city: 'Bangkok', name: 'Don Mueang' },
-        { code: 'GYD', city: 'Bakou', name: 'Heydar Aliyev' },
-        { code: 'CDG', city: 'Paris', name: 'Charles de Gaulle' },
-        { code: 'ORY', city: 'Paris', name: 'Orly' },
-        { code: 'LHR', city: 'Londres', name: 'Heathrow' },
-        { code: 'LGW', city: 'Londres', name: 'Gatwick' }
+        { code: 'CMN', city: 'CASABLANCA', name: 'Mohammed V' },
+        { code: 'RBA', city: 'RABAT', name: 'Rabat-Salé' },
+        { code: 'AGA', city: 'AGADIR', name: 'Al Massira' },
+        { code: 'RAK', city: 'MARRAKECH', name: 'Menara' },
+        { code: 'TNG', city: 'TANGER', name: 'Ibn Battouta' },
+        { code: 'FEZ', city: 'FES', name: 'Fès-Saïss' },
+        { code: 'OUD', city: 'OUJDA', name: 'Angads' },
+        { code: 'IST', city: 'ISTANBUL', name: 'Istanbul Airport' },
+        { code: 'SAW', city: 'ISTANBUL', name: 'Sabiha Gökçen' },
+        { code: 'DXB', city: 'DUBAI', name: 'Dubai International' },
+        { code: 'DWC', city: 'DUBAI', name: 'Al Maktoum' },
+        { code: 'SHJ', city: 'SHARJAH', name: 'Sharjah International' },
+        { code: 'AUH', city: 'ABU DHABI', name: 'Zayed International' },
+        { code: 'TUN', city: 'TUNIS', name: 'Tunis-Carthage' },
+        { code: 'MIR', city: 'MONASTIR', name: 'Habib Bourguiba' },
+        { code: 'JED', city: 'DJEDDAH', name: 'King Abdulaziz' },
+        { code: 'MED', city: 'MEDINE', name: 'Prince Mohammad Bin Abdulaziz' },
+        { code: 'CAI', city: 'LE CAIRE', name: 'Cairo International' },
+        { code: 'HRG', city: 'HURGHADA', name: 'Hurghada International' },
+        { code: 'ASW', city: 'ASSOUAN', name: 'Aswan International' },
+        { code: 'AYT', city: 'ANTALYA', name: 'Antalya Airport' },
+        { code: 'TZX', city: 'TRABZON', name: 'Trabzon Airport' },
+        { code: 'BKK', city: 'BANGKOK', name: 'Suvarnabhumi' },
+        { code: 'DMK', city: 'BANGKOK', name: 'Don Mueang' },
+        { code: 'GYD', city: 'BAKOU', name: 'Heydar Aliyev' },
+        { code: 'CDG', city: 'PARIS', name: 'Charles de Gaulle' },
+        { code: 'ORY', city: 'PARIS', name: 'Orly' },
+        { code: 'LHR', city: 'LONDRES', name: 'Heathrow' },
+        { code: 'LGW', city: 'LONDRES', name: 'Gatwick' }
       ],
       refBaggages: [
         '23 kg + 10 kg cabine',
@@ -5391,22 +5391,22 @@
         '79 kg (10kg + 3x23kg)'
       ],
       refExcursions: [
-        { id: 1, dest: 'DXB', city: 'Dubaï', duration: 'Demi-journée', name: 'GLOBAL VILLAGE & MIRACLE GARDEN', details: 'Transferts A/R + tickets entrée Miracle Garden et Global Village.', buyPrice: 850, salePrice: 1100 },
-        { id: 2, dest: 'IST', city: 'Istanbul', duration: '2 jours', name: 'PROG. ÉCONOMIQUE 2 JOURS', details: 'Sapanca & Masukiye + Îles des Princes avec déjeuners et guide francophone.', buyPrice: 420, salePrice: 650 },
-        { id: 3, dest: 'IST', city: 'Istanbul', duration: '5 jours', name: "5 JOURS D'EXCURSIONS PRINCIPALES MENTIONNÉES AU PROGRAMME.", details: 'Bursa, Sapanca, Îles des Princes, City Tour Historique & Croisière Bosphore.', buyPrice: 1850, salePrice: 2500 },
+        { id: 1, dest: 'DXB', city: 'DUBAI', duration: 'Demi-journée', name: 'GLOBAL VILLAGE & MIRACLE GARDEN', details: 'Transferts A/R + tickets entrée Miracle Garden et Global Village.', buyPrice: 850, salePrice: 1100 },
+        { id: 2, dest: 'IST', city: 'ISTANBUL', duration: '2 jours', name: 'PROG. ÉCONOMIQUE 2 JOURS', details: 'Sapanca & Masukiye + Îles des Princes avec déjeuners et guide francophone.', buyPrice: 420, salePrice: 650 },
+        { id: 3, dest: 'IST', city: 'ISTANBUL', duration: '5 jours', name: "5 JOURS D'EXCURSIONS PRINCIPALES MENTIONNÉES AU PROGRAMME.", details: 'Bursa, Sapanca, Îles des Princes, City Tour Historique & Croisière Bosphore.', buyPrice: 1850, salePrice: 2500 },
         { id: 4, dest: 'TUN', city: 'TUNIS', duration: '3 jours', name: "3 JOURS D'EXCURSIONS AUX VILLES DE TUNISIE", details: 'Hammamet, Nabeul, Sidi Bou Saïd, Carthage et Médina de Tunis.', buyPrice: 600, salePrice: 900 },
-        { id: 5, dest: 'DXB', city: 'Dubaï', duration: '2 heures', name: 'BILLET - BURJ KHALIFA', details: 'Accès At The Top (124e & 125e étages) créneau standard.', buyPrice: 430, salePrice: 600 },
-        { id: 6, dest: 'DXB', city: 'Dubaï', duration: 'Journée complète', name: "EXCURSIONS D'ABOU DHABI", details: 'Grande Mosquée Sheikh Zayed, Corniche, Ferrari World (arrêt photo) & Louvre.', buyPrice: 620, salePrice: 900 },
-        { id: 7, dest: 'DXB', city: 'Dubaï', duration: 'Soirée', name: 'DÎNER-CROISIÈRE DUBAI', details: 'Croisière Marina Dhow avec dîner buffet international et spectacles.', buyPrice: 580, salePrice: 900 },
-        { id: 8, dest: 'IST', city: 'Istanbul', duration: 'Soirée', name: 'DÎNER-CROISIÈRE BOSPHORE', details: 'Croisière nocturne sur le Bosphore, dîner turc complet, spectacles folkloriques & transferts.', buyPrice: 250, salePrice: 390 },
-        { id: 9, dest: 'IST', city: 'Istanbul', duration: 'Journée complète', name: 'SAPANCA & MASUKIYE', details: 'Lac de Sapanca, cascades de Masukiye, déjeuner barbecue & temps libre (quad/tyrolienne en option).', buyPrice: 150, salePrice: 300 },
-        { id: 10, dest: 'IST', city: 'Istanbul', duration: '4 jours', name: 'PROG. INTÉGRAL 4 JOURS + SOIRÉE BOSPHORE', details: 'Bursa + Sapanca + Îles des Princes + City Tour + Soirée Dîner-Croisière Bosphore.', buyPrice: 980, salePrice: 1400 },
-        { id: 11, dest: 'IST', city: 'Istanbul', duration: '3 jours', name: 'PROG. INTÉGRAL 3 JOURS + SOIRÉE BOSPHORE', details: 'Bursa + Sapanca + Îles des Princes + Soirée Dîner-Croisière Bosphore.', buyPrice: 880, salePrice: 1300 },
-        { id: 12, dest: 'IST', city: 'Istanbul', duration: 'Transfert', name: "TRANSFERTS DEPUIS/VERS L'AÉROPORT ET L'HÔTEL VIP", details: 'Van Mercedes Vito privé Aéroport IST/SAW ↔ Hôtel.', buyPrice: 350, salePrice: 500 },
-        { id: 13, dest: 'IST', city: 'Istanbul', duration: 'Journée complète', name: 'Excursion Îles des Princes (Déjeuner inclus)', details: 'Traversée bateau A/R vers Büyükada, déjeuner bord de mer et temps libre.', buyPrice: 220, salePrice: 350 },
-        { id: 14, dest: 'IST', city: 'Istanbul', duration: 'Journée complète', name: 'Excursion Bursa & Mont Uludağ (Téléphérique)', details: 'Ferry, Mosquée Verte, marché de la soie, déjeuner Iskender Kebab & téléphérique Mont Uludağ.', buyPrice: 280, salePrice: 450 }
+        { id: 5, dest: 'DXB', city: 'DUBAI', duration: '2 heures', name: 'BILLET - BURJ KHALIFA', details: 'Accès At The Top (124e & 125e étages) créneau standard.', buyPrice: 430, salePrice: 600 },
+        { id: 6, dest: 'DXB', city: 'DUBAI', duration: 'Journée complète', name: "EXCURSIONS D'ABOU DHABI", details: 'Grande Mosquée Sheikh Zayed, Corniche, Ferrari World (arrêt photo) & Louvre.', buyPrice: 620, salePrice: 900 },
+        { id: 7, dest: 'DXB', city: 'DUBAI', duration: 'Soirée', name: 'DÎNER-CROISIÈRE DUBAI', details: 'Croisière Marina Dhow avec dîner buffet international et spectacles.', buyPrice: 580, salePrice: 900 },
+        { id: 8, dest: 'IST', city: 'ISTANBUL', duration: 'Soirée', name: 'DÎNER-CROISIÈRE BOSPHORE', details: 'Croisière nocturne sur le Bosphore, dîner turc complet, spectacles folkloriques & transferts.', buyPrice: 250, salePrice: 390 },
+        { id: 9, dest: 'IST', city: 'ISTANBUL', duration: 'Journée complète', name: 'SAPANCA & MASUKIYE', details: 'Lac de Sapanca, cascades de Masukiye, déjeuner barbecue & temps libre (quad/tyrolienne en option).', buyPrice: 150, salePrice: 300 },
+        { id: 10, dest: 'IST', city: 'ISTANBUL', duration: '4 jours', name: 'PROG. INTÉGRAL 4 JOURS + SOIRÉE BOSPHORE', details: 'Bursa + Sapanca + Îles des Princes + City Tour + Soirée Dîner-Croisière Bosphore.', buyPrice: 980, salePrice: 1400 },
+        { id: 11, dest: 'IST', city: 'ISTANBUL', duration: '3 jours', name: 'PROG. INTÉGRAL 3 JOURS + SOIRÉE BOSPHORE', details: 'Bursa + Sapanca + Îles des Princes + Soirée Dîner-Croisière Bosphore.', buyPrice: 880, salePrice: 1300 },
+        { id: 12, dest: 'IST', city: 'ISTANBUL', duration: 'Transfert', name: "TRANSFERTS DEPUIS/VERS L'AÉROPORT ET L'HÔTEL VIP", details: 'Van Mercedes Vito privé Aéroport IST/SAW ↔ Hôtel.', buyPrice: 350, salePrice: 500 },
+        { id: 13, dest: 'IST', city: 'ISTANBUL', duration: 'Journée complète', name: 'Excursion Îles des Princes (Déjeuner inclus)', details: 'Traversée bateau A/R vers Büyükada, déjeuner bord de mer et temps libre.', buyPrice: 220, salePrice: 350 },
+        { id: 14, dest: 'IST', city: 'ISTANBUL', duration: 'Journée complète', name: 'Excursion Bursa & Mont Uludağ (Téléphérique)', details: 'Ferry, Mosquée Verte, marché de la soie, déjeuner Iskender Kebab & téléphérique Mont Uludağ.', buyPrice: 280, salePrice: 450 }
       ],
-      refVisaCatalog: [{"id": "UAE-30J-GAR-AD", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours Adulte (Avec garantie)", "buyPrice": 950, "supplier": "ALRIKZA TRAVEL", "b2c": 1500, "b2b": 1180, "delay": "48h - 72h"}, {"id": "UAE-30J-GAR-ENF", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours Enfant (Avec garantie)", "buyPrice": 450, "supplier": "ALRIKZA TRAVEL", "b2c": 950, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-30J-MULT", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours (Multi-entrées)", "buyPrice": 1850, "supplier": "ALRIKZA TRAVEL", "b2c": 2500, "b2b": 2050, "delay": "3 - 5 jours"}, {"id": "UAE-60J-GAR", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Avec garantie)", "buyPrice": 1750, "supplier": "AL ABTAL TRAVEL", "b2c": 2500, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-60J-NG-F", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Sans garantie - Femmes)", "buyPrice": 2200, "supplier": "AL ABTAL TRAVEL", "b2c": 3000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-NG-H", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Sans garantie - Hommes)", "buyPrice": 2350, "supplier": "AL ABTAL TRAVEL", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-MULT", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Multi-entrées)", "buyPrice": 3700, "supplier": "AL ABTAL TRAVEL", "b2c": 4500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "KSA-OMR-NUSUK", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra avec Hôtel Confirmé (Nusuk)", "buyPrice": 1900, "supplier": "YANATRAVEL", "b2c": 2600, "b2b": 2150, "delay": "24h - 72h"}, {"id": "KSA-OMR-2H", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra Express – 2H", "buyPrice": 2300, "supplier": "YANATRAVEL", "b2c": 2900, "b2b": 0, "delay": "2 heures"}, {"id": "KSA-OMR-HOST", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra par Hébergement (Istidafa)", "buyPrice": 2400, "supplier": "YANATRAVEL", "b2c": 3000, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-VOL", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa basé sur Billets d'Avion", "buyPrice": 2150, "supplier": "YANATRAVEL", "b2c": 2800, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-PASS", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa par Passeport Uniquement", "buyPrice": 2250, "supplier": "YANATRAVEL", "b2c": 3200, "b2b": 2500, "delay": "24h - 72h"}, {"id": "KSA-OMR-REACT", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Réactivation Visa Omra (2ème entrée)", "buyPrice": 1000, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "24h - 48h"}, {"id": "KSA-TOUR-1Y", "dest": "KSA", "country": "Arabie Saoudite / Omra", "type": "Visa Touristique 1 An Multi-entrées", "buyPrice": 2600, "supplier": "YANATRAVEL", "b2c": 3100, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-FAM-VIS", "dest": "KSA", "country": "Arabie Saoudite / Omra", "type": "Visa Visite Familiale / Personnelle", "buyPrice": 1250, "supplier": "YANATRAVEL", "b2c": 1600, "b2b": 1450, "delay": "3 - 5 jours"}, {"id": "EGY-GRP-MAW", "dest": "EGY", "country": "Égypte", "type": "Mawfaka Amniya (Groupe Agence)", "buyPrice": 850, "supplier": "AL ABTAL TRAVEL", "b2c": 1150, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-SEUL-MAW", "dest": "EGY", "country": "Égypte", "type": "Mawfaka Amniya + Visa (Individuel)", "buyPrice": 1150, "supplier": "AL ABTAL TRAVEL", "b2c": 1450, "b2b": 1300, "delay": "7 - 10 jours"}, {"id": "EGY-KD-CAI", "dest": "EGY", "country": "Égypte", "type": "Khitab Daman (Le Caire - Individuel)", "buyPrice": 950, "supplier": "AL ABTAL TRAVEL", "b2c": 900, "b2b": 350, "delay": "5 - 7 jours"}, {"id": "EGY-KD-SSH", "dest": "EGY", "country": "Égypte", "type": "Khitab Daman (Sharm El-Sheikh)", "buyPrice": 1100, "supplier": "AL ABTAL TRAVEL", "b2c": 1650, "b2b": 1100, "delay": "5 - 7 jours"}, {"id": "EGY-STICKER", "dest": "EGY", "country": "Égypte", "type": "Visa Sticker", "buyPrice": 1000, "supplier": "AL ABTAL TRAVEL", "b2c": 1800, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-VIP-EXP", "dest": "EGY", "country": "Égypte", "type": "Visa Express / Consulat", "buyPrice": 1400, "supplier": "AL ABTAL TRAVEL", "b2c": 2000, "b2b": 1600, "delay": "3 - 5 jours"}, {"id": "BAH-14J-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 2 Semaines (Sans garantie)", "buyPrice": 900, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-3M-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 3 Mois (Sans garantie)", "buyPrice": 1400, "supplier": "YANATRAVEL", "b2c": 2000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-1Y-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 An (Sans garantie)", "buyPrice": 2500, "supplier": "YANATRAVEL", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-14J-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 2 Semaines (Avec garantie)", "buyPrice": 2100, "supplier": "YANATRAVEL", "b2c": 2800, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1M-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 Mois (Avec garantie)", "buyPrice": 3250, "supplier": "YANATRAVEL", "b2c": 4000, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1Y-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 An (Avec garantie)", "buyPrice": 5750, "supplier": "YANATRAVEL", "b2c": 6500, "b2b": 0, "delay": "4 jours"}, {"id": "QAT-1M-STD", "dest": "QAT", "country": "Qatar", "type": "Visa 1 Mois", "buyPrice": 800, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "QAT-1M-2E", "dest": "QAT", "country": "Qatar", "type": "Visa 1 Mois (2 Entrées)", "buyPrice": 1000, "supplier": "YANATRAVEL", "b2c": 1700, "b2b": 0, "delay": "3 - 5 jours"}],
+      refVisaCatalog: [{"id": "UAE-30J-GAR-AD", "dest": "DXB", "country": "EMIRATS ARABES UNIS", "type": "Tourisme 30 Jours Adulte (Avec garantie)", "buyPrice": 950, "supplier": "ALRIKZA TRAVEL", "b2c": 1500, "b2b": 1180, "delay": "48h - 72h"}, {"id": "UAE-30J-GAR-ENF", "dest": "DXB", "country": "EMIRATS ARABES UNIS", "type": "Tourisme 30 Jours Enfant (Avec garantie)", "buyPrice": 450, "supplier": "ALRIKZA TRAVEL", "b2c": 950, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-30J-MULT", "dest": "DXB", "country": "EMIRATS ARABES UNIS", "type": "Tourisme 30 Jours (Multi-entrées)", "buyPrice": 1850, "supplier": "ALRIKZA TRAVEL", "b2c": 2500, "b2b": 2050, "delay": "3 - 5 jours"}, {"id": "UAE-60J-GAR", "dest": "DXB", "country": "EMIRATS ARABES UNIS", "type": "Tourisme 60 Jours (Avec garantie)", "buyPrice": 1750, "supplier": "AL ABTAL VOYAGE", "b2c": 2500, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-60J-NG-F", "dest": "DXB", "country": "EMIRATS ARABES UNIS", "type": "Tourisme 60 Jours (Sans garantie - Femmes)", "buyPrice": 2200, "supplier": "AL ABTAL VOYAGE", "b2c": 3000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-NG-H", "dest": "DXB", "country": "EMIRATS ARABES UNIS", "type": "Tourisme 60 Jours (Sans garantie - Hommes)", "buyPrice": 2350, "supplier": "AL ABTAL VOYAGE", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-MULT", "dest": "DXB", "country": "EMIRATS ARABES UNIS", "type": "Tourisme 60 Jours (Multi-entrées)", "buyPrice": 3700, "supplier": "AL ABTAL VOYAGE", "b2c": 4500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "KSA-OMR-NUSUK", "dest": "OMR", "country": "ARABIE SAOUDITE", "type": "Visa Omra avec Hôtel Confirmé (Nusuk)", "buyPrice": 1900, "supplier": "YANA TRAVEL", "b2c": 2600, "b2b": 2150, "delay": "24h - 72h"}, {"id": "KSA-OMR-2H", "dest": "OMR", "country": "ARABIE SAOUDITE", "type": "Visa Omra Express – 2H", "buyPrice": 2300, "supplier": "YANA TRAVEL", "b2c": 2900, "b2b": 0, "delay": "2 heures"}, {"id": "KSA-OMR-HOST", "dest": "OMR", "country": "ARABIE SAOUDITE", "type": "Visa Omra par Hébergement (Istidafa)", "buyPrice": 2400, "supplier": "YANA TRAVEL", "b2c": 3000, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-VOL", "dest": "OMR", "country": "ARABIE SAOUDITE", "type": "Visa basé sur Billets d'Avion", "buyPrice": 2150, "supplier": "YANA TRAVEL", "b2c": 2800, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-PASS", "dest": "OMR", "country": "ARABIE SAOUDITE", "type": "Visa par Passeport Uniquement", "buyPrice": 2250, "supplier": "YANA TRAVEL", "b2c": 3200, "b2b": 2500, "delay": "24h - 72h"}, {"id": "KSA-OMR-REACT", "dest": "OMR", "country": "ARABIE SAOUDITE", "type": "Réactivation Visa Omra (2ème entrée)", "buyPrice": 1000, "supplier": "YANA TRAVEL", "b2c": 1500, "b2b": 0, "delay": "24h - 48h"}, {"id": "KSA-TOUR-1Y", "dest": "KSA", "country": "ARABIE SAOUDITE", "type": "Visa Touristique 1 An Multi-entrées", "buyPrice": 2600, "supplier": "YANA TRAVEL", "b2c": 3100, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-FAM-VIS", "dest": "KSA", "country": "ARABIE SAOUDITE", "type": "Visa Visite Familiale / Personnelle", "buyPrice": 1250, "supplier": "YANA TRAVEL", "b2c": 1600, "b2b": 1450, "delay": "3 - 5 jours"}, {"id": "EGY-GRP-MAW", "dest": "EGY", "country": "EGYPTE", "type": "Mawfaka Amniya (Groupe Agence)", "buyPrice": 850, "supplier": "AL ABTAL VOYAGE", "b2c": 1150, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-SEUL-MAW", "dest": "EGY", "country": "EGYPTE", "type": "Mawfaka Amniya + Visa (Individuel)", "buyPrice": 1150, "supplier": "AL ABTAL VOYAGE", "b2c": 1450, "b2b": 1300, "delay": "7 - 10 jours"}, {"id": "EGY-KD-CAI", "dest": "EGY", "country": "EGYPTE", "type": "Khitab Daman (Le Caire - Individuel)", "buyPrice": 950, "supplier": "AL ABTAL VOYAGE", "b2c": 900, "b2b": 350, "delay": "5 - 7 jours"}, {"id": "EGY-KD-SSH", "dest": "EGY", "country": "EGYPTE", "type": "Khitab Daman (Sharm El-Sheikh)", "buyPrice": 1100, "supplier": "AL ABTAL VOYAGE", "b2c": 1650, "b2b": 1100, "delay": "5 - 7 jours"}, {"id": "EGY-STICKER", "dest": "EGY", "country": "EGYPTE", "type": "Visa Sticker", "buyPrice": 1000, "supplier": "AL ABTAL VOYAGE", "b2c": 1800, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-VIP-EXP", "dest": "EGY", "country": "EGYPTE", "type": "Visa Express / Consulat", "buyPrice": 1400, "supplier": "AL ABTAL VOYAGE", "b2c": 2000, "b2b": 1600, "delay": "3 - 5 jours"}, {"id": "BAH-14J-STD", "dest": "BAH", "country": "BAHREIN", "type": "Visa 2 Semaines (Sans garantie)", "buyPrice": 900, "supplier": "YANA TRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-3M-STD", "dest": "BAH", "country": "BAHREIN", "type": "Visa 3 Mois (Sans garantie)", "buyPrice": 1400, "supplier": "YANA TRAVEL", "b2c": 2000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-1Y-STD", "dest": "BAH", "country": "BAHREIN", "type": "Visa 1 An (Sans garantie)", "buyPrice": 2500, "supplier": "YANA TRAVEL", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-14J-GAR", "dest": "BAH", "country": "BAHREIN", "type": "Visa 2 Semaines (Avec garantie)", "buyPrice": 2100, "supplier": "YANA TRAVEL", "b2c": 2800, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1M-GAR", "dest": "BAH", "country": "BAHREIN", "type": "Visa 1 Mois (Avec garantie)", "buyPrice": 3250, "supplier": "YANA TRAVEL", "b2c": 4000, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1Y-GAR", "dest": "BAH", "country": "BAHREIN", "type": "Visa 1 An (Avec garantie)", "buyPrice": 5750, "supplier": "YANA TRAVEL", "b2c": 6500, "b2b": 0, "delay": "4 jours"}, {"id": "QAT-1M-STD", "dest": "QAT", "country": "QATAR", "type": "Visa 1 Mois", "buyPrice": 800, "supplier": "YANA TRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "QAT-1M-2E", "dest": "QAT", "country": "QATAR", "type": "Visa 1 Mois (2 Entrées)", "buyPrice": 1000, "supplier": "YANA TRAVEL", "b2c": 1700, "b2b": 0, "delay": "3 - 5 jours"}],
       refVisaTypes: ["[DXB] Tourisme 30 Jours Adulte (Avec garantie)", "[DXB] Tourisme 30 Jours Enfant (Avec garantie)", "[DXB] Tourisme 30 Jours (Multi-entrées)", "[DXB] Tourisme 60 Jours (Avec garantie)", "[DXB] Tourisme 60 Jours (Sans garantie - Femmes)", "[DXB] Tourisme 60 Jours (Sans garantie - Hommes)", "[DXB] Tourisme 60 Jours (Multi-entrées)", "[OMR] Visa Omra avec Hôtel Confirmé (Nusuk)", "[OMR] Visa Omra Express – 2H", "[OMR] Visa Omra par Hébergement (Istidafa)", "[OMR] Visa basé sur Billets d'Avion", "[OMR] Visa par Passeport Uniquement", "[OMR] Réactivation Visa Omra (2ème entrée)", "[KSA] Visa Touristique 1 An Multi-entrées", "[KSA] Visa Visite Familiale / Personnelle", "[EGY] Mawfaka Amniya (Groupe Agence)", "[EGY] Mawfaka Amniya + Visa (Individuel)", "[EGY] Khitab Daman (Le Caire - Individuel)", "[EGY] Khitab Daman (Sharm El-Sheikh)", "[EGY] Visa Sticker (Égypte)", "[EGY] Visa Express / Consulat", "[BAH] Visa 2 Semaines (Sans garantie)", "[BAH] Visa 3 Mois (Sans garantie)", "[BAH] Visa 1 An (Sans garantie)", "[BAH] Visa 2 Semaines (Avec garantie)", "[BAH] Visa 1 Mois (Avec garantie)", "[BAH] Visa 1 An (Avec garantie)", "[QAT] Visa 1 Mois", "[QAT] Visa 1 Mois (2 Entrées)"],
       refVisaCentres: ['En ligne (Portail Officiel)', 'Plateforme Nusuk', 'Ambassade / Consulat', 'TLScontact', 'BLS International', 'VFS Global'],
       postTripReviews: [
@@ -5430,7 +5430,7 @@
           source: 'Site Web', webOrigin: 'travelino.site/packs/istanbul-dec-2026', serviceType: 'Pack Voyage',
           pack: 'ISTANBUL DEC 2026 07N - ROYAL AIR MAROC', depart: '28/12/2026', hotel: 'GRAND ASIYAN HOTEL 4*',
           adults: 2, enf411: 1, enf24: 0, bebes: 0, pax: 3, budgetEstime: 24500,
-          stage: 'Nouveau', lossReason: '', agent: 'Chorouk', nextRelance: '23/12/2026 16:00',
+          stage: 'Nouveau', lossReason: '', agent: 'CHOROUK EL BAHIRI', nextRelance: '23/12/2026 16:00',
           note: 'Demande via formulaire travelino.site — souhaite chambre Triple + excursion Sapanca.',
           convertedResId: null,
           history: [{ time: '23/12/2026 14:12', by: 'Webhook Site Web', text: 'Lead capturé automatiquement depuis travelino.site/packs/istanbul-dec-2026' }]
@@ -5441,12 +5441,12 @@
           source: 'WhatsApp', webOrigin: 'Bouton WhatsApp travelino.site', serviceType: 'Pack Voyage',
           pack: 'ISTANBUL JAN 2027 07N - ROYAL AIR MAROC', depart: '05/01/2027', hotel: 'GRAND ASIYAN HOTEL 4*',
           adults: 2, enf411: 0, enf24: 0, bebes: 0, pax: 2, budgetEstime: 16580,
-          stage: 'Contacté', lossReason: '', agent: 'Chorouk', nextRelance: '24/12/2026 10:00',
+          stage: 'Contacté', lossReason: '', agent: 'CHOROUK EL BAHIRI', nextRelance: '24/12/2026 10:00',
           note: 'Demande tarif couple + Sapanca',
           convertedResId: null,
           history: [
             { time: '23/12/2026 11:30', by: 'WhatsApp Bridge', text: 'Nouveau message entrant sur 0661-537678' },
-            { time: '23/12/2026 11:45', by: 'Chorouk', text: 'Appel effectué — envoi du programme Istanbul Janvier' }
+            { time: '23/12/2026 11:45', by: 'CHOROUK EL BAHIRI', text: 'Appel effectué — envoi du programme Istanbul Janvier' }
           ]
         },
         {
@@ -5455,12 +5455,12 @@
           source: 'Instagram / Ads', webOrigin: 'Campagne Meta Hiver 2026', serviceType: 'Pack Voyage',
           pack: 'DUBAI JAN 2027 07N - ROYAL AIR MAROC', depart: '12/01/2027', hotel: 'WESCOTT HOTEL 3*',
           adults: 2, enf411: 2, enf24: 0, bebes: 0, pax: 4, budgetEstime: 41200,
-          stage: 'Devis envoyé', lossReason: '', agent: 'Hajar', nextRelance: '24/12/2026 11:00',
+          stage: 'Devis envoyé', lossReason: '', agent: 'HAJAR MADANI', nextRelance: '24/12/2026 11:00',
           note: 'Devis envoyé le 22/12 — famille 4 pax',
           convertedResId: null,
           history: [
             { time: '22/12/2026 16:20', by: 'Meta Lead Ads', text: 'Formulaire Instagram Dubaï Janvier' },
-            { time: '22/12/2026 17:05', by: 'Hajar', text: 'Devis PDF envoyé par WhatsApp' }
+            { time: '22/12/2026 17:05', by: 'HAJAR MADANI', text: 'Devis PDF envoyé par WhatsApp' }
           ]
         },
         {
@@ -5492,9 +5492,9 @@
         }
       ],
       auditLog: [
-        { time: '22/12/2026 14:15', user: 'Reda (Admin)', action: 'Validation paiement VIR-9981 (+19.400 MAD sur CIH BANK)' },
-        { time: '22/12/2026 11:40', user: 'Chorouk (Commercial)', action: 'Création dossier RES-2648 (5 pax • 2 chambres • ALFAROUK TRAVELS)' },
-        { time: '21/12/2026 17:05', user: 'HAJAR MADANI (Conseiller Voyage)', action: 'Modification tarif pack ISTANBUL DEC 2026 (8.500 MAD)' }
+        { time: '22/12/2026 14:15', user: 'RIDA BELAZIZ', action: 'Validation paiement VIR-9981 (+19.400 MAD sur CIH BANK)' },
+        { time: '22/12/2026 11:40', user: 'CHOROUK EL BAHIRI', action: 'Création dossier RES-2648 (5 pax • 2 chambres • ALFAROUK TRAVELS)' },
+        { time: '21/12/2026 17:05', user: 'HAJAR MADANI', action: 'Modification tarif pack ISTANBUL DEC 2026 (8.500 MAD)' }
       ],
       depCosts: {
         '28/12/2026__ISTANBUL DEC 2026 07N - RAM': { billets: 38500, hotels: 24500, transferts: 6200 },
@@ -5557,7 +5557,7 @@
   "payeNum": 5000,
   "commReglee": false,
   "hotel": "GRAND ASIYAN HOTEL 4*",
-  "agent": "Chorouk",
+  "agent": "CHOROUK EL BAHIRI",
   "room": "DOUBLE",
   "billet": "En attente",
   "vol": "AT910 CMN-IST",
@@ -9406,10 +9406,10 @@
         }
       ],
       visas: [
-        { ref: 'VIS-26-089', demande: '15/12/2026', client: 'TAZI MOHAMED', tel: '+212 663-000333', agence: 'IBTISSAM TRAVEL', pack: 'DUBAI JAN 2027 07N - RAM', visaId: 'UAE-30J-GAR-AD', type: 'Tourisme 30 Jours Adulte (Avec garantie)', dest: 'Émirats Arabes Unis (UAE)', destCode: 'DXB', supplier: 'ALRIKZA TRAVEL', buyPrice: 950, salePrice: 1180, paid: 1180, supplierPaid: 0, format: 'Auto (Pack)', entree: '26/12/2026', duree: '30j', voy: 1, travelers: [{ name: 'TAZI MOHAMED', visaId: 'UAE-30J-GAR-AD', type: 'Tourisme 30 Jours Adulte (Avec garantie)', buyPrice: 950, salePrice: 1180 }], docs: 'Complet', status: 'Déposé fournisseur / Consulat', centre: 'ALRIKZA TRAVEL', depot: '16/12/2026', daysElapsed: 6, slaDays: 3, rdv: '-', rdvSoon: false, urgentDepart: true, reponse: '24/12/2026', agent: 'Hajar', pay: 'Payé', reste: '0 MAD', refundPolicy: 'Non remboursable', extraDocs: [{ name: 'Billet A/R RAM.pdf', type: 'Billet A/R', date: '16/12/2026' }], visaPdf: '', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité', ok:true, fromDb:true},{label:'Billet A/R', ok:true},{label:'Réservation hôtel', ok:true}] },
-        { ref: 'VIS-26-090', demande: '18/12/2026', client: 'BENJELLOUN SARA', tel: '+212 665-112233', agence: 'ALFAROUK TRAVELS', pack: 'Visa Seul (À la carte)', visaId: 'EGY-SEUL-MAW', type: 'Mawfaka Amniya + Visa (Individuel)', dest: 'Égypte', destCode: 'EGY', supplier: 'AL ABTAL TRAVEL', buyPrice: 1150, salePrice: 1450, paid: 850, supplierPaid: 1150, format: 'Individuel', entree: '15/02/2027', duree: '30j', voy: 1, travelers: [{ name: 'BENJELLOUN SARA', visaId: 'EGY-SEUL-MAW', type: 'Mawfaka Amniya + Visa (Individuel)', buyPrice: 1150, salePrice: 1450 }], docs: 'Manque 1 doc', status: 'Dossier incomplet', centre: 'AL ABTAL TRAVEL', depot: '24/12/2026', daysElapsed: 2, slaDays: 10, rdv: '24/12/2026 09:30', rdvSoon: true, urgentDepart: false, reponse: '-', agent: 'HABIBA BOUNAGA', pay: 'Partiel', reste: '600 MAD', refundPolicy: 'Non remboursable', extraDocs: [{ name: 'Attestation_Travail_Sara.pdf', type: 'Attestation de travail', date: '19/12/2026' }], visaPdf: '', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité', ok:true, fromDb:true},{label:'Attestation de travail', ok:true},{label:'Relevé bancaire 3 mois', ok:false}] },
-        { ref: 'VIS-26-091', demande: '20/12/2026', client: 'CHRAIBI NADIA', tel: '+212 664-000444', agence: 'B2C Direct', pack: 'OMRA JAN 2027 14N - SAUDIA', visaId: 'KSA-OMR-NUSUK', type: 'Visa Omra avec Hôtel Confirmé (Nusuk)', dest: 'Arabie Saoudite / Omra', destCode: 'OMR', supplier: 'YANATRAVEL', buyPrice: 3800, salePrice: 5200, paid: 5200, supplierPaid: 3800, format: 'Famille / Groupe (2)', entree: '12/01/2027', duree: '90j', voy: 2, travelers: [{ name: 'CHRAIBI NADIA', visaId: 'KSA-OMR-NUSUK', type: 'Visa Omra avec Hôtel Confirmé (Nusuk)', buyPrice: 1900, salePrice: 2600 }, { name: 'CHRAIBI YASSINE', visaId: 'KSA-OMR-NUSUK', type: 'Visa Omra avec Hôtel Confirmé (Nusuk)', buyPrice: 1900, salePrice: 2600 }], docs: 'Complet', status: 'Approuvé (PDF reçu)', centre: 'YANATRAVEL', depot: '20/12/2026', daysElapsed: 2, slaDays: 3, rdv: '-', rdvSoon: false, urgentDepart: false, reponse: '22/12/2026', agent: 'HABIBA BOUNAGA', pay: 'Payé', reste: '0 MAD', refundPolicy: 'Non remboursable', extraDocs: [], visaPdf: 'VISA_OMRA_CHRAIBI_FAMILLE.pdf', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité fond blanc', ok:true, fromDb:true},{label:'Réservation hôtel confirmée', ok:true}] },
-        { ref: 'VIS-26-092', demande: '19/12/2026', client: 'EL AMRANI YOUSSEF', tel: '+212 661-000111', agence: 'B2C Direct', pack: 'Visa Seul (À la carte)', visaId: 'BAH-14J-STD', type: 'Visa 2 Semaines (Sans garantie)', dest: 'Bahreïn', destCode: 'BAH', supplier: 'YANATRAVEL', buyPrice: 900, salePrice: 1500, paid: 1500, supplierPaid: 900, format: 'Individuel', entree: '20/01/2027', duree: '14j', voy: 1, travelers: [{ name: 'EL AMRANI YOUSSEF', visaId: 'BAH-14J-STD', type: 'Visa 2 Semaines (Sans garantie)', buyPrice: 900, salePrice: 1500 }], docs: 'Complet', status: 'Refusé', centre: 'YANATRAVEL', depot: '19/12/2026', daysElapsed: 3, slaDays: 4, rdv: '-', rdvSoon: false, urgentDepart: false, reponse: '22/12/2026', agent: 'Hajar', pay: 'Payé', reste: '0 MAD', refundPolicy: 'Frais 350 MAD non remboursables en cas de refus', refundHandled: false, extraDocs: [], visaPdf: '', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité', ok:true, fromDb:true}] }
+        { ref: 'VIS-26-089', demande: '15/12/2026', client: 'TAZI MOHAMED', tel: '+212 663-000333', agence: 'IBTISSAM TRAVEL', pack: 'DUBAI JAN 2027 07N - RAM', visaId: 'UAE-30J-GAR-AD', type: 'Tourisme 30 Jours Adulte (Avec garantie)', dest: 'EMIRATS ARABES UNIS', destCode: 'DXB', supplier: 'ALRIKZA TRAVEL', buyPrice: 950, salePrice: 1180, paid: 1180, supplierPaid: 0, format: 'Auto (Pack)', entree: '26/12/2026', duree: '30j', voy: 1, travelers: [{ name: 'TAZI MOHAMED', visaId: 'UAE-30J-GAR-AD', type: 'Tourisme 30 Jours Adulte (Avec garantie)', buyPrice: 950, salePrice: 1180 }], docs: 'Complet', status: 'Déposé fournisseur / Consulat', centre: 'ALRIKZA TRAVEL', depot: '16/12/2026', daysElapsed: 6, slaDays: 3, rdv: '-', rdvSoon: false, urgentDepart: true, reponse: '24/12/2026', agent: 'HAJAR MADANI', pay: 'Payé', reste: '0 MAD', refundPolicy: 'Non remboursable', extraDocs: [{ name: 'Billet A/R RAM.pdf', type: 'Billet A/R', date: '16/12/2026' }], visaPdf: '', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité', ok:true, fromDb:true},{label:'Billet A/R', ok:true},{label:'Réservation hôtel', ok:true}] },
+        { ref: 'VIS-26-090', demande: '18/12/2026', client: 'BENJELLOUN SARA', tel: '+212 665-112233', agence: 'ALFAROUK TRAVELS', pack: 'Visa Seul (À la carte)', visaId: 'EGY-SEUL-MAW', type: 'Mawfaka Amniya + Visa (Individuel)', dest: 'EGYPTE', destCode: 'EGY', supplier: 'AL ABTAL VOYAGE', buyPrice: 1150, salePrice: 1450, paid: 850, supplierPaid: 1150, format: 'Individuel', entree: '15/02/2027', duree: '30j', voy: 1, travelers: [{ name: 'BENJELLOUN SARA', visaId: 'EGY-SEUL-MAW', type: 'Mawfaka Amniya + Visa (Individuel)', buyPrice: 1150, salePrice: 1450 }], docs: 'Manque 1 doc', status: 'Dossier incomplet', centre: 'AL ABTAL VOYAGE', depot: '24/12/2026', daysElapsed: 2, slaDays: 10, rdv: '24/12/2026 09:30', rdvSoon: true, urgentDepart: false, reponse: '-', agent: 'HABIBA BOUNAGA', pay: 'Partiel', reste: '600 MAD', refundPolicy: 'Non remboursable', extraDocs: [{ name: 'Attestation_Travail_Sara.pdf', type: 'Attestation de travail', date: '19/12/2026' }], visaPdf: '', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité', ok:true, fromDb:true},{label:'Attestation de travail', ok:true},{label:'Relevé bancaire 3 mois', ok:false}] },
+        { ref: 'VIS-26-091', demande: '20/12/2026', client: 'CHRAIBI NADIA', tel: '+212 664-000444', agence: 'B2C Direct', pack: 'OMRA JAN 2027 14N - SAUDIA', visaId: 'KSA-OMR-NUSUK', type: 'Visa Omra avec Hôtel Confirmé (Nusuk)', dest: 'ARABIE SAOUDITE', destCode: 'OMR', supplier: 'YANA TRAVEL', buyPrice: 3800, salePrice: 5200, paid: 5200, supplierPaid: 3800, format: 'Famille / Groupe (2)', entree: '12/01/2027', duree: '90j', voy: 2, travelers: [{ name: 'CHRAIBI NADIA', visaId: 'KSA-OMR-NUSUK', type: 'Visa Omra avec Hôtel Confirmé (Nusuk)', buyPrice: 1900, salePrice: 2600 }, { name: 'CHRAIBI YASSINE', visaId: 'KSA-OMR-NUSUK', type: 'Visa Omra avec Hôtel Confirmé (Nusuk)', buyPrice: 1900, salePrice: 2600 }], docs: 'Complet', status: 'Approuvé (PDF reçu)', centre: 'YANA TRAVEL', depot: '20/12/2026', daysElapsed: 2, slaDays: 3, rdv: '-', rdvSoon: false, urgentDepart: false, reponse: '22/12/2026', agent: 'HABIBA BOUNAGA', pay: 'Payé', reste: '0 MAD', refundPolicy: 'Non remboursable', extraDocs: [], visaPdf: 'VISA_OMRA_CHRAIBI_FAMILLE.pdf', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité fond blanc', ok:true, fromDb:true},{label:'Réservation hôtel confirmée', ok:true}] },
+        { ref: 'VIS-26-092', demande: '19/12/2026', client: 'EL AMRANI YOUSSEF', tel: '+212 661-000111', agence: 'B2C Direct', pack: 'Visa Seul (À la carte)', visaId: 'BAH-14J-STD', type: 'Visa 2 Semaines (Sans garantie)', dest: 'BAHREIN', destCode: 'BAH', supplier: 'YANA TRAVEL', buyPrice: 900, salePrice: 1500, paid: 1500, supplierPaid: 900, format: 'Individuel', entree: '20/01/2027', duree: '14j', voy: 1, travelers: [{ name: 'EL AMRANI YOUSSEF', visaId: 'BAH-14J-STD', type: 'Visa 2 Semaines (Sans garantie)', buyPrice: 900, salePrice: 1500 }], docs: 'Complet', status: 'Refusé', centre: 'YANA TRAVEL', depot: '19/12/2026', daysElapsed: 3, slaDays: 4, rdv: '-', rdvSoon: false, urgentDepart: false, reponse: '22/12/2026', agent: 'HAJAR MADANI', pay: 'Payé', reste: '0 MAD', refundPolicy: 'Frais 350 MAD non remboursables en cas de refus', refundHandled: false, extraDocs: [], visaPdf: '', checklist: [{label:'Passeport (>6 mois)', ok:true, fromDb:true},{label:'Photo d’identité', ok:true, fromDb:true}] }
       ],
       paiements: [
         {
@@ -9428,7 +9428,7 @@
           "status": "Validé en compte",
           "validated": true,
           "validatedAt": "22/12/2026 14:20",
-          "createdBy": "Chorouk",
+          "createdBy": "CHOROUK EL BAHIRI",
           "ref": "VIR-2650-AV1",
           "justificatifName": "Recu_Virement_RES2650_5000MAD.pdf",
           "encaisse": true
@@ -10003,8 +10003,8 @@
       rapportsComptaFilter: 'all',
       commSettings: { basis: 'marge', marginRatePct: 12, caRatePct: 2.0, ratePct: 2.0, monthlyTarget: 250000 },
       cheques: [
-        { id: 'CHQ-01', num: 'CHQ-7741209', emitter: 'ATLAS VOYAGES - MARRAKECH', client: 'ATLAS VOYAGES - MARRAKECH', agence: 'ATLAS VOYAGES', bank: 'ATTIJARIWAFA BANK', depositCaisse: 'ATTIJARIWAFA BANK - AT310', amount: 34500, dueDate: '25/12/2026', dueAlert: false, status: 'En coffre', resId: 'RES-2642' },
-        { id: 'CHQ-02', num: 'CHQ-9920144', emitter: 'MSM VOYAGES - CASABLANCA', client: 'MSM VOYAGES - CASABLANCA', agence: 'MSM VOYAGES', bank: 'CIH BANK', depositCaisse: 'CIH BANK - RB', amount: 22800, dueDate: '24/12/2026', dueAlert: false, status: 'Déposé en banque', resId: 'RES-2645' },
+        { id: 'CHQ-01', num: 'CHQ-7741209', emitter: 'ATLAS VOYAGES - MARRAKECH', client: 'ATLAS VOYAGES - MARRAKECH', agence: 'ATLAS VOYAGES SARL', bank: 'ATTIJARIWAFA BANK', depositCaisse: 'ATTIJARIWAFA BANK - AT310', amount: 34500, dueDate: '25/12/2026', dueAlert: false, status: 'En coffre', resId: 'RES-2642' },
+        { id: 'CHQ-02', num: 'CHQ-9920144', emitter: 'MSM VOYAGES - CASABLANCA', client: 'MSM VOYAGES - CASABLANCA', agence: 'MSM VOYAGES - CASABLANCA', bank: 'CIH BANK', depositCaisse: 'CIH BANK - RB', amount: 22800, dueDate: '24/12/2026', dueAlert: false, status: 'Déposé en banque', resId: 'RES-2645' },
         { id: 'CHQ-03', num: 'CHQ-5510882', emitter: 'EL AMRANI YOUSSEF', client: 'EL AMRANI YOUSSEF', agence: 'Direct', bank: 'BANQUE POPULAIRE', depositCaisse: 'ATTIJARIWAFA BANK - AT310', amount: 12900, dueDate: '18/12/2026', dueAlert: false, status: 'Encaissé', resId: 'RES-2639', _synced: true },
         { id: 'CHQ-04', num: 'CHQ-7721', emitter: 'TAZI MOHAMED', client: 'TAZI MOHAMED', agence: 'IBTISSAM TRAVEL', bank: 'ATTIJARIWAFA', depositCaisse: 'ATTIJARIWAFA BANK - AT310', amount: 6000, dueDate: '22/12/2026', dueAlert: true, status: 'Déposé en banque', resId: 'RES-2643' },
         { id: 'CHQ-05', num: 'CHQ-8834', emitter: 'EL AMRANI YOUSSEF', client: 'EL AMRANI YOUSSEF', agence: 'ALFAROUK TRAVELS', bank: 'BANQUE POPULAIRE', depositCaisse: 'ATTIJARIWAFA BANK - AT310', amount: 13830, dueDate: '25/12/2026', dueAlert: false, status: 'En coffre', resId: 'RES-2648' },
@@ -12522,6 +12522,9 @@
           if (blk && blk.manualReservedSeats === undefined) blk.manualReservedSeats = 0;
         });
       }
+      if (typeof normalizeAllDbToUppercase === 'function') {
+        normalizeAllDbToUppercase();
+      }
     }
     function loadCrmState() {
       try {
@@ -13419,7 +13422,7 @@ function doPost(e) {
                         ${(a.services && a.services.length) ? `<div class="text-[10px] text-slate-400 mt-0.5">${a.services.join(', ')}</div>` : ''}
                       </td>
                       <td>
-                        <div class="font-semibold text-slate-700 text-xs">${a.city || 'MAROC'}</div>
+                        <div class="font-semibold text-slate-700 text-xs">${a.city ? escapeHtml(a.city) : '<span class="text-slate-400">—</span>'} <span class="text-[10px] text-slate-400">· ${escapeHtml(a.country || 'MAROC')}</span></div>
                         <div class="text-[10px] font-mono text-slate-400">ICE: ${a.ice || 'Manquant'}</div>
                       </td>
                       <td>
@@ -15866,53 +15869,38 @@ function doPost(e) {
     }
 
     function saveRefCountryEdit(oldCo) {
-      const newCo = (document.getElementById('edRefCountryVal')?.value || '').trim().toUpperCase();
+      const newCo = canonicalCountryName(document.getElementById('edRefCountryVal')?.value || '');
       if (!newCo) { showToast('Nom de pays obligatoire', 'warn'); return; }
       if (newCo !== oldCo && state.refCountries.includes(newCo)) { showToast('Ce pays existe déjà', 'warn'); return; }
       const idx = state.refCountries.indexOf(oldCo);
       if (idx !== -1) state.refCountries[idx] = newCo;
-      ensureCityCountryMap();
-      Object.keys(state.refCityCountryMap).forEach(ct => {
-        if (String(state.refCityCountryMap[ct] || '').toUpperCase() === oldCo) state.refCityCountryMap[ct] = newCo;
-      });
-      (state.refDestinations || []).forEach(d => {
-        const cos = getDestCountries(d);
-        if (cos.includes(oldCo)) {
-          d.countries = cos.map(x => x === oldCo ? newCo : x);
-          d.country = d.countries.join(' & ');
-        }
-      });
-      (state.hotelsCatalog || []).forEach(h => {
-        if (String(h.country || '').toUpperCase() === oldCo) h.country = newCo;
-      });
+      const cascaded = propagateCountryRename(oldCo, newCo);
       _refSelectedCountry = newCo;
       window._refEdit = { kind: null, key: null };
       saveCrmState();
-      logAudit(`Pays renommé : ${oldCo} → ${newCo}`);
-      showToast(`Pays mis à jour : ${newCo}`, 'success');
+      logAudit(`Pays renommé : ${oldCo} → ${newCo}${cascaded ? ` · ${cascaded} enregistrement(s) mis à jour` : ''}`);
+      showToast(`Pays mis à jour : ${newCo}${cascaded ? ` (${cascaded} fiche(s) synchronisée(s))` : ''}`, 'success');
       openReferentialsModal('geo');
+      renderApp();
     }
 
     function saveRefCityEdit(oldCity) {
-      const newCity = (document.getElementById('edRefCityName')?.value || '').trim();
-      const newCo = (document.getElementById('edRefCityCountry')?.value || '').trim().toUpperCase();
+      const newCity = canonicalCityName(document.getElementById('edRefCityName')?.value || '');
+      const newCo = canonicalCountryName(document.getElementById('edRefCityCountry')?.value || '');
       if (!newCity || !newCo) { showToast('Ville et Pays obligatoires', 'warn'); return; }
       const idx = state.refCities.findIndex(c => c === oldCity);
       if (idx !== -1) state.refCities[idx] = newCity;
       ensureCityCountryMap();
       if (oldCity !== newCity) delete state.refCityCountryMap[oldCity];
       state.refCityCountryMap[newCity] = newCo;
-      (state.refAirports || []).forEach(ap => { if (ap.city === oldCity) ap.city = newCity; });
-      (state.hotelsCatalog || []).forEach(h => { if (h.city === oldCity) { h.city = newCity; h.country = newCo; } });
-      (state.refDestinations || []).forEach(d => {
-        if (Array.isArray(d.cities)) d.cities = d.cities.map(c => c === oldCity ? newCity : c);
-      });
-      (state.refExcursions || []).forEach(e => { if (e.city === oldCity) e.city = newCity; });
+      if (!state.refCountries.includes(newCo)) state.refCountries.push(newCo);
+      const cascaded = propagateCityRename(oldCity, newCity, newCo);
       window._refEdit = { kind: null, key: null };
       saveCrmState();
-      logAudit(`Ville modifiée : ${oldCity} → ${newCity} (${newCo})`);
-      showToast(`Ville « ${newCity} » mise à jour (${newCo})`, 'success');
+      logAudit(`Ville modifiée : ${oldCity} → ${newCity} (${newCo})${cascaded ? ` · ${cascaded} enregistrement(s) mis à jour` : ''}`);
+      showToast(`Ville « ${newCity} » mise à jour (${newCo})${cascaded ? ` — ${cascaded} fiche(s) synchronisée(s)` : ''}`, 'success');
       openReferentialsModal('geo');
+      renderApp();
     }
 
     function saveRefDestEdit(oldCode) {
@@ -16034,6 +16022,7 @@ function doPost(e) {
     function saveRefUserEdit(id) {
       const u = state.users.find(x => String(x.id) === String(id));
       if (!u) return;
+      const oldName = u.name;
       const name = (document.getElementById(`edUserName_${id}`)?.value || '').trim().toUpperCase();
       if (!name) { showToast('Nom complet obligatoire', 'warn'); return; }
       u.name = name;
@@ -16041,10 +16030,11 @@ function doPost(e) {
       u.phone = (document.getElementById(`edUserPhone_${id}`)?.value || '').trim() || '—';
       u.role = document.getElementById(`edUserRole_${id}`)?.value || u.role;
       u.branch = document.getElementById(`edUserBranch_${id}`)?.value || u.branch || 'Agadir';
+      const cascaded = (oldName && oldName !== name) ? propagateUserRename(oldName, name) : 0;
       window._refEdit = { kind: null, key: null };
       saveCrmState();
-      logAudit(`Utilisateur modifié : ${u.name} (${u.role} — ${u.branch})`);
-      showToast(`Utilisateur « ${u.name} » mis à jour`, 'success');
+      logAudit(`Utilisateur modifié : ${oldName} → ${u.name} (${u.role} — ${u.branch})${cascaded ? ` · ${cascaded} enregistrement(s) mis à jour` : ''}`);
+      showToast(`Utilisateur « ${u.name} » mis à jour${cascaded ? ` (${cascaded} fiche(s) synchronisée(s))` : ''}`, 'success');
       openReferentialsModal('users');
       renderApp();
     }
@@ -16488,7 +16478,7 @@ function doPost(e) {
         id: Date.now(), date: '22/12/2026 22:45', client: r.client, res: r.id, travelerPayer: travelerName,
         payerType: r.b2bMode || 'direct_client', detail: `Part voyageur : ${travelerName}`,
         montant: amt, total: fmtMad(r.prixPublic), avance: fmtMad(amt), reste: fmtMad(f.reste),
-        method, bank, status: 'En attente', validated: false, validatedAt: '', createdBy: 'Reda',
+        method, bank, status: 'En attente', validated: false, validatedAt: '', createdBy: getActiveCrmUserLabel(),
         ref: (method==='Espèces'?'ESP-':method==='Chèque'?'CHQ-':'VIR-') + Math.floor(1000+Math.random()*9000), encaisse: false
       });
       logAudit(`Split paiement ${r.id} : ${fmtMad(amt)} payé par ${travelerName} (${method})`);
@@ -20381,7 +20371,7 @@ function doPost(e) {
         status: 'Validé en compte',
         validated: true,
         validatedAt: `${dd}/${mm}/${yy} ${hh}:${mi}`,
-        createdBy: editResDraft.agent || 'Chorouk',
+        createdBy: editResDraft.agent || getActiveCrmUserLabel(),
         encaisse: true,
         justificatifName: proof.name,
         justificatifMime: proof.mime,
@@ -21455,7 +21445,7 @@ function doPost(e) {
           doc: 'En attente passeport',
           source: 'B2C Direct',
           agence: 'Vente Directe',
-          agent: l.agent || 'Chorouk',
+          agent: l.agent || (typeof pickAvailableCommercial === 'function' ? pickAvailableCommercial() : 'CHOROUK EL BAHIRI'),
           sex: 'Homme'
         };
         state.clients.unshift(clientObj);
@@ -21508,7 +21498,7 @@ function doPost(e) {
         travelers,
         source: isLeadB2B ? (l.source && /partenaire/i.test(l.source) ? 'Partenaire B2C' : 'B2B Revendeur') : 'B2C Direct',
         agence: isLeadB2B ? (l.agence || '') : '',
-        agent: l.agent || (typeof pickAvailableCommercial === 'function' ? pickAvailableCommercial() : 'Chorouk'),
+        agent: l.agent || (typeof pickAvailableCommercial === 'function' ? pickAvailableCommercial() : 'CHOROUK EL BAHIRI'),
         prixPublic: estPrice,
         payeNum: 0,
         status: 'Option 24h',
@@ -21639,7 +21629,7 @@ function doPost(e) {
         serviceType: 'Pack Voyage',
         pack, depart, hotel, adults, enf411, enf24, bebes, pax, budgetEstime,
         stage: 'Nouveau', lossReason: '',
-        agent: document.getElementById('ldAgent')?.value || 'Chorouk',
+        agent: document.getElementById('ldAgent')?.value || getActiveCrmUserLabel(),
         nextRelance: '24/12/2026 10:00',
         note: document.getElementById('ldNote')?.value?.trim() || '',
         convertedResId: null,
@@ -21675,7 +21665,7 @@ function doPost(e) {
       const budgetEstime = estimateLeadBudget(d.pack, d.hotel, adults, enf411, enf24, bebes);
       const ref = 'LD-' + (2601 + state.leads.length);
       const now = getNowFr();
-      const assignedAgent = (typeof pickAvailableCommercial === 'function' ? pickAvailableCommercial() : 'Chorouk');
+      const assignedAgent = (typeof pickAvailableCommercial === 'function' ? pickAvailableCommercial() : 'CHOROUK EL BAHIRI');
       const slug = String(d.pack || 'pack').toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const payload = {
         event: 'website.lead.created',
@@ -25221,7 +25211,7 @@ function doPost(e) {
         durationUnit: 'Jours',
         entries: 'Entrée simple',
         duration: '30 Jours · Entrée simple',
-        supplier: 'YANATRAVEL',
+        supplier: 'YANA TRAVEL',
         buyPrice: 950,
         b2c: 1500,
         b2b: 1200,
@@ -29816,6 +29806,195 @@ function doPost(e) {
         });
         state.caisses = nextC;
       }
+
+      // 11. Referential Integrity: Agents, Clients, Agences, Reservations, Leads, Visas, Cheques, Logs
+      (state.clients || []).forEach(c => {
+        if (!c) return;
+        if (c.agent) c.agent = resolveCanonicalUser(c.agent);
+        if (c.nat) c.nat = up(c.nat);
+        if (c.city) {
+          const cc = canonicalCityName(c.city);
+          c.city = (state.refCountries || []).includes(cc) && !(state.refCities || []).includes(cc) ? '' : cc;
+        }
+        if (c.country) c.country = (c.city && getCountryForCity(c.city)) || canonicalCountryName(c.country);
+        if (c.agency && c.agency !== 'Vente Directe') c.agency = resolveCanonicalAgence(c.agency);
+      });
+      (state.agences || []).forEach(a => {
+        if (!a) return;
+        if (a.city) {
+          const cc = canonicalCityName(a.city);
+          const isCountryName = (state.refCountries || []).includes(cc) && !(state.refCities || []).includes(cc);
+          if (isCountryName) {
+            if (!a.country) a.country = cc;
+            a.city = '';
+          } else {
+            a.city = cc;
+          }
+        }
+        const derivedCo = a.city ? getCountryForCity(a.city) : '';
+        if (derivedCo) a.country = derivedCo;
+        else if (a.country) a.country = canonicalCountryName(a.country);
+      });
+      (state.reservations || []).forEach(r => {
+        if (!r) return;
+        if (r.agent) r.agent = resolveCanonicalUser(r.agent);
+        if (r.commercial) r.commercial = resolveCanonicalUser(r.commercial);
+        if (r.agence) r.agence = resolveCanonicalAgence(r.agence);
+      });
+      (state.leads || []).forEach(l => {
+        if (!l) return;
+        if (l.agent) l.agent = resolveCanonicalUser(l.agent);
+        if (l.commercial) l.commercial = resolveCanonicalUser(l.commercial);
+        if (Array.isArray(l.history)) {
+          l.history.forEach(h => { if (h && h.by) h.by = resolveCanonicalUser(h.by); });
+        }
+      });
+      (state.paiements || []).forEach(p => {
+        if (!p) return;
+        if (p.createdBy) p.createdBy = resolveCanonicalUser(p.createdBy);
+        if (p.agent) p.agent = resolveCanonicalUser(p.agent);
+      });
+      (state.visas || []).forEach(v => {
+        if (!v) return;
+        if (v.agent) v.agent = resolveCanonicalUser(v.agent);
+        if (v.dest) v.dest = canonicalCountryName(v.dest);
+        if (v.supplier) v.supplier = resolveCanonicalAgence(v.supplier);
+        if (v.centre) v.centre = resolveCanonicalAgence(v.centre);
+      });
+      (state.refVisaCatalog || []).forEach(v => {
+        if (!v) return;
+        if (v.country) v.country = canonicalCountryName(v.country);
+        if (v.supplier) v.supplier = resolveCanonicalAgence(v.supplier);
+      });
+      (state.cheques || []).forEach(ch => {
+        if (!ch) return;
+        if (ch.agence && ch.agence !== 'Direct') ch.agence = resolveCanonicalAgence(ch.agence);
+      });
+      (state.tasks || []).forEach(t => { if (t && t.owner) t.owner = resolveCanonicalUser(t.owner); });
+      (state.hrAttendance || []).forEach(h => { if (h && h.name) h.name = resolveCanonicalUser(h.name); });
+      (state.managerApprovals || []).forEach(a => { if (a && a.requester) a.requester = resolveCanonicalUser(a.requester); });
+      (state.waHotLeads || []).forEach(w => { if (w && w.commercial) w.commercial = resolveCanonicalUser(w.commercial); });
+      (state.grandLivre || []).forEach(g => { if (g && g.by) g.by = resolveCanonicalUser(g.by); });
+      (state.auditLog || []).forEach(a => { if (a && a.user && !Object.isFrozen(a)) a.user = resolveCanonicalUser(a.user); });
+    }
+
+    function resolveCanonicalUser(rawName) {
+      const s = String(rawName || '').trim();
+      if (!s || s === '—' || s === '-' || /^webhook|^systeme/i.test(s)) return s;
+      const users = Array.isArray(state.users) ? state.users : [];
+      if (!users.length) return s;
+      const stripRole = (v) => String(v || '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
+      const kFull = canonicalGeoKey(s);
+      const kClean = canonicalGeoKey(stripRole(s));
+      const exact = users.find(u => u && u.name && (canonicalGeoKey(u.name) === kFull || canonicalGeoKey(u.name) === kClean));
+      if (exact) return exact.name;
+      const aliases = {
+        'REDA': 'RIDA BELAZIZ',
+        'ADMIN': 'Agence Travelino',
+        'SUPER ADMIN': 'Agence Travelino',
+        'SUPER_ADMIN': 'Agence Travelino',
+        'DIRECTION': 'RIDA BELAZIZ'
+      };
+      if (aliases[kClean]) {
+        const hit = users.find(u => u && canonicalGeoKey(u.name) === canonicalGeoKey(aliases[kClean]));
+        if (hit) return hit.name;
+      }
+      if (kClean && !kClean.includes(' ')) {
+        const matches = users.filter(u => u && u.name && canonicalGeoKey(u.name).split(' ')[0] === kClean);
+        if (matches.length === 1) return matches[0].name;
+      }
+      return s;
+    }
+
+    function resolveCanonicalAgence(rawName) {
+      const s = String(rawName || '').trim();
+      if (!s || s === '—' || s === '-' || /^(direct|vente directe|b2c direct|à assigner)$/i.test(s)) return s;
+      const agences = Array.isArray(state.agences) ? state.agences : [];
+      if (!agences.length) return s;
+      const compactKey = (v) => canonicalGeoKey(v).replace(/[\s\-_]+/g, '');
+      const k = compactKey(s);
+      const exact = agences.find(a => a && a.name && compactKey(a.name) === k);
+      if (exact) return exact.name;
+      const aliases = {
+        'ALABTALTRAVEL': 'AL ABTAL VOYAGE',
+        'ATLASVOYAGES': 'ATLAS VOYAGES SARL',
+        'MSMVOYAGES': 'MSM VOYAGES - CASABLANCA'
+      };
+      if (aliases[k]) {
+        const hit = agences.find(a => a && canonicalGeoKey(a.name) === canonicalGeoKey(aliases[k]));
+        if (hit) return hit.name;
+      }
+      return s;
+    }
+
+    function propagateUserRename(oldName, newName) {
+      if (!oldName || !newName || oldName === newName) return 0;
+      const oldKey = canonicalGeoKey(oldName);
+      const match = (v) => v && canonicalGeoKey(v) === oldKey;
+      let count = 0;
+      const upd = (obj, field) => { if (obj && match(obj[field])) { obj[field] = newName; count++; } };
+      (state.clients || []).forEach(c => upd(c, 'agent'));
+      (state.reservations || []).forEach(r => { upd(r, 'agent'); upd(r, 'commercial'); });
+      (state.leads || []).forEach(l => {
+        upd(l, 'agent'); upd(l, 'commercial');
+        if (Array.isArray(l.history)) l.history.forEach(h => upd(h, 'by'));
+      });
+      (state.devis || []).forEach(d => upd(d, 'agent'));
+      (state.paiements || []).forEach(p => { upd(p, 'createdBy'); upd(p, 'agent'); });
+      (state.visas || []).forEach(v => upd(v, 'agent'));
+      (state.tasks || []).forEach(t => upd(t, 'owner'));
+      (state.hrAttendance || []).forEach(h => upd(h, 'name'));
+      (state.managerApprovals || []).forEach(a => upd(a, 'requester'));
+      (state.waHotLeads || []).forEach(w => upd(w, 'commercial'));
+      (state.caisseTransactions || []).forEach(t => upd(t, 'user'));
+      (state.cashClosures || []).forEach(c => upd(c, 'user'));
+      (state.grandLivre || []).forEach(g => upd(g, 'by'));
+      (state.auditLog || []).forEach(a => { if (a && !Object.isFrozen(a)) upd(a, 'user'); });
+      (state.auditLogs || []).forEach(a => upd(a, 'user'));
+      (state.branches || []).forEach(b => upd(b, 'manager'));
+      return count;
+    }
+
+    function propagateCityRename(oldCity, newCity, newCo) {
+      const oldKey = canonicalGeoKey(oldCity);
+      const match = (v) => v && canonicalGeoKey(v) === oldKey;
+      let count = 0;
+      (state.refAirports || []).forEach(ap => { if (match(ap.city)) { ap.city = newCity; if (newCo) ap.country = newCo; count++; } });
+      (state.hotelsCatalog || []).forEach(h => { if (match(h.city)) { h.city = newCity; if (newCo) h.country = newCo; count++; } });
+      (state.refDestinations || []).forEach(d => {
+        if (Array.isArray(d.cities)) d.cities = d.cities.map(c => match(c) ? (count++, newCity) : c);
+      });
+      (state.refExcursions || []).forEach(e => { if (match(e.city)) { e.city = newCity; count++; } });
+      (state.clients || []).forEach(c => { if (match(c.city)) { c.city = newCity; if (newCo && c.country) c.country = newCo; count++; } });
+      (state.agences || []).forEach(a => { if (match(a.city)) { a.city = newCity; if (newCo) a.country = newCo; count++; } });
+      (state.branches || []).forEach(b => { if (match(b.city)) { b.city = newCity; count++; } });
+      return count;
+    }
+
+    function propagateCountryRename(oldCo, newCo) {
+      const oldKey = canonicalGeoKey(oldCo);
+      const match = (v) => v && canonicalGeoKey(v) === oldKey;
+      let count = 0;
+      ensureCityCountryMap();
+      Object.keys(state.refCityCountryMap).forEach(ct => {
+        if (match(state.refCityCountryMap[ct])) { state.refCityCountryMap[ct] = newCo; count++; }
+      });
+      (state.refDestinations || []).forEach(d => {
+        const cos = getDestCountries(d);
+        if (cos.some(match)) {
+          d.countries = cos.map(x => match(x) ? newCo : x);
+          d.country = d.countries.join(' & ');
+          count++;
+        }
+      });
+      (state.hotelsCatalog || []).forEach(h => { if (match(h.country)) { h.country = newCo; count++; } });
+      (state.agences || []).forEach(a => { if (match(a.country)) { a.country = newCo; count++; } });
+      (state.clients || []).forEach(c => { if (match(c.country)) { c.country = newCo; count++; } });
+      (state.refAirports || []).forEach(ap => { if (match(ap.country)) { ap.country = newCo; count++; } });
+      (state.refVisaCountries || []).forEach(vc => { if (vc && match(vc.name)) { vc.name = newCo; count++; } });
+      (state.refVisaCatalog || []).forEach(v => { if (match(v.country)) { v.country = newCo; count++; } });
+      (state.visas || []).forEach(v => { if (match(v.dest)) { v.dest = newCo; count++; } });
+      return count;
     }
 
     function setCityCountryLink(cityName, countryName) {
@@ -29917,14 +30096,7 @@ function doPost(e) {
     }
 
     function normalizeCountryAlias(co) {
-      const up = String(co || '').trim().toUpperCase();
-      if (up === 'EAU' || up === 'UAE' || up === 'EMIRATS ARABES UNIS') return 'ÉMIRATS ARABES UNIS';
-      if (up === 'EGYPTE') return 'ÉGYPTE';
-      if (up === 'THAILANDE') return 'THAÏLANDE';
-      if (up === 'AZERBAIDJAN') return 'AZERBAÏDJAN';
-      if (up === 'BAHREIN') return 'BAHREÏN';
-      if (up === 'INDONESIE') return 'INDONÉSIE';
-      return up;
+      return canonicalCountryName(co);
     }
 
     function getDestCountries(destObj) {
@@ -29950,8 +30122,8 @@ function doPost(e) {
       if (!visaObj || !countryUp) return false;
       const target = normalizeCountryAlias(countryUp);
       const vc = normalizeCountryAlias(visaObj.country || '');
-      if (vc === target || vc.includes(target) || target.includes(vc)) return true;
-      if (target === 'ÉMIRATS ARABES UNIS' && (vc.includes('UAE') || vc.includes('ÉMIRATS') || vc.includes('EMIRATS') || visaObj.dest === 'DXB')) return true;
+      if (vc === target || (vc && (vc.includes(target) || target.includes(vc)))) return true;
+      if (target === 'EMIRATS ARABES UNIS' && (vc.includes('UAE') || vc.includes('EMIRATS') || visaObj.dest === 'DXB')) return true;
       if (target === 'ARABIE SAOUDITE' && (vc.includes('ARABIE') || vc.includes('OMRA') || visaObj.dest === 'OMR' || visaObj.dest === 'KSA')) return true;
       return false;
     }
@@ -33957,7 +34129,7 @@ function doPost(e) {
         rdvSoon: false,
         urgentDepart: false,
         reponse: '-',
-        agent: 'Reda',
+        agent: getActiveCrmUserLabel(),
         pay: paid >= sale ? 'Payé' : 'Partiel',
         reste: fmtMad(Math.max(0, sale - paid)),
         refundPolicy: mainV.refundPolicy || 'Non remboursable',
