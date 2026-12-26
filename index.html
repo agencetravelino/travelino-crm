@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Agency Keys CRM — Prototype & Cahier des Charges</title>
+  <title>Tableau de bord - CRM TRAVELINO</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -15,7 +15,141 @@
       --bg-canvas: #f4f6fa;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --theme-dark: #16325C;
+      --theme-accent: #2563eb;
+      --theme-soft: #eff6ff;
+      --theme-soft-2: #dbeafe;
+      --theme-border: #bfdbfe;
+      --theme-text: #1e3a8a;
+      --theme-ring: rgba(37, 99, 235, 0.14);
       --sidebar-w: 252px;
+    }
+    [data-crm-theme="red"] {
+      --primary: #dc2626;
+      --primary-hover: #b91c1c;
+      --theme-dark: #7f1d1d;
+      --theme-accent: #dc2626;
+      --theme-soft: #fef2f2;
+      --theme-soft-2: #fee2e2;
+      --theme-border: #fecaca;
+      --theme-text: #991b1b;
+      --theme-ring: rgba(220, 38, 38, 0.14);
+    }
+    [data-crm-theme="emerald"] {
+      --primary: #059669;
+      --primary-hover: #047857;
+      --theme-dark: #064e3b;
+      --theme-accent: #059669;
+      --theme-soft: #ecfdf5;
+      --theme-soft-2: #d1fae5;
+      --theme-border: #a7f3d0;
+      --theme-text: #065f46;
+      --theme-ring: rgba(5, 150, 105, 0.14);
+    }
+    [data-crm-theme="indigo"] {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --theme-dark: #312e81;
+      --theme-accent: #4f46e5;
+      --theme-soft: #eef2ff;
+      --theme-soft-2: #e0e7ff;
+      --theme-border: #c7d2fe;
+      --theme-text: #3730a3;
+      --theme-ring: rgba(79, 70, 229, 0.14);
+    }
+    [data-crm-theme="amber"] {
+      --primary: #d97706;
+      --primary-hover: #b45309;
+      --theme-dark: #78350f;
+      --theme-accent: #d97706;
+      --theme-soft: #fffbeb;
+      --theme-soft-2: #fef3c7;
+      --theme-border: #fde68a;
+      --theme-text: #92400e;
+      --theme-ring: rgba(217, 119, 6, 0.14);
+    }
+    [data-crm-theme="slate"] {
+      --primary: #334155;
+      --primary-hover: #1e293b;
+      --theme-dark: #0f172a;
+      --theme-accent: #475569;
+      --theme-soft: #f1f5f9;
+      --theme-soft-2: #e2e8f0;
+      --theme-border: #cbd5e1;
+      --theme-text: #1e293b;
+      --theme-ring: rgba(51, 65, 85, 0.14);
+    }
+    /* Theme-aware refined surfaces for Rooming & Hierarchy */
+    .rml-banner {
+      background: linear-gradient(135deg, var(--theme-dark) 0%, var(--primary-hover) 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px var(--theme-ring);
+    }
+    .rml-crumb-bar {
+      background: var(--theme-soft);
+      border: 1px solid var(--theme-border);
+      border-radius: 12px;
+    }
+    .rml-level-card {
+      background: #ffffff;
+      border: 1px solid var(--theme-border);
+      border-left: 4px solid var(--theme-accent);
+      border-radius: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .rml-level-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px var(--theme-ring);
+      border-color: var(--theme-accent);
+    }
+    .rml-card-head {
+      background: var(--theme-soft);
+      border-bottom: 1px solid var(--theme-border);
+    }
+    .rml-stat-box {
+      background: var(--theme-soft);
+      border: 1px solid var(--theme-border);
+      border-radius: 10px;
+    }
+    .rml-pill-solid {
+      background: var(--theme-dark);
+      color: #ffffff;
+    }
+    .rml-pill-accent {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .rml-pill-soft {
+      background: var(--theme-soft-2);
+      color: var(--theme-text);
+      border: 1px solid var(--theme-border);
+    }
+    .rml-table thead th {
+      background: var(--theme-soft) !important;
+      color: var(--theme-text) !important;
+      border-bottom: 2px solid var(--theme-border) !important;
+    }
+    .rml-table tbody tr:nth-child(even) {
+      background: color-mix(in srgb, var(--theme-soft) 45%, #ffffff);
+    }
+    .rml-table tbody tr:hover {
+      background: var(--theme-soft) !important;
+    }
+    .theme-dot-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .theme-dot-btn:hover { transform: scale(1.15); }
+    .theme-dot-btn.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px #0f172a;
+      transform: scale(1.12);
     }
     html, body, button, input, select, textarea, table, th, td, pre, code,
     .font-sans, .font-mono {
@@ -51,14 +185,14 @@
       text-align: left;
     }
     .nav-item:hover {
-      background: #eff6ff;
-      color: #1e40af;
+      background: var(--theme-soft);
+      color: var(--theme-text);
     }
     .nav-item.active {
-      background: #2563eb;
+      background: var(--primary);
       color: #ffffff;
       font-weight: 600;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+      box-shadow: 0 2px 6px var(--theme-ring);
     }
     .nav-group-label {
       font-size: 10.5px;
@@ -213,10 +347,10 @@
       white-space: nowrap;
       transition: all 0.15s;
     }
-    .tab-btn:hover { color: #2563eb; }
+    .tab-btn:hover { color: var(--primary); }
     .tab-btn.active {
-      color: #2563eb;
-      border-bottom-color: #2563eb;
+      color: var(--primary);
+      border-bottom-color: var(--primary);
     }
     .crm-input {
       background: #ffffff;
@@ -229,11 +363,11 @@
       transition: border-color 0.15s, box-shadow 0.15s;
     }
     .crm-input:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--theme-ring);
     }
     .btn-primary {
-      background: #2563eb;
+      background: var(--primary);
       color: #ffffff;
       font-weight: 600;
       font-size: 13px;
@@ -246,7 +380,7 @@
       transition: background 0.15s;
       white-space: nowrap;
     }
-    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary {
       background: #ffffff;
       color: #334155;
@@ -510,6 +644,16 @@
             <button type="button" data-scale-btn="compact" onclick="setCrmUiScale('compact')" style="font-size:11px" class="ui-scale-btn px-2 py-1 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Affichage Compact">A-</button>
             <button type="button" data-scale-btn="confort" onclick="setCrmUiScale('confort')" style="font-size:12.5px" class="ui-scale-btn px-2 py-1 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Affichage Confort (Recommandé)">A</button>
             <button type="button" data-scale-btn="grand" onclick="setCrmUiScale('grand')" style="font-size:14px" class="ui-scale-btn px-2 py-1 rounded-md font-extrabold transition text-slate-600 hover:text-slate-900" title="Affichage Grand">A+</button>
+          </div>
+
+          <!-- Sélecteur de Thème Couleur CRM (Persistant) -->
+          <div id="crmThemeSwitcher" class="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 shrink-0" title="Thème couleur du CRM">
+            <button type="button" data-theme-dot="blue" onclick="setCrmTheme('blue')" class="theme-dot-btn active" style="background:#2563eb" title="Bleu Travelino"></button>
+            <button type="button" data-theme-dot="red" onclick="setCrmTheme('red')" class="theme-dot-btn" style="background:#dc2626" title="Rouge Rubis"></button>
+            <button type="button" data-theme-dot="emerald" onclick="setCrmTheme('emerald')" class="theme-dot-btn" style="background:#059669" title="Émeraude"></button>
+            <button type="button" data-theme-dot="indigo" onclick="setCrmTheme('indigo')" class="theme-dot-btn" style="background:#4f46e5" title="Indigo Royal"></button>
+            <button type="button" data-theme-dot="amber" onclick="setCrmTheme('amber')" class="theme-dot-btn" style="background:#d97706" title="Ambre Bronze"></button>
+            <button type="button" data-theme-dot="slate" onclick="setCrmTheme('slate')" class="theme-dot-btn" style="background:#334155" title="Ardoise Pro"></button>
           </div>
 
           <!-- Accès rapide Topbar : Smart Assistance & Chat Interne -->
@@ -5552,7 +5696,7 @@
         { id: 13, dest: 'IST', city: 'Istanbul', duration: 'Journée complète', name: 'Excursion Îles des Princes (Déjeuner inclus)', details: 'Traversée bateau A/R vers Büyükada, déjeuner bord de mer et temps libre.', buyPrice: 220, salePrice: 350 },
         { id: 14, dest: 'IST', city: 'Istanbul', duration: 'Journée complète', name: 'Excursion Bursa & Mont Uludağ (Téléphérique)', details: 'Ferry, Mosquée Verte, marché de la soie, déjeuner Iskender Kebab & téléphérique Mont Uludağ.', buyPrice: 280, salePrice: 450 }
       ],
-      refVisaCatalog: [{"id": "UAE-30J-GAR-AD", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours Adulte (Avec garantie)", "buyPrice": 950, "supplier": "ALRIKZA TRAVEL", "b2c": 1500, "b2b": 1180, "delay": "48h - 72h"}, {"id": "UAE-30J-GAR-ENF", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours Enfant (Avec garantie)", "buyPrice": 450, "supplier": "ALRIKZA TRAVEL", "b2c": 950, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-30J-MULT", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours (Multi-entrées)", "buyPrice": 1850, "supplier": "ALRIKZA TRAVEL", "b2c": 2500, "b2b": 2050, "delay": "3 - 5 jours"}, {"id": "UAE-60J-GAR", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Avec garantie)", "buyPrice": 1750, "supplier": "AL ABTAL TRAVEL", "b2c": 2500, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-60J-NG-F", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Sans garantie - Femmes)", "buyPrice": 2200, "supplier": "AL ABTAL TRAVEL", "b2c": 3000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-NG-H", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Sans garantie - Hommes)", "buyPrice": 2350, "supplier": "AL ABTAL TRAVEL", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-MULT", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Multi-entrées)", "buyPrice": 3700, "supplier": "AL ABTAL TRAVEL", "b2c": 4500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "KSA-OMR-NUSUK", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra avec Hôtel Confirmé (Nusuk)", "buyPrice": 1900, "supplier": "YANATRAVEL", "b2c": 2600, "b2b": 2150, "delay": "24h - 72h"}, {"id": "KSA-OMR-2H", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra Express – 2H", "buyPrice": 2300, "supplier": "YANATRAVEL", "b2c": 2900, "b2b": 0, "delay": "2 heures"}, {"id": "KSA-OMR-HOST", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra par Hébergement (Istidafa)", "buyPrice": 2400, "supplier": "YANATRAVEL", "b2c": 3000, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-VOL", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa basé sur Billets d'Avion", "buyPrice": 2150, "supplier": "YANATRAVEL", "b2c": 2800, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-PASS", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa par Passeport Uniquement", "buyPrice": 2250, "supplier": "YANATRAVEL", "b2c": 3200, "b2b": 2500, "delay": "24h - 72h"}, {"id": "KSA-OMR-REACT", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Réactivation Visa Omra (2ème entrée)", "buyPrice": 1000, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "24h - 48h"}, {"id": "KSA-TOUR-1Y", "dest": "KSA", "country": "Arabie Saoudite / Omra", "type": "Visa Touristique 1 An Multi-entrées", "buyPrice": 2600, "supplier": "YANATRAVEL", "b2c": 3100, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-FAM-VIS", "dest": "KSA", "country": "Arabie Saoudite / Omra", "type": "Visa Visite Familiale / Personnelle", "buyPrice": 1250, "supplier": "YANATRAVEL", "b2c": 1600, "b2b": 1450, "delay": "3 - 5 jours"}, {"id": "EGY-GRP-MAW", "dest": "EGY", "country": "Égypte", "type": "Mawfaka Amniya (Groupe Agence)", "buyPrice": 850, "supplier": "AL ABTAL TRAVEL", "b2c": 1150, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-SEUL-MAW", "dest": "EGY", "country": "Égypte", "type": "Mawfaka Amniya + Visa (Individuel)", "buyPrice": 1150, "supplier": "AL ABTAL TRAVEL", "b2c": 1450, "b2b": 1300, "delay": "7 - 10 jours"}, {"id": "EGY-KD-CAI", "dest": "EGY", "country": "Égypte", "type": "Khitab Daman (Le Caire - Individuel)", "buyPrice": 950, "supplier": "AL ABTAL TRAVEL", "b2c": 900, "b2b": 350, "delay": "5 - 7 jours"}, {"id": "EGY-KD-SSH", "dest": "EGY", "country": "Égypte", "type": "Khitab Daman (Sharm El-Sheikh)", "buyPrice": 1100, "supplier": "AL ABTAL TRAVEL", "b2c": 1650, "b2b": 1100, "delay": "5 - 7 jours"}, {"id": "EGY-STICKER", "dest": "EGY", "country": "Égypte", "type": "Visa Sticker (Égypte)", "buyPrice": 1000, "supplier": "AL ABTAL TRAVEL", "b2c": 1800, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-VIP-EXP", "dest": "EGY", "country": "Égypte", "type": "Visa Express / Consulat", "buyPrice": 1400, "supplier": "AL ABTAL TRAVEL", "b2c": 2000, "b2b": 1600, "delay": "3 - 5 jours"}, {"id": "BAH-14J-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 2 Semaines (Sans garantie)", "buyPrice": 900, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-3M-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 3 Mois (Sans garantie)", "buyPrice": 1400, "supplier": "YANATRAVEL", "b2c": 2000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-1Y-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 An (Sans garantie)", "buyPrice": 2500, "supplier": "YANATRAVEL", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-14J-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 2 Semaines (Avec garantie)", "buyPrice": 2100, "supplier": "YANATRAVEL", "b2c": 2800, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1M-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 Mois (Avec garantie)", "buyPrice": 3250, "supplier": "YANATRAVEL", "b2c": 4000, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1Y-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 An (Avec garantie)", "buyPrice": 5750, "supplier": "YANATRAVEL", "b2c": 6500, "b2b": 0, "delay": "4 jours"}, {"id": "QAT-1M-STD", "dest": "QAT", "country": "Qatar", "type": "Visa 1 Mois", "buyPrice": 800, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "QAT-1M-2E", "dest": "QAT", "country": "Qatar", "type": "Visa 1 Mois (2 Entrées)", "buyPrice": 1000, "supplier": "YANATRAVEL", "b2c": 1700, "b2b": 0, "delay": "3 - 5 jours"}],
+      refVisaCatalog: [{"id": "UAE-30J-GAR-AD", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours Adulte (Avec garantie)", "buyPrice": 950, "supplier": "ALRIKZA TRAVEL", "b2c": 1500, "b2b": 1180, "delay": "48h - 72h"}, {"id": "UAE-30J-GAR-ENF", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours Enfant (Avec garantie)", "buyPrice": 450, "supplier": "ALRIKZA TRAVEL", "b2c": 950, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-30J-MULT", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 30 Jours (Multi-entrées)", "buyPrice": 1850, "supplier": "ALRIKZA TRAVEL", "b2c": 2500, "b2b": 2050, "delay": "3 - 5 jours"}, {"id": "UAE-60J-GAR", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Avec garantie)", "buyPrice": 1750, "supplier": "AL ABTAL TRAVEL", "b2c": 2500, "b2b": 0, "delay": "48h - 72h"}, {"id": "UAE-60J-NG-F", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Sans garantie - Femmes)", "buyPrice": 2200, "supplier": "AL ABTAL TRAVEL", "b2c": 3000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-NG-H", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Sans garantie - Hommes)", "buyPrice": 2350, "supplier": "AL ABTAL TRAVEL", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "UAE-60J-MULT", "dest": "DXB", "country": "Émirats Arabes Unis (UAE)", "type": "Tourisme 60 Jours (Multi-entrées)", "buyPrice": 3700, "supplier": "AL ABTAL TRAVEL", "b2c": 4500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "KSA-OMR-NUSUK", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra avec Hôtel Confirmé (Nusuk)", "buyPrice": 1900, "supplier": "YANATRAVEL", "b2c": 2600, "b2b": 2150, "delay": "24h - 72h"}, {"id": "KSA-OMR-2H", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra Express – 2H", "buyPrice": 2300, "supplier": "YANATRAVEL", "b2c": 2900, "b2b": 0, "delay": "2 heures"}, {"id": "KSA-OMR-HOST", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa Omra par Hébergement (Istidafa)", "buyPrice": 2400, "supplier": "YANATRAVEL", "b2c": 3000, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-VOL", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa basé sur Billets d'Avion", "buyPrice": 2150, "supplier": "YANATRAVEL", "b2c": 2800, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-OMR-PASS", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Visa par Passeport Uniquement", "buyPrice": 2250, "supplier": "YANATRAVEL", "b2c": 3200, "b2b": 2500, "delay": "24h - 72h"}, {"id": "KSA-OMR-REACT", "dest": "OMR", "country": "Arabie Saoudite / Omra", "type": "Réactivation Visa Omra (2ème entrée)", "buyPrice": 1000, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "24h - 48h"}, {"id": "KSA-TOUR-1Y", "dest": "KSA", "country": "Arabie Saoudite / Omra", "type": "Visa Touristique 1 An Multi-entrées", "buyPrice": 2600, "supplier": "YANATRAVEL", "b2c": 3100, "b2b": 0, "delay": "24h - 72h"}, {"id": "KSA-FAM-VIS", "dest": "KSA", "country": "Arabie Saoudite / Omra", "type": "Visa Visite Familiale / Personnelle", "buyPrice": 1250, "supplier": "YANATRAVEL", "b2c": 1600, "b2b": 1450, "delay": "3 - 5 jours"}, {"id": "EGY-GRP-MAW", "dest": "EGY", "country": "Égypte", "type": "Mawfaka Amniya (Groupe Agence)", "buyPrice": 850, "supplier": "AL ABTAL TRAVEL", "b2c": 1150, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-SEUL-MAW", "dest": "EGY", "country": "Égypte", "type": "Mawfaka Amniya + Visa (Individuel)", "buyPrice": 1150, "supplier": "AL ABTAL TRAVEL", "b2c": 1450, "b2b": 1300, "delay": "7 - 10 jours"}, {"id": "EGY-KD-CAI", "dest": "EGY", "country": "Égypte", "type": "Khitab Daman (Le Caire - Individuel)", "buyPrice": 950, "supplier": "AL ABTAL TRAVEL", "b2c": 900, "b2b": 350, "delay": "5 - 7 jours"}, {"id": "EGY-KD-SSH", "dest": "EGY", "country": "Égypte", "type": "Khitab Daman (Sharm El-Sheikh)", "buyPrice": 1100, "supplier": "AL ABTAL TRAVEL", "b2c": 1650, "b2b": 1100, "delay": "5 - 7 jours"}, {"id": "EGY-STICKER", "dest": "EGY", "country": "Égypte", "type": "Visa Sticker", "buyPrice": 1000, "supplier": "AL ABTAL TRAVEL", "b2c": 1800, "b2b": 1000, "delay": "5 - 7 jours"}, {"id": "EGY-VIP-EXP", "dest": "EGY", "country": "Égypte", "type": "Visa Express / Consulat", "buyPrice": 1400, "supplier": "AL ABTAL TRAVEL", "b2c": 2000, "b2b": 1600, "delay": "3 - 5 jours"}, {"id": "BAH-14J-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 2 Semaines (Sans garantie)", "buyPrice": 900, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-3M-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 3 Mois (Sans garantie)", "buyPrice": 1400, "supplier": "YANATRAVEL", "b2c": 2000, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-1Y-STD", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 An (Sans garantie)", "buyPrice": 2500, "supplier": "YANATRAVEL", "b2c": 3200, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "BAH-14J-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 2 Semaines (Avec garantie)", "buyPrice": 2100, "supplier": "YANATRAVEL", "b2c": 2800, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1M-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 Mois (Avec garantie)", "buyPrice": 3250, "supplier": "YANATRAVEL", "b2c": 4000, "b2b": 0, "delay": "4 jours"}, {"id": "BAH-1Y-GAR", "dest": "BAH", "country": "Bahreïn", "type": "Visa 1 An (Avec garantie)", "buyPrice": 5750, "supplier": "YANATRAVEL", "b2c": 6500, "b2b": 0, "delay": "4 jours"}, {"id": "QAT-1M-STD", "dest": "QAT", "country": "Qatar", "type": "Visa 1 Mois", "buyPrice": 800, "supplier": "YANATRAVEL", "b2c": 1500, "b2b": 0, "delay": "3 - 5 jours"}, {"id": "QAT-1M-2E", "dest": "QAT", "country": "Qatar", "type": "Visa 1 Mois (2 Entrées)", "buyPrice": 1000, "supplier": "YANATRAVEL", "b2c": 1700, "b2b": 0, "delay": "3 - 5 jours"}],
       refVisaTypes: ["[DXB] Tourisme 30 Jours Adulte (Avec garantie)", "[DXB] Tourisme 30 Jours Enfant (Avec garantie)", "[DXB] Tourisme 30 Jours (Multi-entrées)", "[DXB] Tourisme 60 Jours (Avec garantie)", "[DXB] Tourisme 60 Jours (Sans garantie - Femmes)", "[DXB] Tourisme 60 Jours (Sans garantie - Hommes)", "[DXB] Tourisme 60 Jours (Multi-entrées)", "[OMR] Visa Omra avec Hôtel Confirmé (Nusuk)", "[OMR] Visa Omra Express – 2H", "[OMR] Visa Omra par Hébergement (Istidafa)", "[OMR] Visa basé sur Billets d'Avion", "[OMR] Visa par Passeport Uniquement", "[OMR] Réactivation Visa Omra (2ème entrée)", "[KSA] Visa Touristique 1 An Multi-entrées", "[KSA] Visa Visite Familiale / Personnelle", "[EGY] Mawfaka Amniya (Groupe Agence)", "[EGY] Mawfaka Amniya + Visa (Individuel)", "[EGY] Khitab Daman (Le Caire - Individuel)", "[EGY] Khitab Daman (Sharm El-Sheikh)", "[EGY] Visa Sticker (Égypte)", "[EGY] Visa Express / Consulat", "[BAH] Visa 2 Semaines (Sans garantie)", "[BAH] Visa 3 Mois (Sans garantie)", "[BAH] Visa 1 An (Sans garantie)", "[BAH] Visa 2 Semaines (Avec garantie)", "[BAH] Visa 1 Mois (Avec garantie)", "[BAH] Visa 1 An (Avec garantie)", "[QAT] Visa 1 Mois", "[QAT] Visa 1 Mois (2 Entrées)"],
       refVisaCentres: ['En ligne (Portail Officiel)', 'Plateforme Nusuk', 'Ambassade / Consulat', 'TLScontact', 'BLS International', 'VFS Global'],
       postTripReviews: [
@@ -12468,6 +12612,10 @@
     }
 
     function renderModuleHeader(title, route, actionsHtml = '') {
+      if (typeof document !== 'undefined' && title) {
+        const cleanTitle = String(title).replace(/<[^>]*>/g, '').trim();
+        document.title = cleanTitle ? `${cleanTitle} - CRM TRAVELINO` : 'CRM TRAVELINO';
+      }
       const noteCount = state.notes.filter(n => n.module === state.activeModule).length;
       const groupedActions = smartGroupHeaderActions(actionsHtml);
       return `
@@ -13832,12 +13980,29 @@ function doPost(e) {
         p.b2b = { openB2B: true, commType: 'fixed', commAdult: 700, commVip: 900, commChild: 500, commInfant: 0 };
       }
       if (p.b2b.commVip === undefined) p.b2b.commVip = (p.b2b.commAdult || 700) + (p.b2b.commType === 'percent' ? 2 : 200);
-      if (!p.cities) {
-        p.cities = isOmra
-          ? [{ city: 'Makkah', nights: 5 }, { city: 'Médine', nights: 8 }]
-          : isEgy
-            ? [{ city: 'Le Caire', nights: 2 }, { city: 'Croisière Nil', nights: 3 }, { city: 'Hurghada', nights: 3 }]
-            : [{ city: p.dest, nights: 7 }];
+      const isRawCodeCity = (c) => /^[A-Z0-9]{2,4}$/.test(String(c || '').trim().toUpperCase());
+      if (!p.cities || !p.cities.length || p.cities.every(x => isRawCodeCity(x.city || x))) {
+        if (isOmraDubai) {
+          p.cities = [{ city: 'MEDINE', nights: 4 }, { city: 'MAKKAH', nights: 5 }, { city: 'DUBAI', nights: 4 }];
+        } else if (isOmra) {
+          p.cities = [{ city: 'MAKKAH', nights: 5 }, { city: 'MEDINE', nights: 8 }];
+        } else if (isRiviera) {
+          p.cities = [{ city: 'ANTALYA', nights: 4 }, { city: 'ISTANBUL', nights: 3 }];
+        } else if (isEgy) {
+          p.cities = [{ city: 'LE CAIRE', nights: 2 }, { city: 'CROISIERE NIL', nights: 3 }, { city: 'HURGHADA', nights: 3 }];
+        } else if (isTun) {
+          p.cities = [{ city: 'HAMMAMET', nights: 4 }, { city: 'SOUSSE', nights: 3 }];
+        } else if (isDxb) {
+          p.cities = [{ city: 'DUBAI', nights: 7 }];
+        } else if (isIstRam || isIst3O) {
+          p.cities = [{ city: 'ISTANBUL', nights: 7 }];
+        } else {
+          const dcMap = (typeof getDestCitiesMap === 'function') ? getDestCitiesMap() : {};
+          const mapped = dcMap[uDest] || [];
+          p.cities = mapped.length
+            ? mapped.map(ci => ({ city: canonicalCityName(ci), nights: Math.max(1, Math.round(7 / mapped.length)) }))
+            : [{ city: canonicalCityName(p.dest), nights: 7 }];
+        }
       }
       if (!p.promo) {
         p.promo = { active: p.id === 3, label: 'Early Booking', discount: 400, validUntil: '31/12/2026' };
@@ -14502,7 +14667,7 @@ function doPost(e) {
                       <td>${linkedCountries.map(co => `<span class="badge bg-slate-100 text-slate-700 text-[10px] mr-1">${escapeHtml(co)}</span>`).join('') || '—'}</td>
                       <td class="text-[11px] text-slate-600 max-w-[180px] truncate" title="${escapeHtml(linkedCities.join(', '))}">${escapeHtml(linkedCities.join(', ') || '—')}</td>
                       <td>${destAps.slice(0, 4).map(ap => `<span class="badge bg-sky-50 text-sky-800 border border-sky-200 font-mono text-[10px] mr-0.5">${ap.code}</span>`).join('') || '—'}</td>
-                      <td>${d.visaRequired ? `<span class="badge bg-amber-50 text-amber-900 border border-amber-200 text-[10px]" title="${escapeHtml((d.visaTypes||[]).join(' | '))}">Oui${(d.visaTypes&&d.visaTypes.length)?' ('+d.visaTypes.length+')':''}</span>` : `<span class="text-slate-400 text-[10px]">Non</span>`}</td>
+                      <td class="min-w-[200px]">${d.visaRequired ? ((d.visaTypes && d.visaTypes.length) ? `<ul class="space-y-1 text-[11px] text-amber-950 font-semibold leading-snug">${d.visaTypes.map(vt => `<li class="px-2 py-0.5 rounded bg-amber-50 border border-amber-200/80 whitespace-normal break-words">${escapeHtml(cleanVisaTypeLabel(vt))}</li>`).join('')}</ul>` : `<span class="badge bg-amber-50 text-amber-900 border border-amber-200 text-[10px]">Oui</span>`) : `<span class="text-slate-400 text-[10px]">Non</span>`}</td>
                       <td><span class="badge ${destHotelsCount ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-50 text-slate-400'} text-[10px] font-bold">${destHotelsCount} hôt.</span></td>
                       <td><button type="button" onclick="window._refDestEditDraft={code:null,countries:[],cities:[]}; startRefEdit('dest','${d.code}','geo')" class="btn-secondary text-[10px] py-0.5 px-2 text-blue-700 border-blue-200">Modifier</button></td>
                     </tr>`;
@@ -16904,11 +17069,28 @@ function doPost(e) {
 
       const archivedCount = (state.packs || []).filter(p => isPackArchived(p)).length;
 
-      const getPackCitiesList = (p) => {
-        const fromCities = (p.cities || []).map(c => canonicalCityName(c.city || c)).filter(Boolean);
-        if (fromCities.length) return Array.from(new Set(fromCities));
+      const resolveCodeOrCity = (raw) => {
+        const up = String(raw || '').trim().toUpperCase();
+        if (!up) return [];
         const dc = getDestCitiesMap();
-        return Array.from(new Set((dc[p.dest] || [p.dest]).map(canonicalCityName).filter(Boolean)));
+        if (dc[up] && dc[up].length) return dc[up].map(canonicalCityName).filter(Boolean);
+        const ap = (state.refAirports || []).find(a => canonicalGeoKey(a.code) === up);
+        if (ap && ap.city) return [canonicalCityName(ap.city)];
+        const destObj = (state.refDestinations || []).find(d => canonicalGeoKey(d.code) === up);
+        if (destObj && Array.isArray(destObj.cities) && destObj.cities.length) {
+          return destObj.cities.map(canonicalCityName).filter(Boolean);
+        }
+        return [canonicalCityName(up)];
+      };
+
+      const getPackCitiesList = (p) => {
+        const rawList = (p.cities || []).map(c => (typeof c === 'object' ? c.city : c)).filter(Boolean);
+        const resolved = [];
+        rawList.forEach(item => {
+          resolveCodeOrCity(item).forEach(ci => { if (ci) resolved.push(ci); });
+        });
+        if (resolved.length) return Array.from(new Set(resolved));
+        return Array.from(new Set(resolveCodeOrCity(p.dest)));
       };
 
       const getPackCountriesList = (p, citiesList) => {
@@ -17008,17 +17190,17 @@ function doPost(e) {
           <!-- VUE LISTE ÉPURÉE : Cliquer sur une ligne ouvre tous les détails -->
           <div class="crm-card overflow-hidden">
             <div class="table-wrap">
-              <table class="crm-table text-xs">
+              <table class="crm-table w-full" style="font-size:13px">
                 <thead>
                   <tr>
-                    <th>PACKAGE</th>
-                    <th>PAYS</th>
-                    <th>VILLES</th>
-                    <th>INSCRIPTIONS</th>
-                    <th>PRIX DÈS</th>
-                    <th>STATUT</th>
-                    <th>SITE WEB</th>
-                    <th class="text-right">ACTIONS</th>
+                    <th class="text-left" style="min-width:270px; width:30%; text-align:left">PACKAGE</th>
+                    <th class="text-center" style="min-width:130px; width:14%; text-align:center">PAYS</th>
+                    <th class="text-center" style="min-width:150px; width:16%; text-align:center">VILLES</th>
+                    <th class="text-center" style="width:10%; text-align:center">INSCRIPTIONS</th>
+                    <th class="text-center" style="width:10%; text-align:center">PRIX DÈS</th>
+                    <th class="text-center" style="width:8%; text-align:center">STATUT</th>
+                    <th class="text-center" style="width:8%; text-align:center">SITE WEB</th>
+                    <th class="text-center" style="min-width:136px; width:12%; text-align:center">ACTIONS</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -17026,46 +17208,43 @@ function doPost(e) {
                     const s = getPackSummary(p);
                     return `
                       <tr onclick="openPackDetailModal(${p.id})" class="cursor-pointer hover:bg-blue-50/40 transition" title="Cliquer pour voir tous les détails (dates, hôtels, vols, ventes)">
-                        <td>
-                          <div class="flex items-center gap-2">
-                            <span class="badge bg-indigo-50 text-indigo-700 font-mono font-bold text-[10px] shrink-0">${escapeHtml(p.dest)}</span>
-                            <div class="font-extrabold text-slate-900 text-[13px] truncate">${escapeHtml(p.name)}</div>
+                        <td class="py-3 px-3.5 text-left" style="text-align:left">
+                          <div class="font-bold text-slate-900 text-[13px] leading-snug">${escapeHtml(p.name)}</div>
+                        </td>
+                        <td class="py-3 px-3 text-center" style="text-align:center">
+                          <div class="flex flex-wrap items-center justify-center gap-1">
+                            ${s.countriesList.length ? s.countriesList.map(co => `<span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/60 font-bold text-[11.5px]">${escapeHtml(co)}</span>`).join('') : '<span class="text-slate-400">—</span>'}
                           </div>
                         </td>
-                        <td>
-                          <div class="flex flex-wrap items-center gap-1">
-                            ${s.countriesList.length ? s.countriesList.map(co => `<span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/60 font-bold text-[10.5px]">${escapeHtml(co)}</span>`).join('') : '<span class="text-slate-400">—</span>'}
+                        <td class="py-3 px-3 text-center" style="text-align:center">
+                          <div class="flex flex-wrap items-center justify-center gap-1">
+                            ${s.citiesList.map(ci => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-semibold text-[11.5px]">${escapeHtml(ci)}</span>`).join('')}
                           </div>
                         </td>
-                        <td>
-                          <div class="flex flex-wrap items-center gap-1">
-                            ${s.citiesList.map(ci => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10.5px]">${escapeHtml(ci)}</span>`).join('')}
-                          </div>
-                        </td>
-                        <td class="whitespace-nowrap">${regBadge(s.regStatus)}</td>
-                        <td class="whitespace-nowrap">
+                        <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">${regBadge(s.regStatus)}</td>
+                        <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">
                           ${p.promo && p.promo.active && s.minDouble < 999999 ? `
-                            <div class="text-[10px] text-slate-400 line-through">${fmtMad(s.minDouble)}</div>
-                            <div class="font-extrabold text-rose-600 text-sm">${fmtMad(s.finalPrice)}</div>
+                            <div class="text-[10.5px] text-slate-400 line-through">${fmtMad(s.minDouble)}</div>
+                            <div class="font-bold text-rose-600 text-[13px] font-mono">${fmtMad(s.finalPrice)}</div>
                           ` : `
-                            <div class="font-extrabold text-[#16325C] text-sm">${s.minDouble < 999999 ? fmtMad(s.minDouble) : escapeHtml(p.price || '—')}</div>
+                            <div class="font-bold text-[#16325C] text-[13px] font-mono">${s.minDouble < 999999 ? fmtMad(s.minDouble) : escapeHtml(p.price || '—')}</div>
                           `}
                         </td>
-                        <td class="whitespace-nowrap">
-                          ${s.archived ? `<span class="badge bg-amber-50 text-amber-800 border border-amber-200">Archivé</span>` : statusBadge(p.status)}
+                        <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">
+                          ${s.archived ? `<span class="badge bg-amber-50 text-amber-800 border border-amber-200 text-[11.5px]">Archivé</span>` : statusBadge(p.status)}
                         </td>
-                        <td class="whitespace-nowrap">
-                          <button type="button" onclick="event.stopPropagation(); togglePackSitePublish(${p.id})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${p.publishedOnSite ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}" title="Activer / Désactiver la liaison avec travelino.site">
-                            <span class="w-2 h-2 rounded-full ${p.publishedOnSite ? 'bg-emerald-500' : 'bg-slate-300'}"></span>
+                        <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">
+                          <button type="button" onclick="event.stopPropagation(); togglePackSitePublish(${p.id})" class="badge inline-flex items-center gap-1.5 border transition cursor-pointer ${p.publishedOnSite ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}" title="Activer / Désactiver la liaison avec travelino.site">
+                            <span class="w-1.5 h-1.5 rounded-full ${p.publishedOnSite ? 'bg-emerald-500' : 'bg-slate-300'}"></span>
                             <span>${p.publishedOnSite ? 'Actif' : 'Inactif'}</span>
                           </button>
                         </td>
-                        <td class="whitespace-nowrap text-right">
-                          <div class="inline-flex items-center gap-1">
-                            <button type="button" onclick="event.stopPropagation(); openNewPackModal(${p.id})" class="btn-primary text-[11px] py-1 px-2.5">Modifier</button>
-                            <button type="button" onclick="event.stopPropagation(); duplicatePack(${p.id})" class="btn-secondary text-[11px] py-1 px-2">Dupliquer</button>
-                            <button type="button" onclick="event.stopPropagation(); togglePackArchive(${p.id})" class="btn-secondary text-[11px] py-1 px-2 text-amber-800 border-amber-200 hover:bg-amber-50">${s.archived ? 'Restaurer' : 'Archiver'}</button>
-                            <button type="button" onclick="event.stopPropagation(); deletePack(${p.id})" class="btn-secondary text-[11px] py-1 px-2 text-rose-600 border-rose-200 hover:bg-rose-50">Supprimer</button>
+                        <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">
+                          <div class="inline-flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="event.stopPropagation(); openNewPackModal(${p.id})" class="p-1.5 rounded-lg bg-[#16325C] text-white hover:bg-[#1e437a] transition" title="Modifier" aria-label="Modifier"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="event.stopPropagation(); duplicatePack(${p.id})" class="p-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 transition" title="Dupliquer" aria-label="Dupliquer"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="event.stopPropagation(); togglePackArchive(${p.id})" class="p-1.5 rounded-lg bg-white text-amber-700 border border-amber-200 hover:bg-amber-50 transition" title="${s.archived ? 'Restaurer' : 'Archiver'}" aria-label="${s.archived ? 'Restaurer' : 'Archiver'}"><i data-lucide="${s.archived ? 'archive-restore' : 'archive'}" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="event.stopPropagation(); deletePack(${p.id})" class="p-1.5 rounded-lg bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition" title="Supprimer" aria-label="Supprimer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                           </div>
                         </td>
                       </tr>`;
@@ -24006,70 +24185,74 @@ function doPost(e) {
       renderApp();
     }
 
+    // Global CRM Theme Switcher (Persistant dans localStorage)
+    const CRM_THEMES = {
+      blue: 'Bleu Travelino',
+      red: 'Rouge Rubis',
+      emerald: 'Émeraude',
+      indigo: 'Indigo Royal',
+      amber: 'Ambre Bronze',
+      slate: 'Ardoise Pro'
+    };
+    function applyCrmTheme(themeKey) {
+      const key = CRM_THEMES[themeKey] ? themeKey : 'blue';
+      if (key === 'blue') document.documentElement.removeAttribute('data-crm-theme');
+      else document.documentElement.setAttribute('data-crm-theme', key);
+      document.querySelectorAll('[data-theme-dot]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-theme-dot') === key);
+      });
+    }
+    function setCrmTheme(themeKey) {
+      const key = CRM_THEMES[themeKey] ? themeKey : 'blue';
+      try { localStorage.setItem('sak_crm_theme', key); } catch (e) {}
+      applyCrmTheme(key);
+      if (typeof showToast === 'function') showToast('Thème activé : ' + CRM_THEMES[key], 'info');
+    }
+    (function initCrmThemeOnce() {
+      try {
+        const saved = localStorage.getItem('sak_crm_theme') || 'blue';
+        applyCrmTheme(saved);
+      } catch (e) {}
+    })();
+
+    // Navigation hiérarchique Rooming (Style Smart Agency Keys CRM : Packages -> Départs -> Hôtels -> Dispatching)
+    function ensureRmlNav() {
+      if (!state.filters.rmlNav || typeof state.filters.rmlNav !== 'object') {
+        state.filters.rmlNav = { level: 'packages', pack: '', date: '', hotel: '' };
+      }
+      return state.filters.rmlNav;
+    }
+    function rmlGoPackages() {
+      state.filters.rmlNav = { level: 'packages', pack: '', date: '', hotel: '' };
+      state.filters.rmlRoomType = '';
+      renderApp();
+    }
+    function rmlOpenPackage(packName) {
+      state.filters.rmlNav = { level: 'departures', pack: packName, date: '', hotel: '' };
+      state.filters.rmlRoomType = '';
+      renderApp();
+    }
+    function rmlOpenDeparture(packName, depDate) {
+      state.filters.rmlNav = { level: 'hotels', pack: packName, date: depDate, hotel: '' };
+      state.filters.rmlRoomType = '';
+      renderApp();
+    }
+    function rmlOpenHotel(packName, depDate, hotelName) {
+      state.filters.rmlNav = { level: 'dispatch', pack: packName, date: depDate, hotel: hotelName };
+      state.filters.rmlRoomType = '';
+      renderApp();
+    }
+
     function renderDeparts() {
       const fSearch = (state.filters.rmlSearch || state.globalSearch || '').toLowerCase().trim();
-      let fPack = state.filters.rmlPack || '';
-      let fDate = state.filters.rmlDate || '';
-      let fHotel = state.filters.rmlHotel || '';
-      let fRoomType = state.filters.rmlRoomType || '';
+      const fRoomType = state.filters.rmlRoomType || '';
+      const rmlViewMode = state.filters.rmlViewMode || 'hierarchy'; // 'hierarchy' (défaut CRM) | 'flat'
+      const nav = ensureRmlNav();
 
       const parseFrDate = (d) => {
         const p = String(d || '').split('/');
         return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : String(d || '');
       };
-
-      // Cascading faceted options: each dropdown only lists values valid for the OTHER active filters
-      const packsPool = state.reservations.filter(r => matchesRmlCriteria(r, { date: fDate, hotel: fHotel, roomType: fRoomType, search: fSearch }));
-      const allPacks = Array.from(new Set(packsPool.map(r => r.pack).filter(Boolean))).sort();
-      if (fPack && !allPacks.includes(fPack)) { fPack = ''; state.filters.rmlPack = ''; }
-
-      const datesPool = state.reservations.filter(r => matchesRmlCriteria(r, { pack: fPack, hotel: fHotel, roomType: fRoomType, search: fSearch }));
-      const allDates = Array.from(new Set(datesPool.map(r => r.depart).filter(Boolean))).sort((a, b) => parseFrDate(a).localeCompare(parseFrDate(b)));
-      if (fDate && !allDates.includes(fDate)) { fDate = ''; state.filters.rmlDate = ''; }
-
-      const hotelsPool = state.reservations.filter(r => matchesRmlCriteria(r, { pack: fPack, date: fDate, roomType: fRoomType, search: fSearch }));
-      const allHotels = Array.from(new Set(hotelsPool.map(r => r.hotel).filter(Boolean))).sort();
-      if (fHotel && !allHotels.includes(fHotel)) { fHotel = ''; state.filters.rmlHotel = ''; }
-
-      const roomTypesPool = state.reservations.filter(r => matchesRmlCriteria(r, { pack: fPack, date: fDate, hotel: fHotel, search: fSearch }));
-      const allRoomTypes = Array.from(new Set(roomTypesPool.flatMap(r => getReservationRoomTypes(r)))).sort();
-      if (fRoomType && !allRoomTypes.includes(fRoomType)) { fRoomType = ''; state.filters.rmlRoomType = ''; }
-
-      const filteredRes = state.reservations.filter(r => matchesRmlCriteria(r, { pack: fPack, date: fDate, hotel: fHotel, roomType: fRoomType, search: fSearch }));
-
-      const depMap = {};
-      filteredRes.forEach(r => {
-        const key = `${r.pack}__${r.depart}`;
-        if (!depMap[key]) depMap[key] = { key, pack: r.pack, date: r.depart, retour: r.retour || '', nights: `${r.nights||7}N`, list: [] };
-        depMap[key].list.push(r);
-      });
-      const departures = Object.values(depMap).sort((a, b) => parseFrDate(a.date).localeCompare(parseFrDate(b.date)) || a.pack.localeCompare(b.pack));
-      const suppliers = [...new Set(['ALFA TRAVEL', 'BEONE TRAVEL', ...state.agences.filter(a => a.isFournisseur).map(a => a.name)])];
-
-      const globalStats = buildDepartureRoomingStructure(filteredRes);
-
-      const demiList = [];
-      filteredRes.forEach(r => {
-        (r.rooms || []).forEach(rm => {
-          if (rm.type === 'DEMI DOUBLE') {
-            const cl = state.clients.find(c => c.name === rm.principal);
-            demiList.push({ resId: r.id, client: rm.principal, pack: r.pack, hotel: r.hotel, depart: r.depart, sex: cl?.sex || 'Femme' });
-          }
-        });
-      });
-      const suggestions = [];
-      const used = new Set();
-      for (let i = 0; i < demiList.length; i++) {
-        if (used.has(demiList[i].resId)) continue;
-        for (let j = i + 1; j < demiList.length; j++) {
-          if (used.has(demiList[j].resId)) continue;
-          if (demiList[i].pack === demiList[j].pack && demiList[i].hotel === demiList[j].hotel && demiList[i].sex === demiList[j].sex) {
-            suggestions.push([demiList[i], demiList[j]]);
-            used.add(demiList[i].resId); used.add(demiList[j].resId);
-            break;
-          }
-        }
-      }
 
       if (state.departsTab === 'Co-loading Partagé (0 Prix)') return renderColoadingSharedTab();
       if (state.departsTab === 'Check-in J-1 & Annexes') return renderCheckinAnnexesTab();
@@ -24085,9 +24268,67 @@ function doPost(e) {
         `;
       }
 
-      const hasActiveFilters = Boolean(fSearch || fPack || fDate || fHotel || fRoomType);
+      // Base reservations pool matching search
+      const baseRes = (state.reservations || []).filter(r => matchesRmlCriteria(r, { search: fSearch }));
+      const suppliers = [...new Set(['ALFA TRAVEL', 'BEONE TRAVEL', ...state.agences.filter(a => a.isFournisseur).map(a => a.name)])];
+      const globalStats = buildDepartureRoomingStructure(baseRes);
+
+      // Build Package -> Departures -> Hotels hierarchy
+      const pkgMap = {};
+      baseRes.forEach(r => {
+        const pkName = r.pack || 'SANS PACKAGE';
+        if (!pkgMap[pkName]) {
+          const pkObj = (state.packs || []).find(x => x.name === pkName);
+          pkgMap[pkName] = {
+            name: pkName,
+            dest: pkObj?.dest || '',
+            cat: pkObj?.cat || '',
+            resList: [],
+            depMap: {}
+          };
+        }
+        pkgMap[pkName].resList.push(r);
+        const depDate = r.depart || 'Date à définir';
+        const depKey = `${pkName}__${depDate}`;
+        if (!pkgMap[pkName].depMap[depKey]) {
+          pkgMap[pkName].depMap[depKey] = {
+            key: depKey,
+            pack: pkName,
+            date: depDate,
+            retour: r.retour || '',
+            nights: `${r.nights || 7}N`,
+            list: []
+          };
+        }
+        pkgMap[pkName].depMap[depKey].list.push(r);
+      });
+
+      const packagesList = Object.values(pkgMap).map(pk => {
+        const deps = Object.values(pk.depMap).sort((a, b) => parseFrDate(a.date).localeCompare(parseFrDate(b.date)));
+        const stats = buildDepartureRoomingStructure(pk.resList);
+        return { ...pk, departures: deps, stats };
+      }).sort((a, b) => a.name.localeCompare(b.name));
+
+      const totalDeparturesCount = packagesList.reduce((acc, pk) => acc + pk.departures.length, 0);
+
+      // Validate current drill-down selection (reset safely if filtered out)
+      let activePkg = nav.pack ? packagesList.find(pk => pk.name === nav.pack) : null;
+      if (nav.level !== 'packages' && !activePkg) {
+        nav.level = 'packages'; nav.pack = ''; nav.date = ''; nav.hotel = '';
+      }
+      let activeDep = (activePkg && nav.date) ? activePkg.departures.find(d => d.date === nav.date) : null;
+      if ((nav.level === 'hotels' || nav.level === 'dispatch') && !activeDep) {
+        nav.level = activePkg ? 'departures' : 'packages'; nav.date = ''; nav.hotel = '';
+      }
+      const activeDepRml = activeDep ? buildDepartureRoomingStructure(activeDep.list) : null;
+      let activeHotelBlock = (activeDepRml && nav.hotel) ? activeDepRml.hotels.find(h => h.hotel === nav.hotel) : null;
+      if (nav.level === 'dispatch' && !activeHotelBlock) {
+        nav.level = activeDep ? 'hotels' : (activePkg ? 'departures' : 'packages');
+        nav.hotel = '';
+      }
+
       const ageBadge = (t) => {
-        if (t.ageCat === 'bebe' || /b[eé]b[eé]|inf/i.test(String(t.role||''))) {
+        if (t.ageCat === 'bebe' || /b[eé]b[eé]|inf/i.test(String(t.role || ''))) {
           return `<span class="badge bg-pink-50 text-pink-700 border border-pink-200 text-[9.5px]">Bébé INF${t.linkedAdult ? ' · avec ' + t.linkedAdult : ''}</span>`;
         }
         if (t.ageCat === 'enf411') return `<span class="badge bg-amber-50 text-amber-800 border border-amber-200 text-[9.5px]">Enfant 4–11 ans</span>`;
@@ -24095,10 +24336,505 @@ function doPost(e) {
         return '';
       };
 
+      const findHotelMeta = (hName) => {
+        const key = String(hName || '').trim().toUpperCase();
+        return (state.hotelsCatalog || []).find(h => String(h.name || '').trim().toUpperCase() === key) || null;
+      };
+
+      const computeDemiSuggestions = (resList) => {
+        const demiList = [];
+        (resList || []).forEach(r => {
+          (r.rooms || []).forEach(rm => {
+            if (rm.type === 'DEMI DOUBLE') {
+              const cl = state.clients.find(c => c.name === rm.principal);
+              demiList.push({ resId: r.id, client: rm.principal, pack: r.pack, hotel: r.hotel, depart: r.depart, sex: cl?.sex || 'Femme' });
+            }
+          });
+        });
+        const out = [];
+        const used = new Set();
+        for (let i = 0; i < demiList.length; i++) {
+          if (used.has(demiList[i].resId)) continue;
+          for (let j = i + 1; j < demiList.length; j++) {
+            if (used.has(demiList[j].resId)) continue;
+            if (demiList[i].pack === demiList[j].pack && demiList[i].hotel === demiList[j].hotel && demiList[i].sex === demiList[j].sex) {
+              out.push([demiList[i], demiList[j]]);
+              used.add(demiList[i].resId); used.add(demiList[j].resId);
+              break;
+            }
+          }
+        }
+        return out;
+      };
+
+      const renderDemiAlert = (sugg) => sugg.length ? `
+        <div class="crm-card p-3.5 bg-amber-50/80 border-amber-300 space-y-2">
+          <div class="font-extrabold text-xs text-amber-900">Jumelage Automatique Demi-Double détecté (${sugg.length} paire(s))</div>
+          ${sugg.map(([a, b]) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-amber-200 text-xs">
+              <div><strong>${escapeHtml(a.client)}</strong> (${escapeHtml(a.resId)}) + <strong>${escapeHtml(b.client)}</strong> (${escapeHtml(b.resId)}) · ${escapeHtml(a.hotel)} · ${escapeHtml(a.depart)} (${escapeHtml(a.sex)})</div>
+              <button onclick="pairDemiDoubleRooms('${a.resId}','${b.resId}')" class="btn-primary text-[11px] py-1 px-2.5">Jumeler en Twin</button>
+            </div>
+          `).join('')}
+        </div>` : '';
+
+      const renderHotelRoomsTable = (hBlock) => {
+        const hRoomsFiltered = fRoomType ? hBlock.rooms.filter(rm => rm.roomType === fRoomType) : hBlock.rooms;
+        if (!hRoomsFiltered.length) {
+          return `<div class="p-6 text-center text-xs text-slate-400 italic">Aucune chambre ne correspond à ce filtre.</div>`;
+        }
+        return `
+          <div class="table-wrap">
+            <table class="crm-table rml-table text-xs">
+              <thead>
+                <tr>
+                  <th class="w-16 text-center">CH.</th>
+                  <th class="w-40">TYPE DE CHAMBRE</th>
+                  <th>OCCUPANTS DE LA CHAMBRE</th>
+                  <th class="w-16 text-center">PAX</th>
+                  <th class="w-44">DOSSIER &amp; AGENCE</th>
+                  <th class="w-28 text-center">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${hRoomsFiltered.map((rmObj, rmNum) => {
+                  const r = rmObj.res;
+                  return `
+                    <tr class="transition">
+                      <td class="text-center">
+                        <span class="inline-block px-2 py-0.5 rounded-md font-mono font-extrabold text-[11px] rml-pill-soft">CH.${String(rmNum + 1).padStart(2, '0')}</span>
+                      </td>
+                      <td>
+                        <span class="badge rml-pill-solid font-extrabold text-[10.5px]">${escapeHtml(rmObj.roomType)}</span>
+                        ${r.hotelOverride ? `<div class="text-[9.5px] text-amber-700 font-bold mt-0.5">${r.hotelOverride.horsPack ? 'Hors-Pack' : 'Délogé'}</div>` : ''}
+                        ${(r.specialCases?.extNights || 0) > 0 ? `<div class="mt-0.5"><span class="badge bg-purple-50 text-purple-700 text-[9px] font-bold">+${r.specialCases.extNights}N Extension</span></div>` : ''}
+                      </td>
+                      <td>
+                        <div class="space-y-0.5">
+                          ${rmObj.occupants.map(t => `
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="${t.name === rmObj.principal ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-700'}">${escapeHtml(t.name)}</span>
+                              ${t.name === rmObj.principal ? `<span class="badge rml-pill-soft text-[9px] font-bold">Principal</span>` : ''}
+                              ${ageBadge(t)}
+                            </div>
+                          `).join('')}
+                          ${(r.specialCases?.requests || []).length ? `<div class="mt-1 inline-block text-[9.5px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">${escapeHtml(r.specialCases.requests.join(' · '))}</div>` : ''}
+                        </div>
+                      </td>
+                      <td class="text-center font-extrabold text-slate-900">${rmObj.occupants.length}</td>
+                      <td>
+                        <button onclick="openResDetailModal('${r.id}')" class="font-mono font-extrabold hover:underline" style="color:var(--primary)">${escapeHtml(r.id)}</button>
+                        <div class="text-[10.5px] text-slate-600">${escapeHtml(r.agence || r.source || '')}</div>
+                        ${r.specialCases?.flightMode === 'alt' ? `<div class="mt-0.5"><span class="badge bg-indigo-50 text-indigo-700 text-[9px] font-bold">Vol Alt: ${escapeHtml(r.specialCases.altAirline)}</span></div>` : ''}
+                      </td>
+                      <td class="text-center">
+                        <div class="inline-flex items-center justify-center gap-1">
+                          <button onclick="openVchPreviewModal('${r.id}')" class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-bold text-[10.5px]" title="Voucher Hôtel">VCH</button>
+                          <button onclick="openEditResModal('${r.id}')" class="px-2 py-1 rounded-md bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 font-bold text-[10.5px]" title="Modifier dossier">Éditer</button>
+                        </div>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      };
+
+      // Breadcrumb HTML for Hierarchy mode
+      const renderBreadcrumb = () => {
+        if (rmlViewMode !== 'hierarchy') return '';
+        const backAction = nav.level === 'dispatch'
+          ? `rmlOpenDeparture('${activePkg.name.replace(/'/g, "\\'")}','${activeDep.date}')`
+          : nav.level === 'hotels'
+            ? `rmlOpenPackage('${activePkg.name.replace(/'/g, "\\'")}')`
+            : `rmlGoPackages()`;
+        return `
+          <div class="rml-crumb-bar px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+              ${nav.level !== 'packages' ? `
+                <button type="button" onclick="${backAction}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[11.5px] font-extrabold mr-1.5 transition">
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Retour
+                </button>
+              ` : ''}
+              <button type="button" onclick="rmlGoPackages()" class="px-2 py-1 rounded-md transition ${nav.level === 'packages' ? 'rml-pill-solid' : 'hover:bg-white/80'}" style="${nav.level === 'packages' ? '' : 'color:var(--theme-text)'}">
+                Packages (${packagesList.length})
+              </button>
+              ${activePkg ? `
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
+                <button type="button" onclick="rmlOpenPackage('${activePkg.name.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-md transition ${nav.level === 'departures' ? 'rml-pill-solid' : 'hover:bg-white/80'}" style="${nav.level === 'departures' ? '' : 'color:var(--theme-text)'}">
+                  ${escapeHtml(activePkg.name)}
+                </button>
+              ` : ''}
+              ${activeDep ? `
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
+                <button type="button" onclick="rmlOpenDeparture('${activePkg.name.replace(/'/g, "\\'")}','${activeDep.date}')" class="px-2 py-1 rounded-md transition ${nav.level === 'hotels' ? 'rml-pill-solid' : 'hover:bg-white/80'}" style="${nav.level === 'hotels' ? '' : 'color:var(--theme-text)'}">
+                  Départ ${escapeHtml(activeDep.date)}
+                </button>
+              ` : ''}
+              ${activeHotelBlock ? `
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
+                <span class="px-2.5 py-1 rounded-md rml-pill-solid">${escapeHtml(activeHotelBlock.hotel)}</span>
+              ` : ''}
+            </div>
+            <div class="text-[11px] font-bold" style="color:var(--theme-text)">
+              ${nav.level === 'packages' ? 'Étape 1/4 : Choisissez un Package'
+                : nav.level === 'departures' ? 'Étape 2/4 : Choisissez un Départ'
+                : nav.level === 'hotels' ? 'Étape 3/4 : Choisissez un Hôtel'
+                : 'Étape 4/4 : Dispatching & Chambres'}
+            </div>
+          </div>`;
+      };
+
+      // Body content depending on mode & drill-down level
+      let bodyHtml = '';
+
+      if (rmlViewMode === 'flat') {
+        const allDeps = packagesList.flatMap(pk => pk.departures).sort((a, b) => parseFrDate(a.date).localeCompare(parseFrDate(b.date)));
+        bodyHtml = `
+          ${renderDemiAlert(computeDemiSuggestions(baseRes))}
+          <div class="space-y-4">
+            ${allDeps.length ? allDeps.map(dep => {
+              const meta = state.departureMeta[dep.key] || { supplier: 'ALFA TRAVEL', guide: 'Guide Local' };
+              const rmlData = buildDepartureRoomingStructure(dep.list);
+              return `
+                <div class="rml-level-card overflow-hidden">
+                  <div class="rml-card-head px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="badge rml-pill-solid font-mono font-extrabold text-[11px]">DÉPART ${escapeHtml(dep.date)}${dep.retour ? ' → ' + escapeHtml(dep.retour) : ''}</span>
+                      <span class="badge bg-white text-slate-700 border border-slate-200 font-bold">${escapeHtml(dep.nights)}</span>
+                      <span class="font-extrabold text-sm text-slate-900">${escapeHtml(dep.pack)}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="openRmlPreviewModal('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="btn-primary text-xs py-1 px-2.5">RML PDF</button>
+                      <button onclick="openPlnPreviewModal('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="btn-secondary text-xs py-1 px-2.5">PLN</button>
+                      <button onclick="openGuideMobileView('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="btn-secondary text-xs py-1 px-2.5">Vue Guide</button>
+                    </div>
+                  </div>
+                  <div class="p-3.5 space-y-3">
+                    ${rmlData.hotels.map(hBlock => `
+                      <div class="rounded-xl border overflow-hidden" style="border-color:var(--theme-border)">
+                        <div class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2" style="background:var(--theme-soft); border-bottom:1px solid var(--theme-border)">
+                          <div class="flex items-center gap-2">
+                            <span class="badge rml-pill-accent text-[10px] font-extrabold">HÔTEL</span>
+                            <span class="font-extrabold text-xs text-slate-900">${escapeHtml(hBlock.hotel)}</span>
+                            <span class="text-[11px] font-semibold" style="color:var(--theme-text)">(${hBlock.rooms.length} ch. · ${hBlock.rooms.reduce((a, x) => a + x.occupants.length, 0)} pax)</span>
+                          </div>
+                          <div class="flex flex-wrap gap-1">${Object.entries(hBlock.roomTypeCounts).map(([rt, cnt]) => `<span class="badge bg-white text-slate-800 border border-slate-200 text-[10px] font-extrabold">${cnt}× ${escapeHtml(rt)}</span>`).join('')}</div>
+                        </div>
+                        ${renderHotelRoomsTable(hBlock)}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>`;
+            }).join('') : `<div class="crm-card p-8 text-center text-slate-400 text-sm">Aucune Rooming List trouvée.</div>`}
+          </div>`;
+      } else if (nav.level === 'packages') {
+        // LEVEL 1: PACKAGES GRID
+        bodyHtml = packagesList.length ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${packagesList.map(pk => {
+              const roomPills = Object.entries(pk.stats.globalRoomTypes)
+                .map(([rt, cnt]) => `<span class="badge rml-pill-soft text-[10.5px] font-extrabold">${cnt}× ${escapeHtml(rt)}</span>`).join('');
+              return `
+                <div onclick="rmlOpenPackage('${pk.name.replace(/'/g, "\\'")}')" class="rml-level-card overflow-hidden cursor-pointer flex flex-col justify-between">
+                  <div>
+                    <div class="rml-card-head px-4 py-3 flex items-start justify-between gap-2">
+                      <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          ${pk.dest ? `<span class="badge rml-pill-solid font-mono text-[10px] font-extrabold">${escapeHtml(pk.dest)}</span>` : ''}
+                          ${pk.cat ? `<span class="text-[10.5px] font-bold" style="color:var(--theme-text)">${escapeHtml(pk.cat)}</span>` : ''}
+                        </div>
+                        <h3 class="font-extrabold text-[13.5px] text-slate-900 leading-snug">${escapeHtml(pk.name)}</h3>
+                      </div>
+                      <span class="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border text-slate-700" style="border-color:var(--theme-border); color:var(--primary)">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                      </span>
+                    </div>
+
+                    <div class="p-4 space-y-3">
+                      <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black" style="color:var(--theme-dark)">${pk.departures.length}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Départs</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black" style="color:var(--theme-dark)">${pk.stats.hotels.length}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Hôtels</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black" style="color:var(--theme-dark)">${pk.stats.totalRooms}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Chambres</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black" style="color:var(--primary)">${pk.stats.totalPax}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Pax</div>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5">
+                        <div class="text-[10.5px] font-extrabold text-slate-500 uppercase">Départs programmés</div>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${pk.departures.slice(0, 5).map(d => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200 font-mono text-[11px] font-bold">${escapeHtml(d.date)}</span>`).join('')}
+                          ${pk.departures.length > 5 ? `<span class="px-2 py-0.5 rounded-md rml-pill-soft text-[11px] font-bold">+${pk.departures.length - 5}</span>` : ''}
+                        </div>
+                      </div>
+
+                      ${roomPills ? `<div class="flex flex-wrap gap-1 pt-1 border-t border-slate-100">${roomPills}</div>` : ''}
+                    </div>
+                  </div>
+                  <div class="px-4 py-2.5 flex items-center justify-between text-xs font-extrabold border-t" style="background:var(--theme-soft); border-color:var(--theme-border); color:var(--theme-text)">
+                    <span>${pk.resList.length} dossier(s) actif(s)</span>
+                    <span class="inline-flex items-center gap-1">Ouvrir les départs <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>` : `
+          <div class="crm-card p-10 text-center text-slate-400 text-sm">
+            Aucun package actif dans le Rooming pour cette recherche.
+          </div>`;
+      } else if (nav.level === 'departures' && activePkg) {
+        // LEVEL 2: DEPARTURES OF SELECTED PACKAGE
+        bodyHtml = `
+          <div class="rml-banner p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                ${activePkg.dest ? `<span class="px-2 py-0.5 rounded-md bg-white/20 text-white font-mono text-[11px] font-extrabold">${escapeHtml(activePkg.dest)}</span>` : ''}
+                <span class="text-xs font-semibold text-white/80">Package sélectionné</span>
+              </div>
+              <h2 class="text-base sm:text-lg font-black text-white leading-tight">${escapeHtml(activePkg.name)}</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3 py-1.5 rounded-lg bg-white/15 text-center">
+                <div class="text-sm font-black text-white">${activePkg.departures.length}</div>
+                <div class="text-[10px] text-white/80 font-bold uppercase">Départs</div>
+              </div>
+              <div class="px-3 py-1.5 rounded-lg bg-white/15 text-center">
+                <div class="text-sm font-black text-white">${activePkg.stats.hotels.length}</div>
+                <div class="text-[10px] text-white/80 font-bold uppercase">Hôtels</div>
+              </div>
+              <div class="px-3 py-1.5 rounded-lg bg-white/15 text-center">
+                <div class="text-sm font-black text-white">${activePkg.stats.totalRooms}</div>
+                <div class="text-[10px] text-white/80 font-bold uppercase">Chambres</div>
+              </div>
+              <div class="px-3 py-1.5 rounded-lg bg-white/15 text-center">
+                <div class="text-sm font-black text-white">${activePkg.stats.totalPax}</div>
+                <div class="text-[10px] text-white/80 font-bold uppercase">Voyageurs</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${activePkg.departures.map(dep => {
+              const meta = state.departureMeta[dep.key] || { supplier: 'ALFA TRAVEL', guide: 'Guide Local' };
+              const rmlData = buildDepartureRoomingStructure(dep.list);
+              const roomPills = Object.entries(rmlData.globalRoomTypes)
+                .map(([rt, cnt]) => `<span class="badge rml-pill-soft text-[10.5px] font-extrabold">${cnt}× ${escapeHtml(rt)}</span>`).join('');
+              return `
+                <div onclick="rmlOpenDeparture('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="rml-level-card overflow-hidden cursor-pointer flex flex-col justify-between">
+                  <div>
+                    <div class="rml-card-head px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="badge rml-pill-solid font-mono font-extrabold text-[11.5px]">DÉPART ${escapeHtml(dep.date)}${dep.retour ? ' → ' + escapeHtml(dep.retour) : ''}</span>
+                        <span class="badge bg-white text-slate-700 border border-slate-200 font-bold text-[11px]">${escapeHtml(dep.nights)}</span>
+                      </div>
+                      <span class="text-xs font-extrabold inline-flex items-center gap-1" style="color:var(--primary)">
+                        Voir les hôtels <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                      </span>
+                    </div>
+
+                    <div class="p-4 space-y-3">
+                      <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black" style="color:var(--theme-dark)">${rmlData.hotels.length}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Hôtels</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black" style="color:var(--theme-dark)">${rmlData.totalRooms}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Chambres</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black" style="color:var(--primary)">${rmlData.totalPax}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Pax</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[15px] font-black text-slate-700">${dep.list.length}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Dossiers</div>
+                        </div>
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        ${rmlData.hotels.map(hb => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold">${escapeHtml(hb.hotel)} (${hb.rooms.length} ch.)</span>`).join('')}
+                      </div>
+
+                      ${roomPills ? `<div class="flex flex-wrap gap-1">${roomPills}</div>` : ''}
+                    </div>
+                  </div>
+
+                  <div onclick="event.stopPropagation()" class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-t" style="background:var(--theme-soft); border-color:var(--theme-border)">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <select onchange="state.departureMeta['${dep.key.replace(/'/g, "\\'")}']={...(state.departureMeta['${dep.key.replace(/'/g, "\\'")}']||{guide:'Guide Local'}), supplier:this.value}; showToast('Réceptif mis à jour','info')" class="crm-input text-[11px] py-1 px-2 bg-white">
+                        ${suppliers.map(s => `<option value="${escapeHtml(s)}" ${meta.supplier === s ? 'selected' : ''}>Réceptif : ${escapeHtml(s)}</option>`).join('')}
+                      </select>
+                      <input value="${escapeHtml(meta.guide)}" onchange="state.departureMeta['${dep.key.replace(/'/g, "\\'")}']={...(state.departureMeta['${dep.key.replace(/'/g, "\\'")}']||{supplier:'ALFA TRAVEL'}), guide:this.value}" placeholder="Guide" class="crm-input text-[11px] py-1 px-2 w-28 bg-white" />
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <button onclick="openRmlPreviewModal('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="btn-primary text-[11px] py-1 px-2.5">RML PDF</button>
+                      <button onclick="openPlnPreviewModal('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="btn-secondary text-[11px] py-1 px-2">PLN</button>
+                      <button onclick="openGuideMobileView('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="btn-secondary text-[11px] py-1 px-2">Guide</button>
+                      <button onclick="openBulkRelocateModal('${dep.pack.replace(/'/g, "\\'")}','${dep.date}')" class="btn-secondary text-[11px] py-1 px-2 text-amber-800 border-amber-200 bg-amber-50">Délog.</button>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>`;
+      } else if (nav.level === 'hotels' && activeDep && activeDepRml) {
+        // LEVEL 3: HOTELS OF SELECTED DEPARTURE
+        const meta = state.departureMeta[activeDep.key] || { supplier: 'ALFA TRAVEL', guide: 'Guide Local' };
+        bodyHtml = `
+          <div class="rml-banner p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-white text-slate-900 font-mono text-[11.5px] font-black">DÉPART ${escapeHtml(activeDep.date)}${activeDep.retour ? ' → ' + escapeHtml(activeDep.retour) : ''}</span>
+                <span class="px-2 py-0.5 rounded-md bg-white/20 text-white text-[11px] font-bold">${escapeHtml(activeDep.nights)}</span>
+              </div>
+              <h2 class="text-base sm:text-lg font-black text-white leading-tight">${escapeHtml(activeDep.pack)}</h2>
+              <div class="text-xs text-white/85 font-semibold">
+                ${activeDepRml.hotels.length} hôtel(s) · ${activeDepRml.totalRooms} chambre(s) · ${activeDepRml.totalPax} voyageur(s) · ${activeDep.list.length} dossier(s)
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select onchange="state.departureMeta['${activeDep.key.replace(/'/g, "\\'")}']={...(state.departureMeta['${activeDep.key.replace(/'/g, "\\'")}']||{guide:'Guide Local'}), supplier:this.value}; showToast('Réceptif mis à jour','info')" class="crm-input text-xs py-1.5 bg-white text-slate-900 font-bold">
+                ${suppliers.map(s => `<option value="${escapeHtml(s)}" ${meta.supplier === s ? 'selected' : ''}>Réceptif : ${escapeHtml(s)}</option>`).join('')}
+              </select>
+              <input value="${escapeHtml(meta.guide)}" onchange="state.departureMeta['${activeDep.key.replace(/'/g, "\\'")}']={...(state.departureMeta['${activeDep.key.replace(/'/g, "\\'")}']||{supplier:'ALFA TRAVEL'}), guide:this.value}" placeholder="Guide" class="crm-input text-xs py-1.5 w-32 bg-white text-slate-900 font-semibold" />
+              <button onclick="openRmlPreviewModal('${activeDep.pack.replace(/'/g, "\\'")}','${activeDep.date}')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-xs font-extrabold transition">RML PDF</button>
+              <button onclick="openPlnPreviewModal('${activeDep.pack.replace(/'/g, "\\'")}','${activeDep.date}')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">PLN</button>
+              <button onclick="openGuideMobileView('${activeDep.pack.replace(/'/g, "\\'")}','${activeDep.date}')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">Vue Guide</button>
+              <button onclick="openBulkRelocateModal('${activeDep.pack.replace(/'/g, "\\'")}','${activeDep.date}')" class="px-2.5 py-1.5 rounded-lg bg-amber-400/90 hover:bg-amber-300 text-amber-950 text-xs font-extrabold transition">Délogement</button>
+            </div>
+          </div>
+
+          ${renderDemiAlert(computeDemiSuggestions(activeDep.list))}
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${activeDepRml.hotels.map(hBlock => {
+              const hMeta = findHotelMeta(hBlock.hotel);
+              const hPax = hBlock.rooms.reduce((a, x) => a + x.occupants.length, 0);
+              const hDossiers = new Set(hBlock.rooms.map(x => x.res.id)).size;
+              const hTypePills = Object.entries(hBlock.roomTypeCounts)
+                .map(([rt, cnt]) => `<span class="badge rml-pill-soft text-[11px] font-extrabold">${cnt}× ${escapeHtml(rt)}</span>`).join('');
+              return `
+                <div onclick="rmlOpenHotel('${activeDep.pack.replace(/'/g, "\\'")}','${activeDep.date}','${hBlock.hotel.replace(/'/g, "\\'")}')" class="rml-level-card overflow-hidden cursor-pointer flex flex-col justify-between">
+                  <div>
+                    <div class="rml-card-head px-4 py-3 flex items-start justify-between gap-2">
+                      <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="badge rml-pill-accent text-[10px] font-extrabold">HÔTEL</span>
+                          ${hMeta?.category ? `<span class="text-[11px] font-extrabold text-amber-600">${escapeHtml(hMeta.category)}</span>` : ''}
+                          ${hMeta?.city ? `<span class="text-[11px] font-bold" style="color:var(--theme-text)">${escapeHtml(hMeta.city)}</span>` : ''}
+                        </div>
+                        <h3 class="font-extrabold text-[14px] text-slate-900 leading-snug">${escapeHtml(hBlock.hotel)}</h3>
+                      </div>
+                      <span class="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border" style="border-color:var(--theme-border); color:var(--primary)">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                      </span>
+                    </div>
+
+                    <div class="p-4 space-y-3">
+                      <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[16px] font-black" style="color:var(--theme-dark)">${hBlock.rooms.length}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Chambres</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[16px] font-black" style="color:var(--primary)">${hPax}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Voyageurs</div>
+                        </div>
+                        <div class="rml-stat-box py-2 px-1">
+                          <div class="text-[16px] font-black text-slate-700">${hDossiers}</div>
+                          <div class="text-[10px] font-bold text-slate-500 uppercase">Dossiers</div>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1">
+                        <div class="text-[10.5px] font-extrabold text-slate-500 uppercase">Répartition des chambres</div>
+                        <div class="flex flex-wrap gap-1.5">${hTypePills}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="px-4 py-2.5 flex items-center justify-between text-xs font-extrabold border-t" style="background:var(--theme-soft); border-color:var(--theme-border); color:var(--theme-text)">
+                    <span>Dispatching &amp; Occupants</span>
+                    <span class="inline-flex items-center gap-1">Ouvrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>`;
+      } else if (nav.level === 'dispatch' && activeDep && activeDepRml && activeHotelBlock) {
+        // LEVEL 4: DISPATCHING & ROOMING OF SELECTED HOTEL
+        const hMeta = findHotelMeta(activeHotelBlock.hotel);
+        const hPax = activeHotelBlock.rooms.reduce((a, x) => a + x.occupants.length, 0);
+        const hDossiers = new Set(activeHotelBlock.rooms.map(x => x.res.id)).size;
+        const hotelResList = activeDep.list.filter(r => r.hotel === activeHotelBlock.hotel);
+
+        bodyHtml = `
+          <div class="rml-banner p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-white text-slate-900 font-extrabold text-[10.5px]">HÔTEL</span>
+                ${hMeta?.category ? `<span class="px-2 py-0.5 rounded-md bg-amber-400/90 text-amber-950 font-extrabold text-[10.5px]">${escapeHtml(hMeta.category)}</span>` : ''}
+                ${hMeta?.city ? `<span class="text-xs font-bold text-white/85">${escapeHtml(hMeta.city)}</span>` : ''}
+                <span class="text-xs font-mono font-bold text-white/80">· Départ ${escapeHtml(activeDep.date)}</span>
+              </div>
+              <h2 class="text-base sm:text-lg font-black text-white leading-tight">${escapeHtml(activeHotelBlock.hotel)}</h2>
+              <div class="text-xs text-white/85 font-semibold">${escapeHtml(activeDep.pack)}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3 py-1.5 rounded-lg bg-white/15 text-center">
+                <div class="text-sm font-black text-white">${activeHotelBlock.rooms.length}</div>
+                <div class="text-[10px] text-white/80 font-bold uppercase">Chambres</div>
+              </div>
+              <div class="px-3 py-1.5 rounded-lg bg-white/15 text-center">
+                <div class="text-sm font-black text-white">${hPax}</div>
+                <div class="text-[10px] text-white/80 font-bold uppercase">Pax</div>
+              </div>
+              <div class="px-3 py-1.5 rounded-lg bg-white/15 text-center">
+                <div class="text-sm font-black text-white">${hDossiers}</div>
+                <div class="text-[10px] text-white/80 font-bold uppercase">Dossiers</div>
+              </div>
+              <button onclick="openRmlPreviewModal('${activeDep.pack.replace(/'/g, "\\'")}','${activeDep.date}')" class="px-3 py-2 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-xs font-extrabold transition">RML PDF</button>
+            </div>
+          </div>
+
+          ${activeDepRml.hotels.length > 1 ? `
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-extrabold text-slate-500 mr-1">Hôtels de ce départ :</span>
+              ${activeDepRml.hotels.map(hb => {
+                const isCur = hb.hotel === activeHotelBlock.hotel;
+                return `<button type="button" onclick="rmlOpenHotel('${activeDep.pack.replace(/'/g, "\\'")}','${activeDep.date}','${hb.hotel.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${isCur ? 'rml-pill-solid border-transparent' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${escapeHtml(hb.hotel)} (${hb.rooms.length} ch.)</button>`;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          ${renderDemiAlert(computeDemiSuggestions(hotelResList))}
+
+          <div class="crm-card overflow-hidden" style="border-color:var(--theme-border)">
+            <div class="rml-card-head px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold" style="color:var(--theme-text)">Dispatching des chambres (${activeHotelBlock.rooms.length})</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="state.filters.rmlRoomType=''; renderApp()" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold border transition ${!fRoomType ? 'rml-pill-solid border-transparent' : 'bg-white text-slate-700 border-slate-200'}">Tous (${activeHotelBlock.rooms.length})</button>
+                ${Object.entries(activeHotelBlock.roomTypeCounts).map(([rt, cnt]) => `
+                  <button type="button" onclick="state.filters.rmlRoomType=state.filters.rmlRoomType==='${rt}'?'':'${rt}'; renderApp()" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold border transition ${fRoomType === rt ? 'rml-pill-solid border-transparent' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${cnt}× ${escapeHtml(rt)}</button>
+                `).join('')}
+              </div>
+            </div>
+            ${renderHotelRoomsTable(activeHotelBlock)}
+          </div>`;
+      }
+
       return `
         ${renderModuleHeader('Rooming List par Départ (RML / VCH / PLN)', '/departs', `
-          <button onclick="state.activeModule='rapports'; state.rapportsTab='pnl_depart'; renderApp()" class="btn-secondary border-indigo-200 text-indigo-800 bg-indigo-50/60"><i data-lucide="bar-chart-3" class="w-4 h-4"></i> P&amp;L / Rentabilité Départ</button>
-          <button onclick="openOfficeChangesModal('dep','')" class="btn-primary bg-[#16325C] hover:bg-[#1e3f73]"><i data-lucide="landmark" class="w-4 h-4"></i> Office des Changes &amp; SWIFT</button>
+          <button onclick="state.activeModule='rapports'; state.rapportsTab='pnl_depart'; renderApp()" class="btn-secondary"><i data-lucide="bar-chart-3" class="w-4 h-4"></i> P&amp;L / Rentabilité Départ</button>
+          <button onclick="openOfficeChangesModal('dep','')" class="btn-primary"><i data-lucide="landmark" class="w-4 h-4"></i> Office des Changes &amp; SWIFT</button>
           <button onclick="exportModuleCsv('rooming')" class="btn-secondary"><i data-lucide="download" class="w-4 h-4"></i> Exporter Rooming CSV</button>
         `)}
 
@@ -24106,181 +24842,27 @@ function doPost(e) {
           ${['Rooming', 'Co-loading Partagé (0 Prix)', 'Check-in J-1 & Annexes'].map(t => `<button onclick="state.departsTab='${t}'; renderApp()" class="tab-btn ${state.departsTab===t?'active':''}">${t}</button>`).join('')}
         </div>
 
-        <!-- KPIs temps réel Rooming -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          ${kpiCard('Départs (Rooming Lists)', String(departures.length), 'calendar', 'bg-blue-50 text-blue-600', '1 Rooming List dédiée par départ & date')}
-          ${kpiCard('Hôtels répartis', String(globalStats.hotels.length), 'building-2', 'bg-indigo-50 text-indigo-600', 'Synchronisés depuis Réservations')}
-          ${kpiCard('Total Chambres', String(globalStats.totalRooms), 'bed-double', 'bg-emerald-50 text-emerald-600', Object.entries(globalStats.globalRoomTypes).slice(0,3).map(([k,v])=>`${v}× ${k}`).join(' · ') || '—')}
-          ${kpiCard('Total Voyageurs', `${globalStats.totalPax} pax`, 'users', 'bg-purple-50 text-purple-600', `${filteredRes.length} dossier(s) actif(s)`)}
-        </div>
-
-        <!-- Barre de filtrage complète (Pack, Date, Hôtel, Type de chambre, Recherche) -->
-        <div class="crm-card p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-slate-800">Filtrer les Rooming Lists (par Package, Date de départ, Hôtel ou Type de chambre)</div>
-            ${hasActiveFilters ? `<button onclick="state.filters.rmlSearch=''; state.filters.rmlPack=''; state.filters.rmlDate=''; state.filters.rmlHotel=''; state.filters.rmlRoomType=''; renderApp()" class="text-xs font-bold text-rose-600 hover:underline">Réinitialiser les filtres</button>` : ''}
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-            <input value="${state.filters.rmlSearch || ''}" oninput="state.filters.rmlSearch=this.value; renderApp()" placeholder="Rechercher client, dossier, agence..." class="crm-input text-xs" />
-            <select onchange="setRmlFilter('rmlPack', this.value)" class="crm-input text-xs font-semibold ${fPack ? 'border-blue-500 bg-blue-50/40' : ''}">
-              <option value="">Tous les packages (${allPacks.length})</option>
-              ${allPacks.map(pk => `<option value="${pk}" ${fPack===pk?'selected':''}>${pk}</option>`).join('')}
-            </select>
-            <select onchange="setRmlFilter('rmlDate', this.value)" class="crm-input text-xs font-bold text-blue-700 ${fDate ? 'border-blue-500 bg-blue-50/40' : ''}">
-              <option value="">Toutes les dates (${allDates.length})</option>
-              ${allDates.map(dt => `<option value="${dt}" ${fDate===dt?'selected':''}>Départ ${dt}</option>`).join('')}
-            </select>
-            <select onchange="setRmlFilter('rmlHotel', this.value)" class="crm-input text-xs ${fHotel ? 'border-blue-500 bg-blue-50/40' : ''}">
-              <option value="">Tous les hôtels (${allHotels.length})</option>
-              ${allHotels.map(ht => `<option value="${ht}" ${fHotel===ht?'selected':''}>${ht}</option>`).join('')}
-            </select>
-            <select onchange="setRmlFilter('rmlRoomType', this.value)" class="crm-input text-xs ${fRoomType ? 'border-blue-500 bg-blue-50/40' : ''}">
-              <option value="">Tous types de chambres (${allRoomTypes.length})</option>
-              ${allRoomTypes.map(rt => `<option value="${rt}" ${fRoomType===rt?'selected':''}>${rt}</option>`).join('')}
-            </select>
-          </div>
-          ${Object.keys(globalStats.globalRoomTypes).length ? `
-            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
-              <span class="text-[10.5px] font-bold text-slate-500">Répartition globale chambres :</span>
-              ${Object.entries(globalStats.globalRoomTypes).map(([rt, cnt]) => `
-                <button type="button" onclick="setRmlFilter('rmlRoomType', state.filters.rmlRoomType==='${rt}'?'':'${rt}')" class="px-2 py-0.5 rounded-md text-[10.5px] font-bold border transition ${fRoomType===rt?'bg-blue-600 text-white border-blue-600':'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'}">${cnt}× ${rt}</button>
-              `).join('')}
+        <!-- Barre Recherche + Mode Hiérarchique / Global + KPIs compacts -->
+        <div class="crm-card p-3 flex flex-wrap items-center justify-between gap-2.5" style="border-color:var(--theme-border)">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+            <input id="rmlSearchInput" value="${escapeHtml(state.filters.rmlSearch || '')}" oninput="state.filters.rmlSearch=this.value; renderApp(); setTimeout(()=>{const el=document.getElementById('rmlSearchInput'); if(el){el.focus(); el.setSelectionRange(el.value.length, el.value.length);}},0)" placeholder="Rechercher package, client, hôtel, dossier..." class="crm-input text-xs w-64 bg-slate-50" />
+            ${fSearch ? `<button type="button" onclick="state.filters.rmlSearch=''; renderApp()" class="text-xs font-bold text-rose-600 hover:underline">Effacer</button>` : ''}
+            <div class="hidden xl:flex items-center gap-1.5 ml-2 text-[11.5px] font-bold">
+              <span class="px-2.5 py-1 rounded-lg rml-pill-soft">${packagesList.length} packages</span>
+              <span class="px-2.5 py-1 rounded-lg rml-pill-soft">${totalDeparturesCount} départs</span>
+              <span class="px-2.5 py-1 rounded-lg rml-pill-soft">${globalStats.totalRooms} ch.</span>
+              <span class="px-2.5 py-1 rounded-lg rml-pill-solid">${globalStats.totalPax} pax</span>
             </div>
-          ` : ''}
-        </div>
-
-        ${suggestions.length ? `
-          <div class="crm-card p-3.5 bg-amber-50/70 border-amber-200 space-y-2">
-            <div class="font-extrabold text-xs text-amber-900">Jumelage Automatique Demi-Double détecté (${suggestions.length} paire(s))</div>
-            ${suggestions.map(([a, b]) => `
-              <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-amber-200 text-xs">
-                <div><strong>${a.client}</strong> (${a.resId}) + <strong>${b.client}</strong> (${b.resId}) · ${a.hotel} · ${a.depart} (${a.sex})</div>
-                <button onclick="pairDemiDoubleRooms('${a.resId}','${b.resId}')" class="btn-primary text-[11px] py-1 px-2.5">Jumeler en Twin</button>
-              </div>
-            `).join('')}
           </div>
-        ` : ''}
 
-        <div class="grid grid-cols-1 gap-4">
-          ${departures.length ? departures.map(dep => {
-            const meta = state.departureMeta[dep.key] || { supplier: 'ALFA TRAVEL', guide: 'Guide Local' };
-            const rmlData = buildDepartureRoomingStructure(dep.list);
-            const roomTypeSummaryHtml = Object.entries(rmlData.globalRoomTypes)
-              .map(([rt, cnt]) => `<span class="badge bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-extrabold">${cnt}× ${rt}</span>`)
-              .join('');
-
-            return `
-              <div class="crm-card p-4 space-y-3 border-l-4 border-l-[#16325C]">
-                <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200">
-                  <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="badge bg-[#16325C] text-white font-mono font-extrabold text-[11px]">DÉPART ${dep.date}${dep.retour ? ' → ' + dep.retour : ''}</span>
-                      <span class="badge bg-slate-100 text-slate-700 font-bold">${dep.nights}</span>
-                      <h3 class="font-extrabold text-sm text-slate-900">${dep.pack}</h3>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                      <span><strong>${rmlData.hotels.length}</strong> hôtel(s)</span>
-                      <span>·</span>
-                      <span><strong>${rmlData.totalRooms}</strong> chambre(s)</span>
-                      <span>·</span>
-                      <span><strong>${rmlData.totalPax}</strong> voyageur(s)</span>
-                      <span>·</span>
-                      <span>${dep.list.length} dossier(s)</span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1 pt-0.5">${roomTypeSummaryHtml}</div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <select onchange="state.departureMeta['${dep.key.replace(/'/g,"\\'")}']={...(state.departureMeta['${dep.key.replace(/'/g,"\\'")}']||{guide:'Guide Local'}), supplier:this.value}; showToast('Réceptif mis à jour','info')" class="crm-input text-xs py-1">
-                      ${suppliers.map(s => `<option value="${s}" ${meta.supplier===s?'selected':''}>Réceptif : ${s}</option>`).join('')}
-                    </select>
-                    <input value="${meta.guide}" onchange="state.departureMeta['${dep.key.replace(/'/g,"\\'")}']={...(state.departureMeta['${dep.key.replace(/'/g,"\\'")}']||{supplier:'ALFA TRAVEL'}), guide:this.value}" placeholder="Guide / Encadrant" class="crm-input text-xs py-1 w-36" />
-                    <button onclick="openBulkRelocateModal('${dep.pack.replace(/'/g,"\\'")}','${dep.date}')" class="btn-secondary text-xs py-1.5 border-amber-200 text-amber-800 bg-amber-50/60">Délogement</button>
-                    <button onclick="openRmlPreviewModal('${dep.pack.replace(/'/g,"\\'")}','${dep.date}')" class="btn-primary text-xs py-1.5">RML PDF</button>
-                    <button onclick="openPlnPreviewModal('${dep.pack.replace(/'/g,"\\'")}','${dep.date}')" class="btn-secondary text-xs py-1.5 border-indigo-200 text-indigo-700">PLN</button>
-                    <button onclick="openGuideMobileView('${dep.pack.replace(/'/g,"\\'")}','${dep.date}')" class="btn-secondary text-xs py-1.5 border-sky-200 text-sky-800 bg-sky-50/60">Vue Guide</button>
-                  </div>
-                </div>
-
-                <div class="space-y-3">
-                  ${rmlData.hotels.map(hBlock => {
-                    const hRoomsFiltered = fRoomType ? hBlock.rooms.filter(rm => rm.roomType === fRoomType) : hBlock.rooms;
-                    if (!hRoomsFiltered.length) return '';
-                    const hTypePills = Object.entries(hBlock.roomTypeCounts)
-                      .map(([rt, cnt]) => `<span class="badge bg-white text-[#16325C] border border-slate-200 text-[10px] font-extrabold">${cnt}× ${rt}</span>`)
-                      .join('');
-                    return `
-                      <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
-                        <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                          <div class="flex flex-wrap items-center gap-2">
-                            <span class="badge bg-blue-600 text-white text-[10px] font-extrabold">HÔTEL</span>
-                            <span class="font-extrabold text-xs text-slate-900">${hBlock.hotel}</span>
-                            <span class="text-[11px] text-slate-500 font-semibold">(${hRoomsFiltered.length} ch. · ${hRoomsFiltered.reduce((a,x)=>a+x.occupants.length,0)} pax)</span>
-                          </div>
-                          <div class="flex flex-wrap items-center gap-1">${hTypePills}</div>
-                        </div>
-                        <div class="table-wrap">
-                          <table class="crm-table text-xs">
-                            <thead>
-                              <tr>
-                                <th class="w-14">CH.</th>
-                                <th>TYPE DE CHAMBRE</th>
-                                <th>OCCUPANTS DE LA CHAMBRE</th>
-                                <th class="w-16 text-center">PAX</th>
-                                <th>DOSSIER &amp; AGENCE</th>
-                                <th class="w-28">ACTIONS</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              ${hRoomsFiltered.map((rmObj, rmNum) => {
-                                const r = rmObj.res;
-                                return `
-                                  <tr class="hover:bg-blue-50/30 transition">
-                                    <td class="font-mono font-extrabold text-slate-500">CH.${String(rmNum + 1).padStart(2, '0')}</td>
-                                    <td>
-                                      <span class="badge bg-sky-50 text-sky-900 border border-sky-200 font-extrabold text-[10.5px]">${rmObj.roomType}</span>
-                                      ${r.hotelOverride ? `<div class="text-[9.5px] text-amber-700 font-bold mt-0.5">${r.hotelOverride.horsPack?'Hors-Pack':'Délogé'}</div>` : ''}
-                                      ${(r.specialCases?.extNights||0)>0 ? `<div class="mt-0.5"><span class="badge bg-purple-50 text-purple-700 text-[9px] font-bold">+${r.specialCases.extNights}N Extension</span></div>` : ''}
-                                    </td>
-                                    <td>
-                                      <div class="space-y-0.5">
-                                        ${rmObj.occupants.map(t => `
-                                          <div class="flex flex-wrap items-center gap-1.5">
-                                            <span class="${t.name === rmObj.principal ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-700'}">${t.name}</span>
-                                            ${t.name === rmObj.principal ? `<span class="badge bg-blue-50 text-blue-700 text-[9px] font-bold">Principal</span>` : ''}
-                                            ${ageBadge(t)}
-                                          </div>
-                                        `).join('')}
-                                        ${(r.specialCases?.requests||[]).length ? `<div class="mt-1 inline-block text-[9.5px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">${r.specialCases.requests.join(' · ')}</div>` : ''}
-                                      </div>
-                                    </td>
-                                    <td class="text-center font-extrabold text-slate-800">${rmObj.occupants.length}</td>
-                                    <td>
-                                      <button onclick="openResDetailModal('${r.id}')" class="font-mono font-extrabold text-blue-700 hover:underline">${r.id}</button>
-                                      <div class="text-[10.5px] text-slate-600">${r.agence || r.source}</div>
-                                      ${r.specialCases?.flightMode==='alt' ? `<div class="mt-0.5"><span class="badge bg-indigo-50 text-indigo-700 text-[9px] font-bold">Vol Alt: ${r.specialCases.altAirline}</span></div>` : ''}
-                                    </td>
-                                    <td>
-                                      <div class="flex items-center gap-1">
-                                        <button onclick="openVchPreviewModal('${r.id}')" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-[10px]">VCH</button>
-                                        <button onclick="openEditResModal('${r.id}')" class="px-2 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[10px]">Éditer</button>
-                                      </div>
-                                    </td>
-                                  </tr>`;
-                              }).join('')}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>`;
-                  }).join('')}
-                </div>
-              </div>
-            `;
-          }).join('') : `
-            <div class="crm-card p-8 text-center text-slate-400 text-sm">
-              Aucune Rooming List ne correspond à vos filtres actuels.
-            </div>
-          `}
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button type="button" onclick="state.filters.rmlViewMode='hierarchy'; renderApp()" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition ${rmlViewMode === 'hierarchy' ? 'bg-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}" style="${rmlViewMode === 'hierarchy' ? 'color:var(--theme-dark)' : ''}">Par niveaux (CRM)</button>
+            <button type="button" onclick="state.filters.rmlViewMode='flat'; renderApp()" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition ${rmlViewMode === 'flat' ? 'bg-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}" style="${rmlViewMode === 'flat' ? 'color:var(--theme-dark)' : ''}">Vue globale</button>
+          </div>
         </div>
+
+        ${renderBreadcrumb()}
+        ${bodyHtml}
       `;
     }
     // 9. VISAS (COMPLETE 10-FEATURE ENGINE)
@@ -29398,33 +29980,55 @@ function doPost(e) {
       refDestAddVisaType(scope, type);
       showToast(`Visa « ${type} » (${country}) enregistré dans le catalogue DB et lié`, 'success');
     }
+    function cleanVisaTypeLabel(raw) {
+      return String(raw || '').replace(/^\s*\[[^\]]+\]\s*/, '').trim();
+    }
+    function toggleDestVisaType(scope, visaLabel, checked) {
+      const clean = cleanVisaTypeLabel(visaLabel);
+      if (!clean) return;
+      if (checked) refDestAddVisaType(scope, clean);
+      else refDestRemoveVisaType(scope, clean);
+    }
     function renderDestVisaSelectorHtml(scope, countriesList, visaRequired, visaTypes) {
       if (!visaRequired) return '';
       const target = getDestDraftByScope(scope);
       const cos = Array.from(new Set((countriesList || []).map(normalizeCountryAlias).filter(Boolean)));
       const matchingVisas = getVisasForCountries(cos);
-      const selected = Array.isArray(visaTypes) ? visaTypes : [];
+      const selectedClean = Array.from(new Set((Array.isArray(visaTypes) ? visaTypes : []).map(cleanVisaTypeLabel).filter(Boolean)));
+      const matchedLabels = new Set(matchingVisas.map(v => cleanVisaTypeLabel(v.type)));
+      const extraSelected = selectedClean.filter(lbl => !matchedLabels.has(lbl));
       const suppList = [...new Set(['CONSULAT / EN LIGNE', 'YANATRAVEL', 'ALRIKZA TRAVEL', 'AL ABTAL TRAVEL', ...(state.agences || []).filter(a => a.isFournisseur).map(a => a.name)])];
       const showForm = Boolean(target._showCreateVisa) || (cos.length > 0 && matchingVisas.length === 0);
       return `
         <div class="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <label class="text-[10px] font-extrabold text-amber-900">Type(s) de Visa ${cos.length ? `(filtré par : ${cos.join(' + ')})` : '(choisissez d\'abord un Pays)'}</label>
+            <label class="text-[11px] font-extrabold text-amber-950">Visas requis ${selectedClean.length ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[10px]">${selectedClean.length} sélectionné${selectedClean.length>1?'s':''}</span>` : ''}</label>
             <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold text-amber-700">${matchingVisas.length} type${matchingVisas.length>1?'s':''} dans la DB</span>
+              <span class="text-[10.5px] font-bold text-amber-800">${matchingVisas.length} disponible${matchingVisas.length>1?'s':''} en DB</span>
               ${cos.length && matchingVisas.length > 0 ? `<button type="button" onclick="getDestDraftByScope('${scope}')._showCreateVisa=!getDestDraftByScope('${scope}')._showCreateVisa; refreshDestDraftUi('${scope}')" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[10px]">${showForm ? 'Masquer création' : '+ Créer nouveau visa DB'}</button>` : ''}
             </div>
           </div>
-          ${!cos.length ? `<div class="text-[10.5px] text-amber-800 italic">Sélectionnez d'abord le Pays de la destination pour afficher les types de visa correspondants.</div>` : `
-            <div class="flex flex-wrap items-center gap-1 p-1.5 rounded-lg bg-white border border-amber-200 min-h-[34px]">
-              ${selected.map(vt => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 font-bold text-[10px]">${escapeHtml(vt)}<button type="button" onclick="refDestRemoveVisaType('${scope}','${vt.replace(/'/g, "\\'")}')" class="text-amber-700 hover:text-rose-600">×</button></span>`).join('')}
-              ${matchingVisas.length ? `
-                <select onchange="if(this.value){refDestAddVisaType('${scope}',this.value); this.value='';}" class="text-[11px] bg-transparent outline-none text-amber-900 font-bold ml-1 flex-1 min-w-[180px]">
-                  <option value="">+ Choisir type de visa (${cos.join(' / ')})...</option>
-                  ${matchingVisas.filter(v => !selected.includes(v.type)).map(v => `<option value="${escapeHtml(v.type)}">[${escapeHtml(v.country)}] ${escapeHtml(v.type)}${v.b2c ? ' — ' + fmtMad(v.b2c) : ''}</option>`).join('')}
-                </select>
-              ` : `<span class="text-[10.5px] text-slate-500 italic px-1">Aucun visa enregistré dans la DB pour ${cos.join(', ')} — créez-le ci-dessous selon les règles officielles Visas :</span>`}
-            </div>
+          ${!cos.length ? `<div class="text-[11px] text-amber-800 italic">Sélectionnez d'abord le Pays de la destination pour afficher les types de visa correspondants.</div>` : `
+            ${(matchingVisas.length || extraSelected.length) ? `
+              <div class="rounded-lg bg-white border border-amber-200 divide-y divide-slate-100 max-h-[210px] overflow-y-auto">
+                ${extraSelected.map(lbl => `
+                  <label class="flex items-start gap-2.5 px-3 py-2 cursor-pointer bg-amber-50/60 hover:bg-amber-50 transition">
+                    <input type="checkbox" checked onchange="toggleDestVisaType('${scope}', this.dataset.v, this.checked)" data-v="${escapeHtml(lbl)}" class="mt-0.5 shrink-0 accent-amber-600 w-3.5 h-3.5" />
+                    <span class="text-[12px] font-semibold text-slate-900 leading-snug whitespace-normal break-words flex-1">${escapeHtml(lbl)}</span>
+                  </label>
+                `).join('')}
+                ${matchingVisas.map(v => {
+                  const lbl = cleanVisaTypeLabel(v.type);
+                  const isChecked = selectedClean.includes(lbl);
+                  return `
+                    <label class="flex items-start gap-2.5 px-3 py-2 cursor-pointer transition ${isChecked ? 'bg-amber-50/70' : 'hover:bg-slate-50'}">
+                      <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleDestVisaType('${scope}', this.dataset.v, this.checked)" data-v="${escapeHtml(lbl)}" class="mt-0.5 shrink-0 accent-amber-600 w-3.5 h-3.5" />
+                      <span class="text-[12px] ${isChecked ? 'font-bold text-amber-950' : 'font-medium text-slate-800'} leading-snug whitespace-normal break-words flex-1">${escapeHtml(lbl)}</span>
+                      ${v.b2c ? `<span class="shrink-0 font-mono text-[11px] font-bold text-slate-500">${fmtMad(v.b2c)}</span>` : ''}
+                    </label>`;
+                }).join('')}
+              </div>
+            ` : `<div class="p-2.5 rounded-lg bg-white border border-amber-200 text-[11px] text-slate-500 italic">Aucun visa enregistré dans la DB pour ce pays — créez-le ci-dessous :</div>`}
             ${showForm ? `
               <div class="p-2.5 rounded-lg bg-white border border-amber-300 space-y-2">
                 <div class="text-[10.5px] font-extrabold text-amber-950">Créer un Visa officiel (Catalogue Visas DB)</div>
@@ -31649,7 +32253,25 @@ function doPost(e) {
       showToast(`Hôtel "${name}" ajouté à la base et disponible dans la liste !`, 'success');
       renderPackEditorModal();
     }
-    function addPackCityRow() { _packDraft.cities.push({ city: state.refCities[0] || 'Istanbul', nights: 3 }); renderPackEditorModal(); }
+    function getAllowedCitiesForPackDest(destCode) {
+      const dcMap = (typeof getDestCitiesMap === 'function') ? getDestCitiesMap() : {};
+      const list = (dcMap[String(destCode || '').toUpperCase()] || []).map(canonicalCityName).filter(Boolean);
+      return list.length ? Array.from(new Set(list)) : (state.refCities || ['ISTANBUL']);
+    }
+    function addPackCityRow() {
+      const allowed = getAllowedCitiesForPackDest(_packDraft?.dest);
+      _packDraft.cities.push({ city: allowed[0] || 'ISTANBUL', nights: 2 });
+      renderPackEditorModal();
+    }
+    function movePackCityRow(idx, dir) {
+      const arr = _packDraft?.cities || [];
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      const tmp = arr[idx];
+      arr[idx] = arr[target];
+      arr[target] = tmp;
+      renderPackEditorModal();
+    }
     function removePackCityRow(idx) { if (_packDraft.cities.length <= 1) return; _packDraft.cities.splice(idx, 1); renderPackEditorModal(); }
     function addPackItineraryRow() { const n = (_packDraft.itinerary?.length || 0) + 1; _packDraft.itinerary.push({ day: 'JOUR 0' + n, badge: 'Inclus', title: 'Programme Jour ' + n, desc: 'Détails en français...', titleAr: 'اليوم 0' + n, descAr: 'تفاصيل البرنامج بالعربية...' }); renderPackEditorModal(); }
     function toggleHotelDateUnavail(hIdx, depDate, checked) {
@@ -31954,12 +32576,20 @@ function doPost(e) {
       }
     }
 
-    function addPackDestChip(code) {
-      if (!code || _packDraft.destList.includes(code)) return;
-      _packDraft.destList.push(code);
-      _packDraft.dest = _packDraft.destList[0];
+    function setPackSingleDest(code) {
+      if (!code) return;
+      const c = String(code).trim().toUpperCase();
+      _packDraft.dest = c;
+      _packDraft.destList = [c];
+      const dcMap = (typeof getDestCitiesMap === 'function') ? getDestCitiesMap() : {};
+      const mapped = dcMap[c] || [];
+      if (mapped.length) {
+        const nTotal = Number(_packDraft.durationNights) || 7;
+        _packDraft.cities = mapped.map(ci => ({ city: canonicalCityName(ci), nights: Math.max(1, Math.round(nTotal / mapped.length)) }));
+      }
       renderPackEditorModal();
     }
+    function addPackDestChip(code) { setPackSingleDest(code); }
     function togglePackNewDestForm(forceVal) {
       _packDraft._showNewDestForm = (typeof forceVal === 'boolean') ? forceVal : !_packDraft._showNewDestForm;
       renderPackEditorModal();
@@ -31979,10 +32609,8 @@ function doPost(e) {
       if (!created) return;
       window._pkDestDraft = { countries: [], cities: [], airports: [], visaRequired: false, visaTypes: [] };
       _packDraft._showNewDestForm = false;
-      if (!_packDraft.destList.includes(created.code)) {
-        _packDraft.destList.push(created.code);
-        _packDraft.dest = _packDraft.destList[0];
-      }
+      setPackSingleDest(created.code);
+      return;
       renderPackEditorModal();
     }
     function removePackDestChip(code) {
@@ -32086,7 +32714,8 @@ function doPost(e) {
       const totalFlightsCount = p.departures.length * 2;
       const totalNightsCount = p.departures.length * (Number(p.durationNights) || 7);
 
-      const packAllowedHotels = getHotelsForDestinations(p.destList && p.destList.length ? p.destList : [p.dest || 'IST']);
+      p.destList = [p.dest || 'IST'];
+      const packAllowedHotels = getHotelsForDestinations([p.dest || 'IST']);
       const hotelOptsHtml = (selectedId) => packAllowedHotels.map(hc => `<option value="${hc.id}" ${Number(selectedId)===hc.id?'selected':''}>${hc.name} (${hc.city} • ${hc.stars})</option>`).join('');
 
       const modalBody = `
@@ -32135,20 +32764,13 @@ function doPost(e) {
               </div>
               <div class="sm:col-span-6">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                  <label class="text-[10px] font-bold text-slate-500">Destination(s) * (Base DB)</label>
+                  <label class="text-[10px] font-bold text-slate-500">Destination * (1 seule — Base DB)</label>
                   <button type="button" onclick="togglePackNewDestForm()" class="px-2 py-0.5 rounded-md bg-[#16325C] hover:bg-[#0f2547] text-white text-[10px] font-extrabold transition">${p._showNewDestForm ? 'Fermer' : '+ Nouvelle destination DB'}</button>
                 </div>
-                <div class="flex flex-wrap items-center gap-1 p-1.5 rounded-lg bg-white border border-slate-200 min-h-[34px]">
-                  ${(p.destList||[]).map(dc => {
-                    const obj = state.refDestinations.find(d => d.code === dc);
-                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold text-[10px]">${dc}${obj ? ' — ' + obj.name : ''}${obj?.country ? ` <span class="text-slate-400 font-normal">(${obj.country})</span>` : ''}<button type="button" onclick="removePackDestChip('${dc}')" class="text-slate-400 hover:text-rose-600 ml-0.5">×</button></span>`;
-                  }).join('')}
-                  <select onchange="if(this.value==='__CREATE__'){togglePackNewDestForm(true); this.value='';} else if(this.value){addPackDestChip(this.value); this.value='';}" class="text-[11px] bg-transparent outline-none text-blue-700 font-semibold ml-1">
-                    <option value="">+ Destination (DB)</option>
-                    ${state.refDestinations.filter(d => !(p.destList||[]).includes(d.code)).map(d => `<option value="${d.code}">${d.code} — ${d.name}${d.country ? ' (' + d.country + ')' : ''}</option>`).join('')}
-                    <option value="__CREATE__">+ Créer une nouvelle destination dans la DB...</option>
-                  </select>
-                </div>
+                <select onchange="if(this.value==='__CREATE__'){togglePackNewDestForm(true); this.value='${escapeHtml(p.dest||'IST')}';} else if(this.value){setPackSingleDest(this.value);}" class="crm-input w-full bg-white font-bold text-slate-800">
+                  ${state.refDestinations.map(d => `<option value="${escapeHtml(d.code)}" ${(p.dest||'')===d.code?'selected':''}>${escapeHtml(d.code)} — ${escapeHtml(d.name)}${d.country ? ' (' + escapeHtml(d.country) + ')' : ''}</option>`).join('')}
+                  <option value="__CREATE__">+ Créer une nouvelle destination dans la DB...</option>
+                </select>
               </div>
               ${p._showNewDestForm ? (() => {
                 const pkCos = window._pkDestDraft?.countries || [];
@@ -32262,14 +32884,20 @@ function doPost(e) {
                 <input type="number" value="${(Number(p.dmc?.transferCost)||0)+(Number(p.dmc?.guideCost)||0)}" oninput="_packDraft.dmc.transferCost=Number(this.value)||0; _packDraft.dmc.guideCost=0" class="crm-input w-full bg-white font-mono" placeholder="MAD" />
               </div>
               ${vc.required ? `
-                <div class="sm:col-span-3">
-                  <label class="text-[10px] font-bold text-amber-800 block mb-1">Type Visa Officiel (DB — ${state.refVisaCatalog.length} types)</label>
-                  <select onchange="_packDraft.visaConfig.type=this.value" class="crm-input w-full bg-amber-50/40 border-amber-200 text-[11px] font-semibold">
-                    ${state.refVisaCatalog.map(v => {
-                      const lbl = `[${v.dest}] ${v.type}`;
-                      const isSel = vc.type === lbl || vc.type === v.type || vc.type === v.id;
-                      return `<option value="${lbl}" ${isSel?'selected':''}>[${v.dest}] ${v.type} (${fmtMad(v.b2c)} • ${v.supplier})</option>`;
-                    }).join('')}
+                <div class="sm:col-span-6">
+                  <label class="text-[10px] font-bold text-amber-800 block mb-1">Type Visa Officiel (DB)</label>
+                  <select onchange="_packDraft.visaConfig.type=this.value" class="crm-input w-full bg-amber-50/40 border-amber-200 text-[11.5px] font-semibold">
+                    ${(() => {
+                      const dObj = (state.refDestinations || []).find(d => canonicalGeoKey(d.code) === canonicalGeoKey(p.dest));
+                      const dCos = dObj ? getDestCountries(dObj) : [];
+                      const scoped = dCos.length ? getVisasForCountries(dCos) : [];
+                      const list = scoped.length ? scoped : (state.refVisaCatalog || []);
+                      return list.map(v => {
+                        const cleanLbl = cleanVisaTypeLabel(v.type);
+                        const isSel = cleanVisaTypeLabel(vc.type) === cleanLbl || vc.type === v.id;
+                        return `<option value="${escapeHtml(cleanLbl)}" ${isSel?'selected':''}>${escapeHtml(cleanLbl)}${v.b2c ? ' — ' + fmtMad(v.b2c) : ''}</option>`;
+                      }).join('');
+                    })()}
                   </select>
                 </div>
                 <div class="sm:col-span-3">
@@ -32277,17 +32905,37 @@ function doPost(e) {
                   <select onchange="_packDraft.visaConfig.centre=this.value" class="crm-input w-full bg-amber-50/40 border-amber-200">${state.refVisaCentres.map(c => `<option value="${c}" ${vc.centre===c?'selected':''}>${c}</option>`).join('')}</select>
                 </div>
               ` : `
-                <div class="sm:col-span-6">
-                  <label class="text-[10px] font-bold text-slate-500 block mb-1">Villes / Étapes (DB — Combiné Omra, Égypte...)</label>
-                  <div class="flex flex-wrap items-center gap-1 p-1.5 rounded-lg bg-white border border-slate-200 min-h-[34px]">
-                    ${(p.cities||[]).map((c, ci) => `
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-sky-900 text-[10px] font-bold">
-                        <select onchange="_packDraft.cities[${ci}].city=this.value" class="bg-transparent outline-none font-bold">${(state.refCities.includes(c.city)?state.refCities:[c.city,...state.refCities]).map(ct=>`<option value="${ct}" ${c.city===ct?'selected':''}>${ct}</option>`).join('')}</select>
-                        <input type="number" min="1" value="${c.nights}" oninput="_packDraft.cities[${ci}].nights=Number(this.value)||1" class="w-8 bg-white border border-sky-200 rounded px-1 text-center font-mono" />N
-                        ${p.cities.length > 1 ? `<button type="button" onclick="removePackCityRow(${ci})" class="text-slate-400 hover:text-rose-600">×</button>` : ''}
-                      </span>
-                    `).join('')}
-                    <button type="button" onclick="addPackCityRow()" class="text-[10px] font-bold text-blue-700 px-1.5">+ Ville</button>
+                <div class="sm:col-span-12">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <label class="text-[10px] font-bold text-slate-500">Villes / Étapes par ordre (uniquement les villes de ${escapeHtml(p.dest || 'la destination')} — répétition autorisée)</label>
+                    <button type="button" onclick="addPackCityRow()" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10.5px] font-bold">+ Ajouter une étape</button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 min-h-[42px]">
+                    ${(() => {
+                      const destAllowedCities = getAllowedCitiesForPackDest(p.dest);
+                      return (p.cities || []).map((c, ci) => {
+                        const curCity = canonicalCityName(c.city || '');
+                        const opts = destAllowedCities.includes(curCity) ? destAllowedCities : [destAllowedCities[0] || curCity, ...destAllowedCities.filter(x => x !== curCity)];
+                        const effectiveCity = destAllowedCities.includes(curCity) ? curCity : (destAllowedCities[0] || curCity);
+                        if (c.city !== effectiveCity) c.city = effectiveCity;
+                        return `
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-50/80 border border-sky-200 text-sky-950 text-xs font-bold">
+                          <span class="px-1.5 py-0.5 rounded bg-[#16325C] text-white text-[10px] font-extrabold">${ci + 1}</span>
+                          <select onchange="_packDraft.cities[${ci}].city=this.value" class="bg-white border border-sky-200 rounded px-2 py-1 outline-none font-bold text-xs text-slate-800">
+                            ${destAllowedCities.map(ct => `<option value="${escapeHtml(ct)}" ${effectiveCity===ct?'selected':''}>${escapeHtml(ct)}</option>`).join('')}
+                          </select>
+                          <input type="number" min="1" max="60" value="${c.nights}" oninput="_packDraft.cities[${ci}].nights=Number(this.value)||1" class="w-16 min-w-[64px] bg-white border border-sky-200 rounded px-2 py-1 text-center font-mono font-bold text-xs text-slate-900" title="Nombre de nuits" />
+                          <span class="text-[11px] text-slate-600 font-semibold">nuits</span>
+                          ${p.cities.length > 1 ? `
+                            <div class="inline-flex items-center gap-0.5 ml-0.5">
+                              ${ci > 0 ? `<button type="button" onclick="movePackCityRow(${ci},-1)" class="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-[10px]" title="Monter">↑</button>` : ''}
+                              ${ci < p.cities.length - 1 ? `<button type="button" onclick="movePackCityRow(${ci},1)" class="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-[10px]" title="Descendre">↓</button>` : ''}
+                              <button type="button" onclick="removePackCityRow(${ci})" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-rose-600 font-bold" title="Retirer">×</button>
+                            </div>
+                          ` : ''}
+                        </div>`;
+                      }).join('');
+                    })()}
                   </div>
                 </div>
               `}
@@ -32409,7 +33057,7 @@ function doPost(e) {
                                   <div class="flex items-center justify-between">
                                     <span class="font-extrabold text-slate-900 uppercase text-[11px]">${cs.city}</span>
                                     <div class="flex items-center gap-1.5">
-                                      <input type="number" min="1" value="${cs.nights}" oninput="_packDraft.omraDepartures[${dIdx}].cityStays[${cIdx}].nights=Number(this.value)||1" class="w-12 px-1 py-0.5 text-center bg-white border border-slate-200 rounded font-bold text-[10px]" />
+                                      <input type="number" min="1" value="${cs.nights}" oninput="_packDraft.omraDepartures[${dIdx}].cityStays[${cIdx}].nights=Number(this.value)||1" class="w-16 min-w-[64px] px-2 py-1 text-center bg-white border border-slate-200 rounded font-bold text-xs" />
                                       <span class="text-[10px] text-slate-600">nuits</span>
                                       ${od.cityStays.length > 1 ? `<button type="button" onclick="removeOmraCityStay(${dIdx},${cIdx})" class="text-rose-500 font-bold text-xs">×</button>` : ''}
                                     </div>
@@ -32525,20 +33173,20 @@ function doPost(e) {
                         <option value="unlimited" ${d.allotmentMode==='unlimited'?'selected':''}>Illim.</option>
                         <option value="limited" ${d.allotmentMode==='limited'?'selected':''}>Limité</option>
                       </select>
-                      ${d.allotmentMode==='limited' ? `<input type="number" value="${d.seatCap||20}" oninput="_packDraft.departures[${idx}].seatCap=Number(this.value)||0" class="crm-input w-14 py-1 text-[10px] font-bold bg-white" title="Places" />` : ''}
+                      ${d.allotmentMode==='limited' ? `<input type="number" value="${d.seatCap||20}" oninput="_packDraft.departures[${idx}].seatCap=Number(this.value)||0" class="crm-input w-16 min-w-[64px] py-1 px-2 text-xs font-bold bg-white text-center" title="Places" />` : ''}
                       <button type="button" onclick="removePackDepartureRow(${idx})" class="ml-auto text-rose-500 hover:text-rose-700 font-bold px-1.5">×</button>
                       ${(() => {
                         const bi = getDepartureBaggageObj(p, d);
                         return `
-                        <div class="w-full pt-1 mt-1 border-t border-slate-200/70 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <div class="w-full pt-1.5 mt-1 border-t border-slate-200/70 flex flex-wrap items-center gap-2 text-xs">
                           <span class="font-bold text-slate-600">Bagages :</span>
-                          <input type="number" min="0" max="5" value="${bi.pcs}" oninput="updatePackDepBaggage(${idx}, 'bagSoutePieces', this.value)" class="crm-input w-11 py-0.5 px-1 text-center font-bold bg-white text-[10px]" title="Pièces soute" />
+                          <input type="number" min="0" max="5" value="${bi.pcs}" oninput="updatePackDepBaggage(${idx}, 'bagSoutePieces', this.value)" class="crm-input w-16 min-w-[64px] py-1 px-2 text-center font-bold bg-white text-xs" title="Pièces soute" />
                           <span class="text-slate-400 font-bold">×</span>
-                          <input type="number" min="0" max="60" value="${bi.souteKg}" oninput="updatePackDepBaggage(${idx}, 'bagSouteKg', this.value)" class="crm-input w-12 py-0.5 px-1 text-center font-bold bg-white text-[10px]" title="Kg soute par pièce" />
-                          <span class="text-slate-500">kg soute +</span>
-                          <input type="number" min="0" max="20" value="${bi.cabKg}" oninput="updatePackDepBaggage(${idx}, 'bagCabineKg', this.value)" class="crm-input w-11 py-0.5 px-1 text-center font-bold bg-white text-[10px]" title="Kg cabine" />
-                          <span class="text-slate-500">kg cab</span>
-                          <span id="pkDepBagLbl_${idx}" class="ml-auto badge bg-sky-50 text-sky-800 border border-sky-200 text-[9.5px] font-bold">${escapeHtml(bi.label)}</span>
+                          <input type="number" min="0" max="60" value="${bi.souteKg}" oninput="updatePackDepBaggage(${idx}, 'bagSouteKg', this.value)" class="crm-input w-16 min-w-[64px] py-1 px-2 text-center font-bold bg-white text-xs" title="Kg soute par pièce" />
+                          <span class="text-slate-600 font-semibold">kg soute +</span>
+                          <input type="number" min="0" max="20" value="${bi.cabKg}" oninput="updatePackDepBaggage(${idx}, 'bagCabineKg', this.value)" class="crm-input w-16 min-w-[64px] py-1 px-2 text-center font-bold bg-white text-xs" title="Kg cabine" />
+                          <span class="text-slate-600 font-semibold">kg cabine</span>
+                          <span id="pkDepBagLbl_${idx}" class="ml-auto badge bg-sky-50 text-sky-800 border border-sky-200 text-[10.5px] font-bold">${escapeHtml(bi.label)}</span>
                         </div>`;
                       })()}
                     </div>
