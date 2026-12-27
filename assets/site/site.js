@@ -278,6 +278,30 @@ function setLang(lang, silent) {
   if (!silent && typeof window._onSiteDataRefresh === 'function') window._onSiteDataRefresh();
 }
 
+function getDestBoardKey(p) {
+  const t = ((p.dest || '') + ' ' + (p.name || '')).toUpperCase();
+  if (t.includes('IST')) return 'IST';
+  if (t.includes('DXB') || t.includes('DUBAI')) return 'DXB';
+  if (t.includes('TUN') || t.includes('SOUSSE')) return 'TUN';
+  if (t.includes('OMR') || t.includes('OMRA')) return 'OMR';
+  if (t.includes('NRD') || t.includes('NORD') || t.includes('RIF')) return 'NRD';
+  return '';
+}
+
+function goPackBoard(destKey, packId) {
+  if (destKey && typeof TARIFF_MATRICES !== 'undefined' && TARIFF_MATRICES[destKey]) {
+    if (_activePage === 'voyages' && typeof setDestView === 'function' && typeof setViewMode === 'function') {
+      setViewMode('table');
+      setDestView(destKey);
+      document.getElementById('board-' + destKey)?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    window.location.href = './voyages.html?dest=' + encodeURIComponent(destKey);
+    return;
+  }
+  openPackSimulator(packId);
+}
+
 function renderPackCardHtml(p) {
   const dep0 = p.departures?.[0]?.depart || '';
   const catShort = p.cat === 'Packs Nationaux' ? 'National · Maroc' : (p.cat === 'Packs Omra / Hajj' ? 'Omra' : p.dest);
@@ -286,19 +310,22 @@ function renderPackCardHtml(p) {
   if (p.nationalGroups?.length) infoTags.push(`${p.nationalGroups.length} départ(s) bus`);
   if (dep0) infoTags.push(dep0);
   const idArg = JSON.stringify(p.id).replace(/"/g, '&quot;');
+  const destKey = getDestBoardKey(p);
+  const openJs = `goPackBoard('${destKey}', ${idArg})`;
+  const btnLbl = destKey ? (currentLang === 'ar' ? 'الجدول والأثمنة' : (currentLang === 'en' ? 'Rates Table' : 'Voir tarifs & dates')) : I18N[currentLang].btn_prog;
   return `
     <article class="pack-card" data-pack-id="${esc(p.id)}">
-      <div class="pack-media" onclick="openPosterLightbox('${esc(pickPackImage(p))}', '${esc(p.name)}')">
+      <div class="pack-media" onclick="${openJs}" title="Voir le tableau des tarifs et réserver">
         <img src="${esc(pickPackImage(p))}" alt="${esc(p.name)}" />
         <div class="pack-badges"><span class="badge-white">${esc(catShort)}</span><span class="badge-cyan">${p.durationNights || 7} nuits</span></div>
         ${p.promo ? `<span class="badge-promo">${esc(p.promo)}</span>` : ''}
       </div>
       <div class="pack-body">
-        <h3 class="pack-title">${esc(p.name)}</h3>
+        <h3 class="pack-title" style="cursor:pointer" onclick="${openJs}">${esc(p.name)}</h3>
         <div class="pack-tags">${infoTags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
         <div class="pack-foot">
           <div><div class="pack-price-lbl">${I18N[currentLang].from}</div><div class="pack-price">${p.priceNum ? fmtDH(p.priceNum) : 'Sur devis'}</div></div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openPackSimulator(${idArg})">${I18N[currentLang].btn_prog}</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="${openJs}">${btnLbl}</button>
         </div>
       </div>
     </article>`;
@@ -767,6 +794,11 @@ function renderPriceCell(val, onclickJs, isBest) {
   return `<td><button type="button" class="price-btn ${isBest?'best':''}" onclick="${onclickJs}">${fmtDH(val)}</button></td>`;
 }
 
+function _mxCallJs(destKey, dateLabel, hotelLabel, clickedRoom, priceObj) {
+  const payload = JSON.stringify({ destKey, dateLabel, hotelLabel, clickedRoom, prices: priceObj }).replace(/"/g, '&quot;');
+  return `openMatrixReserveModal(${payload})`;
+}
+
 function renderTariffBoardHtml(destKey) {
   const m = TARIFF_MATRICES[destKey];
   if (!m) return '';
@@ -784,16 +816,17 @@ function renderTariffBoardHtml(destKey) {
       const trp = dbl + h.tripleDiff;
       const e411 = dbl + h.enf411Diff;
       const stCls = d.status === 'Recommandé' ? 'st-ok' : 'st-warn';
-      const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(d.depart)} → ${esc(d.retour)}','${esc(h.name + ' ' + h.stars + ' (' + h.meal + ')')}','${rt}',${pr})`;
+      const pr = { single: sgl, double: dbl, triple: trp, quad: 0, quint: 0, enf411: e411, enf24: h.enf24, bebe: h.bebe };
+      const call = (rt) => _mxCallJs(destKey, `${d.depart} → ${d.retour}`, `${h.name} ${h.stars} (${h.meal})`, rt, pr);
       return `<tr>
         <td><div>${esc(d.depart)} → ${esc(d.retour)}</div><div style="font-size:11px; color:var(--subtle); font-weight:600">${d.nights} nuits · <span class="status-dot-tag ${stCls}">${esc(d.status)}</span></div></td>
-        ${renderPriceCell(sgl, baseCall('SINGLE', sgl), false)}
-        ${renderPriceCell(dbl, baseCall('DOUBLE', dbl), dbl === minDbl)}
-        ${renderPriceCell(trp, baseCall('TRIPLE', trp), false)}
-        ${renderPriceCell(e411, baseCall('ENF 4-11', e411), false)}
-        ${renderPriceCell(h.enf24, baseCall('ENF 2-4', h.enf24), false)}
-        ${renderPriceCell(h.bebe, baseCall('BÉBÉ', h.bebe), false)}
-        <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('DOUBLE', dbl)}">Réserver</button></td>
+        ${renderPriceCell(sgl, call('SINGLE'), false)}
+        ${renderPriceCell(dbl, call('DOUBLE'), dbl === minDbl)}
+        ${renderPriceCell(trp, call('TRIPLE'), false)}
+        ${renderPriceCell(e411, call('DOUBLE'), false)}
+        ${renderPriceCell(h.enf24, call('DOUBLE'), false)}
+        ${renderPriceCell(h.bebe, call('DOUBLE'), false)}
+        <td><button type="button" class="btn btn-primary btn-sm" onclick="${call('DOUBLE')}">Réserver</button></td>
       </tr>`;
     }).join('');
     return `
@@ -822,16 +855,17 @@ function renderTariffBoardHtml(destKey) {
     const minDbl = Math.min(...dt.hotels.map(h => h.double || 9e9));
     const switcher = m.dates.map((dx, i) => `<button type="button" class="switch-tab ${i===dIdx?'active':''}" onclick="setMatrixSwitch('${destKey}_date', ${i})">${esc(dx.depart)} → ${esc(dx.retour)} <small>${esc(dx.label || '')}</small></button>`).join('');
     const rows = dt.hotels.map(h => {
-      const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(dt.depart)} → ${esc(dt.retour)}','${esc(h.name + ' ' + h.stars + ' (' + h.meal + ')')}','${rt}',${pr})`;
+      const pr = { single: h.single || 0, double: h.double || 0, triple: h.triple || 0, quad: 0, quint: 0, enf411: h.enf411 || 0, enf24: h.enf24 || 0, bebe: h.bebe || 0 };
+      const call = (rt) => _mxCallJs(destKey, `${dt.depart} → ${dt.retour}`, `${h.name} ${h.stars} (${h.meal})`, rt, pr);
       return `<tr>
         <td><div>${esc(h.name)} <span style="color:#F59E0B">${esc(h.stars)}</span> <span class="meal-badge">${esc(h.meal)}</span></div></td>
-        ${renderPriceCell(h.single, baseCall('SINGLE', h.single), false)}
-        ${renderPriceCell(h.double, baseCall('DOUBLE', h.double), h.double === minDbl)}
-        ${renderPriceCell(h.triple, baseCall('TRIPLE', h.triple), false)}
-        ${renderPriceCell(h.enf411, baseCall('ENF 4-11', h.enf411), false)}
-        ${renderPriceCell(h.enf24, baseCall('ENF 2-4', h.enf24), false)}
-        ${renderPriceCell(h.bebe, baseCall('BÉBÉ', h.bebe), false)}
-        <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('DOUBLE', h.double)}">Réserver</button></td>
+        ${renderPriceCell(h.single, call('SINGLE'), false)}
+        ${renderPriceCell(h.double, call('DOUBLE'), h.double === minDbl)}
+        ${renderPriceCell(h.triple, call('TRIPLE'), false)}
+        ${renderPriceCell(h.enf411, call('DOUBLE'), false)}
+        ${renderPriceCell(h.enf24, call('DOUBLE'), false)}
+        ${renderPriceCell(h.bebe, call('DOUBLE'), false)}
+        <td><button type="button" class="btn btn-primary btn-sm" onclick="${call('DOUBLE')}">Réserver</button></td>
       </tr>`;
     }).join('');
     return `
@@ -857,14 +891,15 @@ function renderTariffBoardHtml(destKey) {
   if (m.mode === 'omra_packs') {
     const blocks = m.dates.map(dt => {
       const rows = dt.packs.map(pk => {
-        const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(dt.depart)} → ${esc(dt.retour)} (${esc(dt.airline)})','${esc(pk.tier + ' — ' + pk.hotels + ' (' + pk.meal + ')')}','${rt}',${pr})`;
+        const pr = { single: 0, double: pk.double || 0, triple: pk.triple || 0, quad: pk.quad || 0, quint: pk.quint || 0, enf411: 0, enf24: 0, bebe: 3500 };
+        const call = (rt) => _mxCallJs(destKey, `${dt.depart} → ${dt.retour} (${dt.airline})`, `${pk.tier} — ${pk.hotels} (${pk.meal})`, rt, pr);
         return `<tr>
           <td><span class="tier-badge ${pk.tierCls}">${esc(pk.tier)}</span> ${esc(pk.hotels)} <span class="meal-badge">${esc(pk.meal)}</span></td>
-          ${renderPriceCell(pk.quint, baseCall('QUINTUPLE', pk.quint), false)}
-          ${renderPriceCell(pk.quad, baseCall('QUADRUPLE', pk.quad), true)}
-          ${renderPriceCell(pk.triple, baseCall('TRIPLE', pk.triple), false)}
-          ${renderPriceCell(pk.double, baseCall('DOUBLE', pk.double), false)}
-          <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('QUAD', pk.quad)}">Réserver</button></td>
+          ${renderPriceCell(pk.quint, call('QUINTUPLE'), false)}
+          ${renderPriceCell(pk.quad, call('QUAD'), true)}
+          ${renderPriceCell(pk.triple, call('TRIPLE'), false)}
+          ${renderPriceCell(pk.double, call('DOUBLE'), false)}
+          <td><button type="button" class="btn btn-primary btn-sm" onclick="${call('QUAD')}">Réserver</button></td>
         </tr>`;
       }).join('');
       return `
@@ -904,14 +939,15 @@ function renderTariffBoardHtml(destKey) {
     const dt = m.dates[dIdx];
     const switcher = m.dates.map((dx, i) => `<button type="button" class="switch-tab ${i===dIdx?'active':''}" onclick="setMatrixSwitch('${destKey}_date', ${i})">${esc(dx.depart)} → ${esc(dx.retour)} <small>${esc(dx.label || '')}</small></button>`).join('');
     const rows = m.groups.map(g => {
-      const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(dt.depart)} → ${esc(dt.retour)}','${esc(g.name + ' (' + g.pickups + ')')}','${rt}',${pr})`;
+      const pr = { single: g.single || 0, double: g.double || 0, triple: 0, quad: 0, quint: 0, enf411: g.child || 0, enf24: Math.round((g.child || 0) * 0.6), bebe: 0 };
+      const call = (rt) => _mxCallJs(destKey, `${dt.depart} → ${dt.retour}`, `${g.name} (${g.pickups})`, rt, pr);
       return `<tr>
         <td><div>${esc(g.name)}</div><div style="font-size:11.5px; color:var(--muted); font-weight:600">${esc(g.pickups)}</div></td>
         <td><span class="tag">${esc(g.mode)}</span> <span class="status-dot-tag st-ok">${g.seatsLeft} pl.</span></td>
-        ${renderPriceCell(g.single, baseCall('SINGLE', g.single), false)}
-        ${renderPriceCell(g.double, baseCall('DOUBLE', g.double), true)}
-        ${renderPriceCell(g.child, baseCall('ENFANT', g.child), false)}
-        <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('DOUBLE', g.double)}">Réserver</button></td>
+        ${renderPriceCell(g.single, call('SINGLE'), false)}
+        ${renderPriceCell(g.double, call('DOUBLE'), true)}
+        ${renderPriceCell(g.child, call('DOUBLE'), false)}
+        <td><button type="button" class="btn btn-primary btn-sm" onclick="${call('DOUBLE')}">Réserver</button></td>
       </tr>`;
     }).join('');
     return `
@@ -936,52 +972,237 @@ function renderTariffBoardHtml(destKey) {
   return '';
 }
 
-function openMatrixReserveModal(destKey, dateLabel, hotelLabel, roomType, unitPrice) {
-  const m = TARIFF_MATRICES[destKey];
+function getAvailableRoomTypes(prices) {
+  const out = [];
+  if (prices.single > 0) out.push('SINGLE');
+  if (prices.double > 0) out.push('DOUBLE');
+  if (prices.triple > 0) out.push('TRIPLE');
+  if (prices.quad > 0) out.push('QUAD');
+  if (prices.quint > 0) out.push('QUINTUPLE');
+  return out.length ? out : ['DOUBLE'];
+}
+
+function defaultAdultsForRoom(rt) {
+  if (rt === 'SINGLE') return 1;
+  if (rt === 'TRIPLE') return 3;
+  if (rt === 'QUAD') return 4;
+  if (rt === 'QUINTUPLE') return 5;
+  return 2;
+}
+
+function computeRoomBreakdown(rm, prices) {
+  const rt = rm.type;
+  const adl = Math.max(0, Number(rm.adults) || 0);
+  const c411 = Math.max(0, Number(rm.enf411) || 0);
+  const c24 = Math.max(0, Number(rm.enf24) || 0);
+  const bb = Math.max(0, Number(rm.bebes) || 0);
+  const adultRate =
+    rt === 'SINGLE' ? (prices.single || prices.double) :
+    rt === 'TRIPLE' ? (prices.triple || prices.double) :
+    rt === 'QUAD' ? (prices.quad || prices.double) :
+    rt === 'QUINTUPLE' ? (prices.quint || prices.quad || prices.double) :
+    (prices.double || prices.single);
+  const c411Rate = prices.enf411 > 0 ? prices.enf411 : adultRate;
+  const c24Rate = prices.enf24 > 0 ? prices.enf24 : adultRate;
+  const bbRate = Number(prices.bebe) || 0;
+
+  let billedAdl = adl;
+  let billedC411 = c411;
+  let billedC24 = c24;
+  let promoted = 0;
+  let note = '';
+  const lines = [];
+
+  if (rt === 'SINGLE') {
+    if (adl > 1 || c411 > 0 || c24 > 0) {
+      note = 'Chambre SINGLE = 1 adulte seul. Passez en DOUBLE ou TRIPLE pour plusieurs lits.';
+    }
+    if (billedAdl > 0) lines.push({ label: `${billedAdl} × Adulte (SINGLE)`, amount: billedAdl * adultRate });
+    if (billedC411 > 0) lines.push({ label: `${billedC411} × Enfant 4-11 ans`, amount: billedC411 * c411Rate });
+    if (billedC24 > 0) lines.push({ label: `${billedC24} × Enfant 2-4 ans`, amount: billedC24 * c24Rate });
+  } else if (rt === 'DOUBLE' || rt === 'TRIPLE') {
+    // Strict Travelino room rule: minimum 2 adult bases when sharing with children
+    if (adl === 1 && (c411 + c24) >= 1) {
+      billedAdl = 2;
+      promoted = 1;
+      if (billedC411 > 0) billedC411 -= 1;
+      else billedC24 -= 1;
+      note = `Règle ${rt} : 1er enfant facturé au tarif Adulte pour compléter le 2e lit.`;
+    } else if (rt === 'DOUBLE' && adl === 1 && c411 === 0 && c24 === 0 && prices.single > 0) {
+      lines.push({ label: `1 × Adulte (tarif SINGLE appliqué — chambre seule)`, amount: prices.single });
+      note = '1 adulte seul en chambre DOUBLE : tarif SINGLE appliqué.';
+      billedAdl = 0;
+    }
+    if (billedAdl > 0) {
+      const lbl = promoted
+        ? `${adl} × Adulte + ${promoted} enf. (2e lit Adulte)`
+        : `${billedAdl} × Adulte (${rt})`;
+      lines.push({ label: lbl, amount: billedAdl * adultRate });
+    }
+    if (billedC411 > 0) {
+      lines.push({ label: `${billedC411} × Enfant 4-11 ans${prices.enf411 > 0 ? '' : ' (tarif lit)'}`, amount: billedC411 * c411Rate });
+    }
+    if (billedC24 > 0) {
+      lines.push({ label: `${billedC24} × Enfant 2-4 ans${prices.enf24 > 0 ? '' : ' (tarif lit)'}`, amount: billedC24 * c24Rate });
+    }
+  } else {
+    // QUAD / QUINTUPLE (Omra — per-bed tariff)
+    if (billedAdl > 0) lines.push({ label: `${billedAdl} × Adulte (${rt})`, amount: billedAdl * adultRate });
+    if (billedC411 > 0) lines.push({ label: `${billedC411} × Enfant 4-11 ans (lit ${rt})`, amount: billedC411 * c411Rate });
+    if (billedC24 > 0) lines.push({ label: `${billedC24} × Enfant 2-4 ans (lit ${rt})`, amount: billedC24 * c24Rate });
+  }
+
+  if (bb > 0) lines.push({ label: `${bb} × Bébé (0-2 ans, sans lit)`, amount: bb * bbRate });
+  const subtotal = lines.reduce((s, l) => s + l.amount, 0);
+  return { lines, subtotal, note, promoted, totalPax: adl + c411 + c24 + bb, adl, c411, c24, bb };
+}
+
+function openMatrixReserveModal(cfg) {
+  const m = TARIFF_MATRICES[cfg.destKey];
   if (!m) return;
+  const avail = getAvailableRoomTypes(cfg.prices);
+  const startType = avail.includes(cfg.clickedRoom) ? cfg.clickedRoom : avail[0];
   const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, 'voyages.html');
-  currentShareUrl = `${baseUrl}?dest=${encodeURIComponent(destKey)}`;
+  currentShareUrl = `${baseUrl}?dest=${encodeURIComponent(cfg.destKey)}`;
   document.getElementById('siteModalShareBtn').style.display = 'inline-flex';
-  const defaultPax = roomType === 'DOUBLE' ? 2 : (roomType === 'TRIPLE' ? 3 : (roomType === 'QUAD' || roomType === 'QUADRUPLE' ? 4 : (roomType === 'QUINTUPLE' ? 5 : 1)));
-  window._mxReq = { destKey, title: m.title, dateLabel, hotelLabel, roomType, unitPrice: Number(unitPrice) || 0, pax: defaultPax };
+  window._mxReq = {
+    destKey: cfg.destKey,
+    title: m.title,
+    dateLabel: cfg.dateLabel,
+    hotelLabel: cfg.hotelLabel,
+    prices: cfg.prices,
+    availTypes: avail,
+    rooms: [{ type: startType, adults: defaultAdultsForRoom(startType), enf411: 0, enf24: 0, bebes: 0 }]
+  };
   renderMatrixReserveModal();
+}
+
+function mxAddRoom() {
+  const r = window._mxReq;
+  const def = r.availTypes.includes('DOUBLE') ? 'DOUBLE' : r.availTypes[0];
+  r.rooms.push({ type: def, adults: defaultAdultsForRoom(def), enf411: 0, enf24: 0, bebes: 0 });
+  renderMatrixReserveModal();
+}
+
+function mxRemoveRoom(idx) {
+  const r = window._mxReq;
+  if (r.rooms.length <= 1) return;
+  r.rooms.splice(idx, 1);
+  renderMatrixReserveModal();
+}
+
+function mxUpdateRoom(idx, field, val) {
+  const rm = window._mxReq.rooms[idx];
+  if (!rm) return;
+  if (field === 'type') {
+    rm.type = val;
+    if (val === 'SINGLE' && rm.adults > 1) rm.adults = 1;
+  } else {
+    rm[field] = Math.max(field === 'adults' ? 1 : 0, Number(val) || 0);
+  }
+  renderMatrixReserveModal();
+}
+
+function computeMatrixTotals() {
+  const r = window._mxReq;
+  const details = r.rooms.map(rm => computeRoomBreakdown(rm, r.prices));
+  const grandTotal = details.reduce((s, d) => s + d.subtotal, 0);
+  const totalAdl = details.reduce((s, d) => s + d.adl, 0);
+  const totalEnf = details.reduce((s, d) => s + d.c411 + d.c24, 0);
+  const totalBb = details.reduce((s, d) => s + d.bb, 0);
+  const totalPax = totalAdl + totalEnf + totalBb;
+  return { details, grandTotal, totalAdl, totalEnf, totalBb, totalPax };
 }
 
 function renderMatrixReserveModal() {
   const r = window._mxReq;
-  const est = r.unitPrice * r.pax;
-  const waTxt = encodeURIComponent(`Salam Agence Travelino, je souhaite réserver : ${r.title}\nDate : ${r.dateLabel}\nHôtel/Formule : ${r.hotelLabel}\nChambre : ${r.roomType}\nVoyageurs : ${r.pax}\nEstimation : ${fmtDH(est)}`);
+  const tot = computeMatrixTotals();
+  const hasChildRates = (r.prices.enf411 > 0 || r.prices.enf24 > 0);
+  const roomsHtml = r.rooms.map((rm, idx) => {
+    const bd = tot.details[idx];
+    return `
+      <div class="mx-room-card">
+        <div class="mx-room-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+            <strong style="font-size:13px; color:var(--navy)">Chambre ${idx + 1}</strong>
+            <select style="padding:5px 9px; border-radius:8px; border:1px solid var(--line); font-weight:700; font-size:12px; background:#fff" onchange="mxUpdateRoom(${idx}, 'type', this.value)">
+              ${r.availTypes.map(t => `<option value="${t}" ${rm.type===t?'selected':''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px">
+            <strong style="font-size:13px; color:var(--navy)">${fmtDH(bd.subtotal)}</strong>
+            ${r.rooms.length > 1 ? `<button type="button" class="mx-rm-del" onclick="mxRemoveRoom(${idx})">Supprimer</button>` : ''}
+          </div>
+        </div>
+        <div class="mx-room-grid">
+          <div class="field"><label>Adultes (12+)</label><input type="number" min="1" max="6" value="${rm.adults}" onchange="mxUpdateRoom(${idx}, 'adults', this.value)" /></div>
+          <div class="field"><label>Enf. 4-11</label><input type="number" min="0" max="4" value="${rm.enf411}" onchange="mxUpdateRoom(${idx}, 'enf411', this.value)" /></div>
+          <div class="field"><label>Enf. 2-4</label><input type="number" min="0" max="4" value="${rm.enf24}" onchange="mxUpdateRoom(${idx}, 'enf24', this.value)" /></div>
+          <div class="field"><label>Bébés 0-2</label><input type="number" min="0" max="2" value="${rm.bebes}" onchange="mxUpdateRoom(${idx}, 'bebes', this.value)" /></div>
+        </div>
+        ${bd.note ? `<div class="mx-promo-badge">${esc(bd.note)}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  const breakdownHtml = tot.details.map((bd, idx) => `
+    <div style="margin-bottom:6px">
+      <div class="mx-rm-sub"><span>Chambre ${idx + 1} — ${esc(r.rooms[idx].type)}</span><span>${fmtDH(bd.subtotal)}</span></div>
+      ${bd.lines.map(l => `<div class="mx-line"><span>${esc(l.label)}</span><strong>${fmtDH(l.amount)}</strong></div>`).join('')}
+    </div>`).join('');
+
+  const waLines = tot.details.map((bd, idx) => `Ch${idx+1} (${r.rooms[idx].type}): ` + bd.lines.map(l => `${l.label} = ${fmtDH(l.amount)}`).join(' + ') + ` => ${fmtDH(bd.subtotal)}`).join('\n');
+  const waTxt = encodeURIComponent(`Salam Agence Travelino, je souhaite réserver :\n${r.title}\nDate : ${r.dateLabel}\nHôtel/Formule : ${r.hotelLabel}\n${waLines}\nTOTAL ESTIMÉ (${tot.totalPax} pax) : ${fmtDH(tot.grandTotal)}`);
+
   openSiteModal(`Réserver — ${r.title}`, `
-    <div style="display:flex; flex-direction:column; gap:14px">
-      <div style="padding:14px 16px; border-radius:14px; background:#F0F9FF; border:1px solid #BAE6FD; display:grid; grid-template-columns:1.4fr 0.6fr; gap:12px; align-items:center">
-        <div>
+    <div class="sim-grid">
+      <div style="display:flex; flex-direction:column; gap:12px">
+        <div style="padding:12px 14px; border-radius:12px; background:#EEF6FC; border:1px solid #BAE6FD">
           <div style="font-size:11px; font-weight:800; color:var(--cyan-dark); text-transform:uppercase">${esc(r.dateLabel)}</div>
           <div style="font-size:15px; font-weight:800; color:var(--navy); margin-top:2px">${esc(r.hotelLabel)}</div>
-          <div style="font-size:12px; color:var(--muted); margin-top:3px">Chambre / Catégorie : <strong>${esc(r.roomType)}</strong> · ${fmtDH(r.unitPrice)} / pers.</div>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:3px">
+            ${r.prices.single ? 'SGL: <strong>'+fmtDH(r.prices.single)+'</strong> · ' : ''}
+            ${r.prices.double ? 'DBL: <strong>'+fmtDH(r.prices.double)+'</strong> · ' : ''}
+            ${r.prices.triple ? 'TRP: <strong>'+fmtDH(r.prices.triple)+'</strong> · ' : ''}
+            ${r.prices.quad ? 'QUAD: <strong>'+fmtDH(r.prices.quad)+'</strong> · ' : ''}
+            ${hasChildRates ? 'Enf 4-11: <strong>'+fmtDH(r.prices.enf411)+'</strong>' : 'Tarifs par lit'}
+          </div>
         </div>
-        <div style="text-align:right">
-          <div style="font-size:10.5px; font-weight:800; color:var(--subtle); text-transform:uppercase">Estimation</div>
-          <div style="font-size:24px; font-weight:800; color:var(--navy)">${fmtDH(est)}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center">
+          <strong style="font-size:13px; color:var(--navy)">Composition des chambres (${r.rooms.length})</strong>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="mxAddRoom()">+ Ajouter une chambre</button>
         </div>
+        ${roomsHtml}
       </div>
-      <form onsubmit="submitMatrixLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:11px">
-        <div class="field"><label>Nom complet *</label><input id="mxName" required /></div>
-        <div class="field"><label>Téléphone / WhatsApp *</label><input id="mxPhone" required placeholder="+212 6..." /></div>
-        <div class="field"><label>Nombre de voyageurs</label><input id="mxPax" type="number" min="1" value="${r.pax}" onchange="window._mxReq.pax=Math.max(1,Number(this.value)||1); renderMatrixReserveModal()" /></div>
-        <div class="field"><label>Email (optionnel)</label><input id="mxEmail" type="email" /></div>
-        <div class="field" style="grid-column:1/-1"><label>Remarques (enfants, autre hôtel, demandes spéciales)</label><textarea id="mxNote" rows="2"></textarea></div>
-        <div style="grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap">
-          <button type="submit" class="btn btn-primary">Confirmer ma pré-réservation</button>
-          <a class="btn btn-wa" href="https://wa.me/212661905496?text=${waTxt}" target="_blank" rel="noopener">WhatsApp Direct</a>
+
+      <div style="display:flex; flex-direction:column; gap:12px">
+        <div class="mx-summary-box">
+          <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:#94A3B8">Récapitulatif détaillé (${tot.totalAdl} adl · ${tot.totalEnf} enf · ${tot.totalBb} bb)</div>
+          ${breakdownHtml}
+          <div class="mx-total-row">
+            <span style="font-size:12px; font-weight:800; text-transform:uppercase; color:#CBD5E1">Total estimé</span>
+            <span class="mx-total-val">${fmtDH(tot.grandTotal)}</span>
+          </div>
         </div>
-      </form>
+
+        <form onsubmit="submitMatrixLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:9px">
+          <div class="field"><label>Nom complet *</label><input id="mxName" required /></div>
+          <div class="field"><label>Téléphone / WhatsApp *</label><input id="mxPhone" required placeholder="+212 6..." /></div>
+          <div class="field" style="grid-column:1/-1"><label>Email (optionnel)</label><input id="mxEmail" type="email" /></div>
+          <div class="field" style="grid-column:1/-1"><label>Remarques</label><textarea id="mxNote" rows="2"></textarea></div>
+          <div style="grid-column:1/-1; display:flex; gap:8px; flex-wrap:wrap">
+            <button type="submit" class="btn btn-primary" style="flex:1">Confirmer (${fmtDH(tot.grandTotal)})</button>
+            <a class="btn btn-wa" href="https://wa.me/212661905496?text=${waTxt}" target="_blank" rel="noopener">WhatsApp</a>
+          </div>
+        </form>
+      </div>
     </div>`);
 }
 
 function submitMatrixLead(e) {
   e.preventDefault();
   const r = window._mxReq;
-  const est = r.unitPrice * r.pax;
+  const tot = computeMatrixTotals();
+  const roomsSummary = tot.details.map((bd, idx) => `Ch${idx+1} ${r.rooms[idx].type} (${bd.adl}A/${bd.c411+bd.c24}E/${bd.bb}B): ${fmtDH(bd.subtotal)}`).join(' | ');
   pushLeadToCrm({
     name: document.getElementById('mxName').value.trim(),
     phone: document.getElementById('mxPhone').value.trim(),
@@ -991,10 +1212,13 @@ function submitMatrixLead(e) {
     offer: r.title,
     depart: r.dateLabel,
     hotel: r.hotelLabel,
-    pax: r.pax,
-    adults: r.pax,
-    budgetEstime: est,
-    note: `Tableau Tarifs (${r.roomType} · ${fmtDH(r.unitPrice)}/pers) · ${document.getElementById('mxNote').value.trim()}`
+    pax: tot.totalPax,
+    adults: tot.totalAdl,
+    enf411: tot.details.reduce((s, d) => s + d.c411, 0),
+    enf24: tot.details.reduce((s, d) => s + d.c24, 0),
+    bebes: tot.totalBb,
+    budgetEstime: tot.grandTotal,
+    note: `${roomsSummary} · Total: ${fmtDH(tot.grandTotal)} · ${document.getElementById('mxNote').value.trim()}`
   });
   closeSiteModal();
 }

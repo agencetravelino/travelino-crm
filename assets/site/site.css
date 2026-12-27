@@ -395,6 +395,20 @@ html[dir="rtl"] .tariff-table tbody td:first-child { text-align: right; padding-
 .tier-vip { background: #FEF3C7; color: #92400E; }
 .tariff-note-bar { padding: 11px 22px; background: #F8FAFC; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
+/* Multi-room Booking Calculator */
+.mx-room-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #F8FAFC; display: flex; flex-direction: column; gap: 10px; }
+.mx-room-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mx-room-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mx-summary-box { background: var(--navy); color: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.mx-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #E2E8F0; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,0.14); }
+.mx-line:last-child { border-bottom: none; }
+.mx-rm-sub { font-size: 11.5px; font-weight: 800; color: #7DD3FC; margin-top: 4px; display: flex; justify-content: space-between; }
+.mx-total-row { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.24); }
+.mx-total-val { font-size: 26px; font-weight: 800; color: #7DD3FC; }
+.mx-promo-badge { display: inline-block; font-size: 10.5px; background: #FEF3C7; color: #92400E; padding: 3px 8px; border-radius: 7px; font-weight: 700; margin-top: 4px; }
+.mx-rm-del { background: transparent; border: 1px solid #FECDD3; color: #E11D48; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+.mx-rm-del:hover { background: #FFF1F2; }
+
 @media (max-width: 1024px) {
   .cards-grid, .visa-grid { grid-template-columns: repeat(2, 1fr); }
   .shortcut-grid, .reviews-grid, .blog-grid { grid-template-columns: repeat(2, 1fr); }
@@ -406,6 +420,7 @@ html[dir="rtl"] .tariff-table tbody td:first-child { text-align: right; padding-
 }
 @media (max-width: 640px) {
   .cards-grid, .visa-grid, .shortcut-grid, .reviews-grid, .blog-grid, .stats-strip, .search-bar, .filter-row, .footer-grid { grid-template-columns: 1fr; }
+  .mx-room-grid { grid-template-columns: 1fr 1fr; }
   .hero-content { padding: 28px 20px 22px; }
   .nav-actions .btn-primary { display: none; }
   .page-banner { padding: 28px 0; }

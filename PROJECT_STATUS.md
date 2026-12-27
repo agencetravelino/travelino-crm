@@ -27,6 +27,18 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Navigation photo → tableau & Calculateur multi-chambres (adultes / enfants)
+- **Clic sur n'importe quelle photo / carte (`site.html` & `voyages.html`)** : redirige directement vers le tableau interactif de la destination (`voyages.html?dest=IST|DXB|TUN|OMR|NRD`) via `getDestBoardKey()` / `goPackBoard()`.
+- **Calculateur multi-chambres dans la modale de réservation (`assets/site/site.js` & `site.css`)** :
+  - Chaque ligne du tableau transmet la grille complète `{ single, double, triple, quad, quint, enf411, enf24, bebe }`.
+  - Support de **plusieurs chambres** (`+ Ajouter une chambre` / `Supprimer`), sélection du type de chambre et des compteurs **`Adultes (12+)`, `Enf. 4-11`, `Enf. 2-4`, `Bébés 0-2`** par chambre.
+  - **Règles tarifaires métier strictes (`computeRoomBreakdown`)** :
+    - `DOUBLE` / `TRIPLE` avec `1` adulte + enfant(s) : **1er enfant promu au tarif Adulte** (2e lit) avec alerte explicite.
+    - `DOUBLE` avec `1` adulte seul : tarif `SINGLE` appliqué.
+    - `QUAD` / `QUINTUPLE` (Omra) : tarif par lit.
+    - `BÉBÉ` (<2 ans) : tarif bébé sans lit.
+  - **Récapitulatif détaillé ligne par ligne** (sous-total par chambre + Total estimé global), transmis tel quel vers **WhatsApp** et la file **Leads CRM**.
+
 ### 2026-12-27 — Photos destinations réelles depuis `Travelino - Places` (`assets/site/places/`)
 - **11 photos haute qualité sans texte** extraites du dossier Google Drive `Travelino - Places` (`1p4TIBowDsY3o1Nh1Ogi1CHhvJ7hLw_Mk`) et optimisées (`max 1280px`, JPEG progressif `116–362 Ko`) : `istanbul2.jpg`, `istanbul.jpg`, `dubai.jpg`, `dubai2.jpg`, `egypt.jpg`, `malaysia.jpg`, `bali.jpg`, `nord.jpg`, `ifrane.jpg`, `merzouga.jpg`, `dakhla.jpg` (+ `hero_omra.jpg` et `hero_tunisie.jpg` car pas de sous-dossier dédié dans `Travelino - Places`).
 - **Format `16:10` paysage propre** sur `.pack-media`, Hero, blog et vignettes des tableaux de `voyages.html`.
