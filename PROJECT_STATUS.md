@@ -27,6 +27,18 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Site web public multi-pages (7 pages dédiées + assets partagés)
+- **Découpage clair & pratique** avec design system et moteur partagés dans `assets/site/site.css` et `assets/site/site.js` (header/footer/modale/WhatsApp/menu mobile + langue `FR / العربية RTL / EN` persistée dans `localStorage` entre les pages) :
+  - `site.html` — **Accueil** (Hero slider, recherche rapide vers `voyages.html`, 4 raccourcis, 3 voyages phares, 3 visas populaires, stats, avis Google, CTA).
+  - `voyages.html` — **Voyages & Omra** (filtres catégorie/recherche/budget/tri + simulateur chambre + liens profonds `?pack=`, `?cat=`, `?q=`).
+  - `visas.html` — **Visas Express** (32 visas structurés, filtres pays, recherche, tri + modale avec pièce jointe + lien `?visa=`).
+  - `sur-mesure.html` — **Sur-Mesure (FIT)** (3 étapes claires + formulaire dédié vers `travelino_site_leads_queue_v1`).
+  - `suivi.html` — **Suivi & Espace B2B** (suivi dossier CNDP-safe + candidature partenaire B2B).
+  - `guides.html` — **Guides & Blog** (articles synchronisés du CRM avec modale de lecture).
+  - `contact.html` — **Agences & Contact** (Agadir & Casablanca, horaires, WhatsApp direct, formulaire rapide et FAQ).
+- **Redirection transparente** des anciens liens profonds (`site.html?pack=...` → `voyages.html?pack=...`, `site.html?visa=...` → `visas.html?visa=...`).
+- **`sitemap.xml`** mis à jour avec les 7 URLs publiques.
+
 ### 2026-12-27 — Catalogue Visas enrichi depuis `visas_tarifs.xlsx` (Structure CRM prioritaire)
 - **Principe respecté** : la structure métier interne du CRM (`computeVisaAutoIdentity`, `autoId`, `autoName`, `suppliers[]`, `slaDays`, `docs[]`, `refundPolicy`, codes pays canoniques `UAE`/`KSA`/`EGY`/`BAH`/`QAT`/`IDN`) gouverne intégralement les données importées depuis `visas_tarifs.xlsx`.
 - **30 produits structurés (+2 auto-normalisés au boot = 32)** dans `state.refVisaCatalog` & `state.refVisaTypes` :

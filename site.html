@@ -4,306 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agence Travelino — Voyages Organisés, Omra, Circuits Maroc &amp; Visas Express</title>
-  <meta name="description" content="Agence Travelino à Agadir et Casablanca : séjours organisés (Istanbul, Dubaï, Tunisie, Asie, Égypte), Omra 1448H, circuits nationaux Maroc, voyages sur-mesure et service visas express." />
+  <meta name="description" content="Agence Travelino à Agadir et Casablanca : voyages organisés (Istanbul, Dubaï, Tunisie, Asie, Égypte), Omra 1448H, circuits Maroc, sur-mesure et visas express." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Agence Travelino — Voyages Organisés, Omra &amp; Visas Express" />
-  <meta property="og:description" content="Tarifs réels synchronisés en direct : Istanbul, Dubaï, Omra 1448H, Tunisie, Asie, circuits Maroc et visas express. Agadir &amp; Casablanca." />
+  <meta property="og:description" content="Tarifs réels synchronisés en direct : Istanbul, Dubaï, Omra 1448H, Tunisie, Asie, circuits Maroc et visas express." />
   <meta property="og:image" content="./assets/site/hero_istanbul.jpg" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Agence Travelino — Agadir &amp; Casablanca" />
-  <meta name="twitter:description" content="Séjours organisés, Omra 1448H, circuits Maroc et visas express." />
-  <meta name="twitter:image" content="./assets/site/hero_istanbul.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --navy: #16325C;
-      --indigo: #242060;
-      --cyan: #1CACE0;
-      --cyan-dark: #0e8dbf;
-      --bg: #F6F9FC;
-      --surface: #FFFFFF;
-      --ink: #0F172A;
-      --muted: #475569;
-      --subtle: #94A3B8;
-      --line: #E2E8F0;
-      --emerald: #059669;
-      --amber: #D97706;
-      --rose: #E11D48;
-      --shadow-sm: 0 2px 10px rgba(22, 50, 92, 0.05);
-      --shadow-md: 0 12px 32px rgba(22, 50, 92, 0.09);
-      --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.16);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, sans-serif;
-      background: var(--bg); color: var(--ink); line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-    }
-    html[dir="rtl"] body { font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif; }
-    a { color: inherit; text-decoration: none; }
-    button, input, select, textarea { font-family: inherit; }
-    img { display: block; max-width: 100%; }
-
-    .container { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
-
-    /* Utility Bar */
-    .utility-bar { background: var(--navy); color: #E2E8F0; font-size: 12px; padding: 8px 0; }
-    .utility-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-    .utility-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .utility-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
-      border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; font-weight: 700; font-size: 11px;
-    }
-    .sync-dot { width: 7px; height: 7px; border-radius: 999px; background: #34D399; display: inline-block; }
-    .lang-group { display: inline-flex; background: rgba(255,255,255,0.12); border-radius: 8px; padding: 2px; gap: 2px; }
-    .lang-btn {
-      background: transparent; border: none; color: rgba(255,255,255,0.85);
-      border-radius: 6px; padding: 3px 9px; font-weight: 800; font-size: 11px; cursor: pointer;
-    }
-    .lang-btn.active { background: var(--cyan); color: #fff; }
-
-    /* Header */
-    .site-header {
-      position: sticky; top: 0; z-index: 40;
-      background: rgba(255,255,255,0.94); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line);
-    }
-    .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 68px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--navy); letter-spacing: -0.02em; }
-    .brand-mark {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--navy) 0%, var(--cyan) 100%);
-      color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 800;
-      box-shadow: 0 6px 16px rgba(28,172,224,0.28);
-    }
-    .nav-links { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
-    .nav-links a { padding: 7px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--muted); transition: .2s; }
-    .nav-links a:hover { color: var(--navy); background: #EDF4FB; }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      padding: 10px 16px; border-radius: 11px; font-size: 12.5px; font-weight: 700;
-      border: 1px solid transparent; cursor: pointer; transition: .2s ease;
-    }
-    .btn-primary { background: var(--cyan); color: #fff; box-shadow: 0 6px 16px rgba(28,172,224,0.26); }
-    .btn-primary:hover { background: var(--cyan-dark); transform: translateY(-1px); }
-    .btn-navy { background: var(--navy); color: #fff; }
-    .btn-navy:hover { background: var(--indigo); transform: translateY(-1px); }
-    .btn-ghost { background: #fff; color: var(--navy); border-color: var(--line); }
-    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan-dark); }
-    .btn-wa { background: #10B981; color: #fff; }
-    .btn-wa:hover { background: #059669; }
-    .btn-sm { padding: 7px 12px; font-size: 11.5px; }
-
-    /* Hero */
-    .hero-wrap { padding: 18px 0 8px; }
-    .hero-card {
-      position: relative; border-radius: 26px; overflow: hidden; min-height: 470px;
-      display: flex; flex-direction: column; justify-content: flex-end;
-      box-shadow: var(--shadow-lg); background: var(--navy);
-    }
-    .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .45s ease; }
-    .hero-overlay {
-      position: absolute; inset: 0;
-      background: linear-gradient(100deg, rgba(16, 36, 68, 0.9) 0%, rgba(16, 36, 68, 0.56) 54%, rgba(16, 36, 68, 0.28) 100%);
-    }
-    .hero-content {
-      position: relative; z-index: 2; padding: 44px 42px 34px;
-      display: grid; grid-template-columns: 1.4fr 0.65fr; gap: 26px; align-items: end;
-    }
-    .hero-eyebrow {
-      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
-      background: rgba(255,255,255,0.16); backdrop-filter: blur(8px);
-      color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 12px;
-    }
-    .hero-title { font-size: clamp(27px, 4vw, 46px); line-height: 1.1; font-weight: 800; color: #fff; letter-spacing: -0.025em; margin-bottom: 12px; }
-    .hero-sub { font-size: 14.5px; color: rgba(255,255,255,0.88); max-width: 600px; margin-bottom: 20px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .hero-price-box { background: rgba(255,255,255,0.96); color: var(--ink); border-radius: 20px; padding: 18px 20px; box-shadow: 0 18px 40px rgba(0,0,0,0.22); }
-    .hero-price-lbl { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .hero-price-val { font-size: 31px; font-weight: 800; color: var(--navy); letter-spacing: -0.03em; line-height: 1.15; margin: 3px 0; }
-    .hero-price-meta { font-size: 12px; color: var(--muted); }
-    .hero-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: center; }
-    .hero-slide-btn {
-      padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line);
-      background: #fff; color: var(--navy); font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-sm);
-    }
-    .hero-slide-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-
-    /* Search Bar */
-    .search-bar {
-      margin-top: 16px; background: #fff; border: 1px solid var(--line); border-radius: 20px;
-      padding: 15px 18px; box-shadow: var(--shadow-md);
-      display: grid; grid-template-columns: 1.5fr 1fr 0.8fr auto; gap: 12px; align-items: end;
-    }
-    .field label { display: block; font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
-    .field input, .field select, .field textarea {
-      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line);
-      background: #F8FAFC; color: var(--ink); font-size: 13px; font-weight: 600; outline: none; transition: .15s;
-    }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--cyan); background: #fff; box-shadow: 0 0 0 3px rgba(28,172,224,0.14); }
-
-    /* Sections */
-    .section { padding: 52px 0 14px; }
-    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-    .eyebrow { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan-dark); margin-bottom: 5px; }
-    .section-title { font-size: clamp(22px, 3vw, 31px); font-weight: 800; color: var(--navy); letter-spacing: -0.02em; }
-    .section-sub { font-size: 13.5px; color: var(--muted); max-width: 650px; margin-top: 4px; }
-    .filter-chips { display: flex; gap: 7px; flex-wrap: wrap; }
-    .chip {
-      padding: 7px 15px; border-radius: 999px; border: 1px solid var(--line); background: #fff;
-      color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; transition: .18s;
-    }
-    .chip:hover { border-color: var(--cyan); color: var(--navy); }
-    .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-
-    /* Grids & Cards */
-    .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    .pack-card {
-      background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
-      display: flex; flex-direction: column; box-shadow: var(--shadow-sm); transition: .24s ease;
-    }
-    .pack-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: #CBD5E1; }
-    .pack-media { position: relative; height: 200px; overflow: hidden; background: var(--navy); }
-    .pack-media img { width: 100%; height: 100%; object-fit: cover; transition: .5s ease; }
-    .pack-card:hover .pack-media img { transform: scale(1.04); }
-    .pack-badges { position: absolute; top: 11px; left: 11px; right: 11px; display: flex; justify-content: space-between; gap: 8px; }
-    .badge-white { background: rgba(255,255,255,0.95); color: var(--navy); font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
-    .badge-cyan { background: var(--cyan); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
-    .badge-promo { position: absolute; bottom: 11px; left: 11px; background: #0F172A; color: #fff; font-size: 10px; font-weight: 800; padding: 4px 9px; border-radius: 8px; }
-    .pack-body { padding: 17px; display: flex; flex-direction: column; flex: 1; gap: 10px; }
-    .pack-title { font-size: 15px; font-weight: 800; color: var(--navy); line-height: 1.3; }
-    .pack-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #F1F5F9; color: #334155; }
-    .pack-foot { margin-top: auto; padding-top: 13px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .pack-price-lbl { font-size: 10px; font-weight: 700; color: var(--subtle); text-transform: uppercase; }
-    .pack-price { font-size: 19px; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; }
-
-    /* Stats */
-    .stats-strip {
-      margin-top: 40px; border-radius: 24px; padding: 32px 24px;
-      background: linear-gradient(135deg, var(--navy) 0%, var(--indigo) 60%, #155E75 100%);
-      color: #fff; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; text-align: center; box-shadow: var(--shadow-md);
-    }
-    .stat-num { font-size: 31px; font-weight: 800; color: #7DD3FC; }
-    .stat-lbl { font-size: 12.5px; color: rgba(255,255,255,0.88); font-weight: 600; margin-top: 3px; }
-
-    /* Visas */
-    .visa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .visa-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 17px; display: flex; flex-direction: column; gap: 9px; box-shadow: var(--shadow-sm); }
-    .visa-country { font-size: 10.5px; font-weight: 800; color: var(--cyan-dark); text-transform: uppercase; letter-spacing: 0.05em; }
-    .visa-name { font-size: 13.5px; font-weight: 800; color: var(--navy); line-height: 1.35; }
-    .visa-docs { font-size: 11.5px; color: var(--muted); list-style: none; display: flex; flex-direction: column; gap: 3px; }
-    .visa-docs li::before { content: "• "; color: var(--emerald); font-weight: 800; }
-
-    /* Feature Split Boxes */
-    .split-box {
-      background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 26px;
-      box-shadow: var(--shadow-md); display: grid; grid-template-columns: 1fr 1.25fr; gap: 26px; align-items: start;
-    }
-    .two-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    .surface-box { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 24px; box-shadow: var(--shadow-sm); }
-    .check-pills { display: flex; flex-wrap: wrap; gap: 7px; }
-    .check-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px; border: 1px solid var(--line); background: #F8FAFC; font-size: 11.5px; font-weight: 700; cursor: pointer; }
-    .check-pill input { accent-color: var(--cyan); }
-
-    /* Blog & Reviews */
-    .blog-grid, .reviews-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .blog-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); cursor: pointer; transition: .2s; }
-    .blog-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
-    .blog-card img { width: 100%; height: 140px; object-fit: cover; }
-    .blog-card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .review-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 17px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 9px; }
-    .stars { color: #F59E0B; font-size: 13px; letter-spacing: 1px; }
-    .avatar { width: 34px; height: 34px; border-radius: 999px; background: #E0F2FE; color: var(--navy); display: grid; place-items: center; font-weight: 800; font-size: 11.5px; }
-
-    /* Footer */
-    .site-footer { margin-top: 60px; background: linear-gradient(180deg, var(--navy) 0%, #0D203D 100%); color: #CBD5E1; padding: 46px 0 22px; }
-    .footer-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.2fr; gap: 26px; margin-bottom: 28px; }
-    .footer-title { color: #fff; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 11px; }
-    .footer-links { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
-    .footer-links a:hover { color: #7DD3FC; }
-    .footer-bottom { padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; }
-
-    /* Modal */
-    .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(15,23,42,0.65); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 14px; }
-    .modal-backdrop.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 22px; max-width: 980px; width: 100%; max-height: 92vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); }
-    .modal-head { padding: 14px 20px; background: #F8FAFC; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
-    .close-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 18px; cursor: pointer; display: grid; place-items: center; }
-    .sim-grid { display: grid; grid-template-columns: 1.2fr 0.9fr; gap: 20px; }
-    .hotel-opt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 7px; }
-    .hotel-opt.active { border-color: var(--cyan); background: #F0F9FF; }
-    .itin-day { padding: 9px 12px; border-radius: 11px; border: 1px solid var(--line); margin-bottom: 7px; background: #F8FAFC; }
-    .total-box { background: var(--navy); color: #fff; border-radius: 16px; padding: 15px; margin-bottom: 12px; }
-    .total-val { font-size: 27px; font-weight: 800; color: #7DD3FC; }
-    .rule-note { font-size: 11px; background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; padding: 7px 10px; border-radius: 9px; font-weight: 600; margin-bottom: 10px; }
-    .track-result { margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid #BAE6FD; background: #F0F9FF; font-size: 12.5px; }
-
-    /* Floating WhatsApp */
-    .wa-fab { position: fixed; right: 20px; bottom: 20px; z-index: 60; width: 54px; height: 54px; border-radius: 999px; background: #10B981; color: #fff; border: none; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 12px 28px rgba(16,185,129,0.42); }
-    .wa-panel { position: fixed; right: 20px; bottom: 84px; z-index: 60; width: 290px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow-lg); display: none; }
-    .wa-panel.open { display: block; }
-    .wa-link { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: #F0FDF4; border: 1px solid #BBF7D0; font-size: 12px; font-weight: 700; color: #065F46; margin-top: 6px; }
-    .toast { position: fixed; left: 20px; bottom: 20px; z-index: 99; padding: 12px 18px; border-radius: 12px; background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; box-shadow: var(--shadow-lg); display: none; }
-    .toast.show { display: block; }
-
-    @media (max-width: 1024px) {
-      .cards-grid, .visa-grid { grid-template-columns: repeat(2, 1fr); }
-      .reviews-grid, .blog-grid { grid-template-columns: repeat(2, 1fr); }
-      .hero-content, .split-box, .sim-grid, .two-col-grid { grid-template-columns: 1fr; }
-      .search-bar { grid-template-columns: 1fr 1fr; }
-      .footer-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 640px) {
-      .cards-grid, .visa-grid, .reviews-grid, .blog-grid, .stats-strip, .search-bar, .footer-grid { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
-      .hero-content { padding: 28px 20px 22px; }
-    }
-  </style>
+  <link rel="stylesheet" href="./assets/site/site.css" />
 </head>
 <body>
-  <!-- Utility Bar -->
-  <div class="utility-bar">
-    <div class="container utility-inner">
-      <div class="utility-group">
-        <strong>Agadir &amp; Casablanca</strong>
-        <span>0661 90 54 96 · 0600 90 01 01</span>
-        <span>b2b@travelino.ma</span>
-      </div>
-      <div class="utility-group">
-        <span class="utility-pill"><span class="sync-dot"></span> <span id="syncStatusText">Sync CRM</span></span>
-        <div class="lang-group">
-          <button class="lang-btn active" data-lang="fr" onclick="setLang('fr')">FR</button>
-          <button class="lang-btn" data-lang="ar" onclick="setLang('ar')">العربية</button>
-          <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div id="siteChromeTop"></div>
 
-  <!-- Header -->
-  <header class="site-header">
-    <div class="container nav-inner">
-      <a href="#top" class="brand"><span class="brand-mark">TL</span><span>Travelino</span></a>
-      <nav class="nav-links">
-        <a href="#packs" data-i18n="nav_packs">Voyages</a>
-        <a href="#packs" onclick="setPackFilter('Packs Omra / Hajj')" data-i18n="nav_omra">Omra</a>
-        <a href="#packs" onclick="setPackFilter('Packs Nationaux')" data-i18n="nav_nat">Maroc</a>
-        <a href="#visas" data-i18n="nav_visas">Visas</a>
-        <a href="#sur-mesure" data-i18n="nav_fit">Sur-Mesure</a>
-        <a href="#suivi" data-i18n="nav_track">Suivi</a>
-        <a href="#b2b" data-i18n="nav_b2b">B2B</a>
-        <a href="#blog" data-i18n="nav_blog">Guides</a>
-      </nav>
-      <a href="#sur-mesure" class="btn btn-primary" data-i18n="cta_quote">Demander un Devis</a>
-    </div>
-  </header>
-
-  <main id="top">
+  <main>
     <!-- Hero -->
     <section class="hero-wrap">
       <div class="container">
@@ -314,167 +28,91 @@
             <div>
               <div class="hero-eyebrow" id="heroEyebrow">TURQUIE · BEST-SELLER</div>
               <h1 class="hero-title" id="heroTitle">Voyagez avec une agence transparente, connectée et humaine</h1>
-              <p class="hero-sub" id="heroSub">Séjours organisés, Omra 1448H, circuits Maroc et visas express — tarifs réels synchronisés en direct.</p>
+              <p class="hero-sub" id="heroSub">Séjours organisés, Omra 1448H, circuits Maroc et visas express — chaque service a sa propre page claire.</p>
               <div class="hero-actions">
-                <a href="#packs" class="btn btn-primary" data-i18n="hero_cta1">Voir les offres &amp; tarifs</a>
-                <a href="#visas" class="btn btn-ghost" data-i18n="hero_cta2">Catalogue Visas</a>
-                <a href="#suivi" class="btn btn-ghost" data-i18n="nav_track_cta">Suivre mon dossier</a>
+                <a href="./voyages.html" class="btn btn-primary btn-lg" data-i18n="hero_cta1">Voir les voyages</a>
+                <a href="./visas.html" class="btn btn-ghost btn-lg" data-i18n="hero_cta2">Catalogue Visas</a>
+                <a href="./suivi.html" class="btn btn-ghost btn-lg" data-i18n="nav_track_cta">Suivre mon dossier</a>
               </div>
             </div>
             <div class="hero-price-box">
-              <div class="hero-price-lbl" id="heroPriceLbl" data-i18n="from">À partir de</div>
-              <div class="hero-price-val" id="heroPriceVal">8 050 DH</div>
-              <div class="hero-price-meta" id="heroPriceMeta">par personne · Simulateur famille</div>
+              <div class="hero-price-lbl" data-i18n="from">À partir de</div>
+              <div class="hero-price-val" id="heroPriceVal">8 090 DH</div>
+              <div class="hero-price-meta" id="heroPriceMeta">par personne · Départs confirmés</div>
             </div>
           </div>
         </div>
         <div class="hero-pills" id="heroPills"></div>
 
-        <!-- Search -->
-        <div class="search-bar">
-          <div class="field"><label data-i18n="srch_dest">Destination / mot-clé</label><input id="searchQuery" type="text" placeholder="Istanbul, Dubaï, Omra, Merzouga..." oninput="renderPacks()" /></div>
+        <!-- Quick Search → navigates to voyages.html -->
+        <form class="search-bar" onsubmit="goSearch(event)">
+          <div class="field"><label data-i18n="srch_dest">Destination / mot-clé</label><input id="homeQ" type="text" placeholder="Istanbul, Dubaï, Omra, Merzouga..." /></div>
           <div class="field">
             <label data-i18n="srch_cat">Catégorie</label>
-            <select id="searchCat" onchange="setPackFilter(this.value)">
-              <option value="ALL" data-i18n="f_all">Toutes</option>
-              <option value="Packs Internationaux" data-i18n="f_intl">International</option>
-              <option value="Packs Omra / Hajj" data-i18n="f_omra">Omra</option>
-              <option value="Packs Nationaux" data-i18n="f_nat">National Maroc</option>
+            <select id="homeCat">
+              <option value="ALL">Toutes</option>
+              <option value="Packs Internationaux">International</option>
+              <option value="Packs Omra / Hajj">Omra &amp; Hajj</option>
+              <option value="Packs Nationaux">National Maroc</option>
             </select>
           </div>
-          <div class="field"><label data-i18n="srch_budget">Budget max (DH)</label><input id="searchMaxPrice" type="number" min="0" step="500" placeholder="15000" oninput="renderPacks()" /></div>
-          <button class="btn btn-navy" onclick="document.getElementById('packs').scrollIntoView({behavior:'smooth'})" data-i18n="srch_btn">Rechercher</button>
+          <div class="field"><label data-i18n="srch_budget">Budget max (DH)</label><input id="homeMax" type="number" min="0" step="500" placeholder="15000" /></div>
+          <button type="submit" class="btn btn-navy" data-i18n="srch_btn">Rechercher</button>
+        </form>
+
+        <!-- 4 Simple Service Shortcuts -->
+        <div class="shortcut-grid">
+          <a href="./voyages.html?cat=Packs%20Internationaux" class="shortcut-card">
+            <div class="shortcut-icon">INT</div>
+            <strong>Voyages Organisés</strong>
+            <span>Istanbul, Dubaï, Tunisie, Égypte &amp; Asie avec simulateur chambre.</span>
+          </a>
+          <a href="./voyages.html?cat=Packs%20Omra%20%2F%20Hajj" class="shortcut-card">
+            <div class="shortcut-icon">OMR</div>
+            <strong>Omra 1448H</strong>
+            <span>Départs directs Casablanca — Rajab, Chaâbane &amp; Ramadan.</span>
+          </a>
+          <a href="./voyages.html?cat=Packs%20Nationaux" class="shortcut-card">
+            <div class="shortcut-icon">MAR</div>
+            <strong>Circuits Maroc</strong>
+            <span>Nord, Rif &amp; Merzouga · Multi-départs avec CIN uniquement.</span>
+          </a>
+          <a href="./visas.html" class="shortcut-card">
+            <div class="shortcut-icon">VIS</div>
+            <strong>Service Visas Express</strong>
+            <span>Émirats, Arabie Saoudite, Égypte, Bahreïn &amp; Qatar en quelques clics.</span>
+          </a>
         </div>
       </div>
     </section>
 
-    <!-- Packs -->
-    <section class="section" id="packs">
+    <!-- Featured Packs (Top 3 only — clean!) -->
+    <section class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow" data-i18n="packs_eye">NOS PACKS OFFICIELS · LIVE CRM</div>
-            <h2 class="section-title" data-i18n="packs_title">Programmes organisés &amp; départs confirmés</h2>
-            <p class="section-sub" data-i18n="packs_sub">Choisissez un voyage, simulez votre tarif par chambre (Single/Double/Triple/Quad) ou groupe de départ, et partagez le lien direct.</p>
+            <div class="eyebrow">SÉLECTION DU MOMENT</div>
+            <h2 class="section-title">Nos voyages phares</h2>
+            <p class="section-sub">Un aperçu rapide — consultez tout le catalogue et filtrez par destination ou budget sur la page Voyages.</p>
           </div>
-          <div class="filter-chips" id="packFilterChips">
-            <button class="chip active" data-cat="ALL" onclick="setPackFilter('ALL')" data-i18n="f_all">Tous</button>
-            <button class="chip" data-cat="Packs Internationaux" onclick="setPackFilter('Packs Internationaux')" data-i18n="f_intl">International</button>
-            <button class="chip" data-cat="Packs Omra / Hajj" onclick="setPackFilter('Packs Omra / Hajj')" data-i18n="f_omra">Omra</button>
-            <button class="chip" data-cat="Packs Nationaux" onclick="setPackFilter('Packs Nationaux')" data-i18n="f_nat">National Maroc</button>
-          </div>
+          <a href="./voyages.html" class="btn btn-ghost" data-i18n="btn_see_all">Voir tout →</a>
         </div>
-        <div class="cards-grid" id="packsGrid"></div>
-
+        <div class="cards-grid" id="homePacksGrid"></div>
         <div class="stats-strip" id="statsStrip"></div>
       </div>
     </section>
 
-    <!-- Visas -->
-    <section class="section" id="visas">
+    <!-- Featured Visas (Top 3 only) -->
+    <section class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow" data-i18n="visa_eye">SERVICE VISAS EXPRESS</div>
-            <h2 class="section-title" data-i18n="visa_title">Tous nos types de visas</h2>
-            <p class="section-sub" data-i18n="visa_sub">Nomination officielle, délai, tarif public et pièces justificatives. Joignez le nom de votre pièce et envoyez votre demande.</p>
+            <div class="eyebrow">VISAS EXPRESS</div>
+            <h2 class="section-title">Visas les plus demandés</h2>
           </div>
-          <div class="filter-chips" id="visaCountryChips"></div>
+          <a href="./visas.html" class="btn btn-ghost" data-i18n="btn_see_all">Voir tout →</a>
         </div>
-        <div class="visa-grid" id="visasGrid"></div>
-      </div>
-    </section>
-
-    <!-- FIT Sur-Mesure -->
-    <section class="section" id="sur-mesure">
-      <div class="container">
-        <div class="split-box">
-          <div>
-            <div class="eyebrow" data-i18n="fit_eye">VOYAGES À LA CARTE (FIT)</div>
-            <h2 class="section-title" data-i18n="fit_title">Construisez votre voyage sur-mesure</h2>
-            <p class="section-sub" style="margin-top:8px" data-i18n="fit_sub">Lune de miel, déplacement d’affaires, famille VIP ou combiné multi-pays selon votre budget exact.</p>
-            <div style="margin-top:16px; display:flex; flex-direction:column; gap:7px; font-size:13px; color:var(--muted);">
-              <div>- <span data-i18n="fit_b1">Réponse rapide sous 2h ouvrées (Agadir &amp; Casablanca)</span></div>
-              <div>- <span data-i18n="fit_b2">Accès tarifs B2B directs sur les meilleurs hôtels &amp; DMC</span></div>
-              <div>- <span data-i18n="fit_b3">Suivi dossier complet directement dans notre CRM</span></div>
-            </div>
-          </div>
-          <form onsubmit="submitFitLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:11px;">
-            <div class="field"><label data-i18n="lbl_name">Nom complet *</label><input id="fitName" required /></div>
-            <div class="field"><label data-i18n="lbl_phone">Téléphone / WhatsApp *</label><input id="fitPhone" required placeholder="+212 6..." /></div>
-            <div class="field"><label data-i18n="lbl_dest">Destination *</label><input id="fitDest" required placeholder="Malaisie, Dubaï..." /></div>
-            <div class="field"><label data-i18n="lbl_pax">Voyageurs</label><input id="fitPax" type="number" min="1" value="2" /></div>
-            <div class="field"><label data-i18n="lbl_dep">Départ souhaité</label><input id="fitDepart" type="date" /></div>
-            <div class="field"><label data-i18n="lbl_budget">Budget (DH)</label><input id="fitBudget" type="number" min="0" step="500" /></div>
-            <div class="field" style="grid-column:1/-1;">
-              <label data-i18n="lbl_svcs">Services</label>
-              <div class="check-pills">
-                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Vols" checked /> Vols</label>
-                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Hôtel" checked /> Hôtel</label>
-                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Transfert" /> Transfert</label>
-                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Excursions" /> Excursions</label>
-                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Visa" /> Visa</label>
-                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Assurance" /> Assurance</label>
-              </div>
-            </div>
-            <div class="field" style="grid-column:1/-1;"><label data-i18n="lbl_note">Précisions</label><textarea id="fitNote" rows="2"></textarea></div>
-            <div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary" data-i18n="fit_send">Envoyer ma demande</button></div>
-          </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- Suivi de Réservation & Devenir Partenaire B2B -->
-    <section class="section" id="suivi">
-      <div class="container">
-        <div class="two-col-grid">
-          <div class="surface-box">
-            <div class="eyebrow" data-i18n="trk_eye">ESPACE CLIENT</div>
-            <h2 class="section-title" style="font-size:24px" data-i18n="trk_title">Suivi de réservation</h2>
-            <p class="section-sub" data-i18n="trk_sub">Entrez votre référence dossier (ex: RES-2642) et les 4 derniers chiffres de votre téléphone.</p>
-            <form onsubmit="lookupReservation(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;">
-              <div class="field"><label data-i18n="trk_ref">Réf. Dossier *</label><input id="trkRef" required placeholder="RES-NAT-01" /></div>
-              <div class="field"><label data-i18n="trk_tel">4 derniers chiffres tél. *</label><input id="trkTel" required maxlength="4" placeholder="0004" /></div>
-              <div style="grid-column:1/-1;"><button type="submit" class="btn btn-navy" data-i18n="trk_btn">Consulter mon dossier</button></div>
-            </form>
-            <div id="trkOutput"></div>
-          </div>
-
-          <div class="surface-box" id="b2b">
-            <div class="eyebrow" data-i18n="b2b_eye">RÉSEAU AGENCES &amp; TO</div>
-            <h2 class="section-title" style="font-size:24px" data-i18n="b2b_title">Devenir partenaire B2B</h2>
-            <p class="section-sub" data-i18n="b2b_sub">Revendez nos packs ou proposez vos produits : votre demande est transmise directement au service B2B.</p>
-            <form onsubmit="submitB2bLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;">
-              <div class="field"><label data-i18n="b2b_ag">Nom de l’agence *</label><input id="b2bAgency" required /></div>
-              <div class="field"><label>ICE *</label><input id="b2bIce" required placeholder="15 chiffres" /></div>
-              <div class="field"><label data-i18n="b2b_city">Ville *</label><input id="b2bCity" required placeholder="Casablanca, Agadir..." /></div>
-              <div class="field">
-                <label data-i18n="b2b_role">Collaboration</label>
-                <select id="b2bRole">
-                  <option value="Revendeur B2B">Revendeur B2B</option>
-                  <option value="Fournisseur / TO">Fournisseur / TO</option>
-                  <option value="Revendeur & Fournisseur">Les deux</option>
-                </select>
-              </div>
-              <div class="field"><label data-i18n="lbl_phone">Téléphone *</label><input id="b2bPhone" required placeholder="+212 6..." /></div>
-              <div class="field"><label>Email *</label><input id="b2bEmail" type="email" required placeholder="contact@agence.ma" /></div>
-              <div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary" data-i18n="b2b_send">Envoyer la demande B2B</button></div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Blog & Guides -->
-    <section class="section" id="blog">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <div class="eyebrow" data-i18n="blg_eye">NOS STORIES &amp; GUIDES VOYAGE</div>
-            <h2 class="section-title" data-i18n="blg_title">Conseils pratiques avant de partir</h2>
-          </div>
-        </div>
-        <div class="blog-grid" id="blogGrid"></div>
+        <div class="visa-grid" id="homeVisasGrid"></div>
       </div>
     </section>
 
@@ -483,8 +121,8 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow" data-i18n="rev_eye">AVIS GOOGLE 5★ VÉRIFIÉS</div>
-            <h2 class="section-title" data-i18n="rev_title">Ce que disent nos voyageurs</h2>
+            <div class="eyebrow">AVIS GOOGLE 5★ VÉRIFIÉS</div>
+            <h2 class="section-title">Ce que disent nos voyageurs</h2>
           </div>
           <span class="chip" style="cursor:default; color:var(--navy); font-weight:800;">4.9/5 · 242 avis</span>
         </div>
@@ -492,202 +130,40 @@
       </div>
     </section>
 
-    <!-- Offices -->
-    <section class="section" id="agences">
+    <!-- Clean CTA Strip -->
+    <section class="section">
       <div class="container">
-        <div class="section-head">
+        <div class="cta-strip">
           <div>
-            <div class="eyebrow">AGADIR &amp; CASABLANCA</div>
-            <h2 class="section-title" data-i18n="off_title">Nos 2 agences physiques</h2>
+            <h3>Besoin d’un voyage sur-mesure ou de suivre votre dossier ?</h3>
+            <p>Nos équipes d’Agadir et Casablanca vous répondent rapidement sur WhatsApp ou via nos formulaires dédiés.</p>
           </div>
-          <a href="mailto:b2b@travelino.ma" class="btn btn-navy">b2b@travelino.ma</a>
-        </div>
-        <div class="two-col-grid">
-          <div class="surface-box">
-            <span class="badge-cyan">Siège Social · Agadir</span>
-            <h3 style="color:var(--navy); font-size:18px; margin-top:10px">Agence Travelino — Agadir</h3>
-            <p style="font-size:13px; color:var(--muted); margin-top:4px">Rue El Maader, Imm Lkheir, 2ème étage, Bureau 13, Cité Salam, Agadir 80026</p>
-            <div style="font-size:13px; font-weight:700; color:var(--navy); margin-top:6px">+212 661 90 54 96 · +212 661 53 76 78 · +212 600 90 01 01</div>
-          </div>
-          <div class="surface-box">
-            <span class="badge-cyan" style="background:var(--navy)">Succursale · Casablanca</span>
-            <h3 style="color:var(--navy); font-size:18px; margin-top:10px">Agence Travelino — Casablanca</h3>
-            <p style="font-size:13px; color:var(--muted); margin-top:4px">96 Boulevard Anfa, Bureau 93, Casablanca</p>
-            <div style="font-size:13px; font-weight:700; color:var(--navy); margin-top:6px">+212 661 43 35 85 · +212 661 43 87 98</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap">
+            <a href="./sur-mesure.html" class="btn btn-primary">Voyage Sur-Mesure</a>
+            <a href="./suivi.html" class="btn btn-ghost">Suivi &amp; B2B</a>
+            <a href="./contact.html" class="btn btn-wa">Nos Agences</a>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div>
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="brand-mark" style="background:#fff;color:var(--navy)">TL</span><strong style="color:#fff;font-size:19px">Travelino</strong></div>
-          <p style="font-size:12.5px" data-i18n="ft_desc">Agence de voyages au Maroc spécialisée dans les voyages organisés, Omra 1448H, circuits nationaux et voyages sur-mesure.</p>
-        </div>
-        <div>
-          <div class="footer-title" data-i18n="ft_nav">Navigation</div>
-          <ul class="footer-links">
-            <li><a href="#packs" data-i18n="nav_packs">Voyages</a></li>
-            <li><a href="#visas" data-i18n="nav_visas">Visas</a></li>
-            <li><a href="#sur-mesure" data-i18n="nav_fit">Sur-Mesure</a></li>
-            <li><a href="#suivi" data-i18n="nav_track">Suivi</a></li>
-            <li><a href="#b2b" data-i18n="nav_b2b">B2B</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="footer-title">WhatsApp</div>
-          <ul class="footer-links">
-            <li><a href="https://wa.me/212661905496" target="_blank">+212 661 90 54 96</a></li>
-            <li><a href="https://wa.me/212661537678" target="_blank">+212 661 53 76 78</a></li>
-            <li><a href="https://wa.me/212661433585" target="_blank">+212 661 43 35 85</a></li>
-            <li><a href="https://wa.me/212600900101" target="_blank">+212 600 90 01 01</a></li>
-          </ul>
-        </div>
-        <div>
-          <div class="footer-title" data-i18n="ft_legal">Informations Légales</div>
-          <ul class="footer-links" style="font-size:12px">
-            <li>STE AGENCE TRAVELINO S.A.R.L</li>
-            <li>RC : 59811 · IF : 65971133</li>
-            <li>ICE : 003502262000055</li>
-            <li>contact@travelino.ma</li>
-          </ul>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2026 Agence Travelino · Agadir &amp; Casablanca</span>
-        <a href="./index.html" style="opacity:0.78; font-weight:700; text-decoration:underline;" data-i18n="ft_crm">Accès Espace CRM Équipe</a>
-      </div>
-    </div>
-  </footer>
+  <div id="siteChromeBottom"></div>
 
-  <!-- Modal -->
-  <div class="modal-backdrop" id="siteModal" onclick="if(event.target===this) closeSiteModal()">
-    <div class="modal-box">
-      <div class="modal-head">
-        <strong id="siteModalTitle" style="color:var(--navy); font-size:15.5px">Détails</strong>
-        <div style="display:flex; gap:8px; align-items:center">
-          <button id="siteModalShareBtn" class="btn btn-ghost btn-sm" style="display:none" onclick="copyShareLink()">Copier le lien</button>
-          <button class="close-btn" onclick="closeSiteModal()" aria-label="Fermer">×</button>
-        </div>
-      </div>
-      <div class="modal-body" id="siteModalBody"></div>
-    </div>
-  </div>
-
-  <!-- WhatsApp Floating -->
-  <div class="wa-panel" id="waPanel">
-    <strong style="font-size:13px; color:var(--navy)">WhatsApp Travelino</strong>
-    <a class="wa-link" href="https://wa.me/212661905496" target="_blank"><span>Agadir — Ligne 1</span><span>0661 90 54 96</span></a>
-    <a class="wa-link" href="https://wa.me/212661537678" target="_blank"><span>Agadir — Ligne 2</span><span>0661 53 76 78</span></a>
-    <a class="wa-link" href="https://wa.me/212661433585" target="_blank"><span>Casablanca</span><span>0661 43 35 85</span></a>
-    <a class="wa-link" href="https://wa.me/212600900101" target="_blank"><span>B2B &amp; Direction</span><span>0600 90 01 01</span></a>
-  </div>
-  <button class="wa-fab" onclick="document.getElementById('waPanel').classList.toggle('open')" title="WhatsApp">WA</button>
-  <div class="toast" id="siteToast"></div>
-
+  <script src="./assets/site/site.js"></script>
   <script>
-    const PUBLIC_SITE_SYNC_KEY = 'travelino_public_site_sync_v1';
-    const PUBLIC_SITE_LEADS_KEY = 'travelino_site_leads_queue_v1';
-
-    const FALLBACK_DATA = {
-      syncedLabel: 'Catalogue officiel',
-      stats: { travelers: '2 999+', trips: '208+', rating: '4.9 / 5', cities: '2 VILLES' },
-      heroSlides: [
-        { label: 'Istanbul RAM', img: './assets/site/hero_istanbul.jpg', eyebrow: 'TURQUIE · BEST-SELLER', title: 'Istanbul — 8 Jours / 7 Nuits avec Royal Air Maroc', sub: 'Vol direct Casablanca, bagages complets, excursions incluses et hôtels 4★ & 5★.', price: '8 050 DH', meta: 'par personne · Départs confirmés' },
-        { label: 'Dubaï RAM', img: './assets/site/hero_dubai.jpg', eyebrow: 'ÉMIRATS · VISA INCLUS', title: 'Dubaï — Luxe, Marina & Safari Désert BBQ', sub: 'Vols directs, visa Émirats inclus, City Tour et hébergements sélectionnés.', price: '10 900 DH', meta: 'par personne · Visa inclus' },
-        { label: 'Omra 1448H', img: './assets/site/hero_omra.jpg', eyebrow: 'OMRA CHAÂBANE & RAMADAN', title: 'Omra 1448H — Départs directs Casablanca', sub: 'Saudia, Flynas et Royal Air Maroc · Hôtels proches des deux Lieux Saints.', price: '14 200 DH', meta: 'par personne · Accompagnement complet' },
-        { label: 'Tunisie Sousse', img: './assets/site/hero_tunisie.jpg', eyebrow: 'TUNISIE · DEMI-PENSION', title: 'Tunisie Sousse — 8 Jours / 7 Nuits avec Nouvelair', sub: 'Départ Rabat-Salé, demi-pension incluse et hôtels en bord de mer.', price: '5 900 DH', meta: 'par personne · Vols A/R inclus' },
-        { label: 'National Maroc', img: './assets/site/hero_merzouga.jpg', eyebrow: 'CIRCUITS NATIONAUX MAROC', title: 'Nord, Rif & Merzouga — Multi-départs Maroc', sub: 'Ramassage Agadir, Marrakech, Casa, Rabat, Fès & Meknès.', price: '1 150 DH', meta: 'par personne · CIN uniquement' }
-      ],
-      reviews: [
-        { initials: 'AC', name: 'Amine Chraibi', branch: 'Agence Agadir', trip: 'Omra + Dubaï', text: 'Le combiné Omra + Dubaï avec Emirates était tout simplement parfait. Transferts ponctuels et accompagnement chaleureux.' },
-        { initials: 'NB', name: 'Nadia Berrada', branch: 'Agence Casablanca', trip: 'Tunisie Sousse', text: 'Super vacances en famille à Sousse ! Le calcul tarif famille était très clair dès la réservation.' },
-        { initials: 'OI', name: 'Omar Idrissi', branch: 'Agence Agadir', trip: 'Omra + Istanbul', text: 'Deux destinations en un seul voyage sans stress. Équipe professionnelle, honnête et transparente.' },
-        { initials: 'FM', name: 'Fatima Zahra M.', branch: 'Agence Agadir', trip: 'Istanbul RAM', text: 'Troisième voyage avec Travelino et toujours la même qualité de service et de suivi.' }
-      ],
-      blogPosts: [
-        { id: 'BLG-1', tag: 'Guide Turquie', img: './assets/site/hero_istanbul.jpg', title: 'Première fois à Istanbul : 5 quartiers incontournables & budget', summary: 'Sultanahmet, Balat, Taksim, Ortaköy et Kadıköy : optimiser vos 7 nuits et vos excursions.' },
-        { id: 'BLG-2', tag: 'Omra 1448H', img: './assets/site/hero_omra.jpg', title: 'Préparer sa Omra sereinement : visa Nusuk & choix hôtels', summary: 'Documents, bagages, distance du Haram et conseils pratiques pour le départ de Casablanca.' },
-        { id: 'BLG-3', tag: 'Dubaï Express', img: './assets/site/hero_dubai.jpg', title: 'Visa Émirats & Safari Désert : guide pratique 2027', summary: 'Délais 48-72h, garanties et activités idéales pour couples et familles.' },
-        { id: 'BLG-4', tag: 'Maroc National', img: './assets/site/hero_merzouga.jpg', title: 'Merzouga & Nord Maroc : choisir son groupe de départ', summary: 'Ramassages multi-villes (Agadir, Marrakech, Casa, Rabat, Fès) avec CIN uniquement.' }
-      ],
-      packs: [
-        { id: 1, name: 'ISTANBUL DEC 2026 07N - ROYAL AIR MAROC', cat: 'Packs Internationaux', dest: 'IST', durationNights: 7, priceNum: 8050, promo: 'Best-Seller', departures: [{ depart: '15/01/2027', retour: '22/01/2027', nights: 7 }], hotels: [{ name: 'GRAND ASIYAN HOTEL', stars: '4*', mealShort: 'PDJ', mealFull: 'Petit-déj.', single: 10900, double: 8050, triple: 7850, enf4_11: 5900, enf2_4: 3800, bebe: 1200 }], excursions: [{ name: 'Sapanca & Maşukiye', price: 450 }, { name: 'Îles des Princes', price: 400 }], excursionForfaits: [{ title: 'Pack 2 Excursions Promo', price: 750 }], itinerary: [{ day: 'JOUR 01', title: 'Casablanca → Istanbul', titleAr: 'الدار البيضاء ← إسطنبول', desc: 'Vol direct Royal Air Maroc et transfert hôtel.', descAr: 'رحلة مباشرة والتوجه إلى الفندق.' }] },
-        { id: 2, name: 'DUBAI JAN 2027 07N - ROYAL AIR MAROC', cat: 'Packs Internationaux', dest: 'DXB', durationNights: 7, priceNum: 10900, promo: 'Visa Inclus', departures: [{ depart: '18/01/2027', retour: '25/01/2027', nights: 7 }], hotels: [{ name: 'GOLDEN TULIP MEDIA', stars: '4*', mealShort: 'PDJ', mealFull: 'Petit-déj.', single: 14200, double: 10900, triple: 10600, enf4_11: 8200, enf2_4: 4500, bebe: 1500 }], excursions: [{ name: 'Safari Désert BBQ', price: 650 }], excursionForfaits: [], itinerary: [] },
-        { id: 3, name: 'TUNISIE SOUSSE JAN 2027 07N - NOUVELAIR', cat: 'Packs Internationaux', dest: 'TUN', durationNights: 7, priceNum: 5900, promo: 'Demi-pension', departures: [{ depart: '24/01/2027', retour: '31/01/2027', nights: 7 }], hotels: [{ name: 'EL KSAR RESORT', stars: '4*', mealShort: 'DP', mealFull: 'Demi-pension', single: 7600, double: 5900, triple: 5650, enf4_11: 4200, enf2_4: 2800, bebe: 900 }], excursions: [], excursionForfaits: [], itinerary: [] },
-        { id: 4, name: 'OMRA 1448H CHAÂBANE & RAMADAN — DIRECT', cat: 'Packs Omra / Hajj', dest: 'OMR', durationNights: 14, priceNum: 14200, promo: 'Garanti', departures: [{ depart: '20/01/2027', retour: '03/02/2027', nights: 14 }], hotels: [{ name: 'Médine + Makkah 4*', stars: '4*', mealShort: 'LS', mealFull: 'Logement seul', single: 19500, double: 14200, triple: 13200, quad: 12500, enf4_11: 11200, enf2_4: 7500, bebe: 3200 }], excursions: [], excursionForfaits: [], itinerary: [] },
-        { id: 5, name: 'MALAISIE & BALI 13N — COMBINÉ ASIE', cat: 'Packs Internationaux', dest: 'KLB', durationNights: 13, priceNum: 21300, promo: '4★ & 5★', departures: [{ depart: '10/02/2027', retour: '23/02/2027', nights: 13 }], hotels: [{ name: 'KL + Bali Resort', stars: '4*', mealShort: 'PDJ', mealFull: 'Petit-déj.', single: 27900, double: 21300, triple: 20500, enf4_11: 16900, enf2_4: 11500, bebe: 4200 }], excursions: [], excursionForfaits: [], itinerary: [] },
-        { id: 901, name: 'NORD & RIF 2026 04N — TANGER & CHEFCHAOUEN', cat: 'Packs Nationaux', dest: 'NRD', durationNights: 4, priceNum: 1650, promo: 'National', departures: [{ depart: '15/01/2027', retour: '19/01/2027', nights: 4 }], hotels: [], nationalGroups: [{ id: 'NG-901-1', name: 'Départ Sud (Agadir + Marrakech)', mode: 'Autocar 51 pl.', seatsLeft: 22, pickupCities: ['Agadir — Massira', 'Marrakech — Gare'], priceDouble: 1950, priceSingle: 2550, priceChild: 1450 }, { id: 'NG-901-2', name: 'Départ Axe (Casa + Mohammedia + Rabat)', mode: 'Autocar 51 pl.', seatsLeft: 18, pickupCities: ['Casablanca — Casa Voyageurs', 'Rabat — Ville'], priceDouble: 1850, priceSingle: 2450, priceChild: 1350 }], excursions: [], excursionForfaits: [], itinerary: [] }
-      ],
-      visas: [
-        { id: 'UAE-30J-GAR-AD', dest: 'DXB', country: 'EMIRATS ARABES UNIS', autoName: 'UAE · Tourisme 30 Jours Adulte (Avec garantie)', b2c: 1500, delay: '48h - 72h', centre: 'En ligne', docs: ['Passeport valide ≥ 6 mois', 'Photo biométrique'] },
-        { id: 'KSA-OMR-1Y', dest: 'OMR', country: 'ARABIE SAOUDITE', autoName: 'KSA · Visa Omra / Tourisme e-Visa 1 an', b2c: 1650, delay: '24h - 72h', centre: 'Plateforme Nusuk', docs: ['Passeport valide ≥ 6 mois', 'Photo fond blanc'] },
-        { id: 'EGY-30J', dest: 'EGY', country: 'EGYPTE', autoName: 'EGY · Visa Tourisme 30 Jours Simple Entrée', b2c: 950, delay: '5 - 7 jours', centre: 'Consulat', docs: ['Passeport valide ≥ 6 mois', 'Relevé bancaire'] },
-        { id: 'SCH-90J', dest: 'SCH', country: 'SCHENGEN', autoName: 'SCH · Dossier Schengen 90 Jours', b2c: 1200, delay: '10 - 15 jours', centre: 'BLS / TLS / VFS', docs: ['Passeport', 'Attestation de travail', 'Relevés 3 mois'] }
-      ],
-      tracking: []
-    };
-
-    const I18N = {
-      fr: { nav_packs:'Voyages', nav_omra:'Omra', nav_nat:'Maroc', nav_visas:'Visas', nav_fit:'Sur-Mesure', nav_track:'Suivi', nav_b2b:'B2B', nav_blog:'Guides', cta_quote:'Demander un Devis', hero_cta1:'Voir les offres & tarifs', hero_cta2:'Catalogue Visas', nav_track_cta:'Suivre mon dossier', from:'À partir de', srch_dest:'Destination / mot-clé', srch_cat:'Catégorie', srch_budget:'Budget max (DH)', srch_btn:'Rechercher', f_all:'Tous', f_intl:'International', f_omra:'Omra', f_nat:'National Maroc', packs_eye:'NOS PACKS OFFICIELS · LIVE CRM', packs_title:'Programmes organisés & départs confirmés', packs_sub:'Choisissez un voyage, simulez votre tarif par chambre (Single/Double/Triple/Quad) ou groupe de départ, et partagez le lien direct.', st1:'Voyageurs accompagnés', st2:'Voyages organisés', st3:'Avis Google vérifiés', st4:'Agadir & Casablanca', visa_eye:'SERVICE VISAS EXPRESS', visa_title:'Tous nos types de visas', visa_sub:'Nomination officielle, délai, tarif public et pièces justificatives.', fit_eye:'VOYAGES À LA CARTE (FIT)', fit_title:'Construisez votre voyage sur-mesure', fit_sub:'Lune de miel, déplacement d’affaires, famille VIP ou combiné multi-pays selon votre budget exact.', fit_b1:'Réponse rapide sous 2h ouvrées (Agadir & Casablanca)', fit_b2:'Accès tarifs B2B directs sur les meilleurs hôtels & DMC', fit_b3:'Suivi dossier complet directement dans notre CRM', lbl_name:'Nom complet *', lbl_phone:'Téléphone / WhatsApp *', lbl_dest:'Destination *', lbl_pax:'Voyageurs', lbl_dep:'Départ souhaité', lbl_budget:'Budget (DH)', lbl_svcs:'Services', lbl_note:'Précisions', fit_send:'Envoyer ma demande', trk_eye:'ESPACE CLIENT', trk_title:'Suivi de réservation', trk_sub:'Entrez votre référence dossier (ex: RES-NAT-01) et les 4 derniers chiffres de votre téléphone.', trk_ref:'Réf. Dossier *', trk_tel:'4 derniers chiffres tél. *', trk_btn:'Consulter mon dossier', b2b_eye:'RÉSEAU AGENCES & TO', b2b_title:'Devenir partenaire B2B', b2b_sub:'Revendez nos packs ou proposez vos produits : votre demande va directement au service B2B.', b2b_ag:'Nom de l’agence *', b2b_city:'Ville *', b2b_role:'Collaboration', b2b_send:'Envoyer la demande B2B', blg_eye:'NOS STORIES & GUIDES VOYAGE', blg_title:'Conseils pratiques avant de partir', rev_eye:'AVIS GOOGLE 5★ VÉRIFIÉS', rev_title:'Ce que disent nos voyageurs', off_title:'Nos 2 agences physiques', ft_desc:'Agence de voyages au Maroc spécialisée dans les voyages organisés, Omra 1448H, circuits nationaux et voyages sur-mesure.', ft_nav:'Navigation', ft_legal:'Informations Légales', ft_crm:'Accès Espace CRM Équipe', btn_prog:'Programme & Tarifer', btn_visa:'Demander ce Visa' },
-      ar: { nav_packs:'الرحلات', nav_omra:'العمرة', nav_nat:'المغرب', nav_visas:'التأشيرات', nav_fit:'حسب الطلب', nav_track:'تتبع الحجز', nav_b2b:'شركاء B2B', nav_blog:'دلائل السفر', cta_quote:'اطلب عرض ثمن', hero_cta1:'تصفح العروض والأسعار', hero_cta2:'أنواع التأشيرات', nav_track_cta:'تتبع ملفي', from:'ابتداءً من', srch_dest:'الوجهة / كلمة البحث', srch_cat:'الفئة', srch_budget:'أقصى ميزانية (درهم)', srch_btn:'بحث', f_all:'الكل', f_intl:'دولي', f_omra:'العمرة', f_nat:'داخلي المغرب', packs_eye:'برامجنا الرسمية · تحديث مباشر', packs_title:'الرحلات المنظمة والمواعيد المؤكدة', packs_sub:'اختر رحلتك واحسب الثمن حسب الغرفة أو نقطة الانطلاق وشارك الرابط مباشرة.', st1:'مسافر رافقناهم', st2:'رحلة منظمة', st3:'تقييمات جوجل', st4:'أكادير والدار البيضاء', visa_eye:'خدمة التأشيرات السريعة', visa_title:'جميع أنواع التأشيرات', visa_sub:'التسمية الرسمية، المدة المتوقعة، الثمن والوثائق المطلوبة.', fit_eye:'رحلات حسب الطلب (FIT)', fit_title:'صمم رحلتك الخاصة على المقاس', fit_sub:'شهر العسل، رحلات عمل، عائلات أو برامج متعددة الوجهات حسب ميزانيتك.', fit_b1:'جواب سريع خلال ساعتين عمل (أكادير والدار البيضاء)', fit_b2:'أسعار B2B مباشرة مع أفضل الفنادق والشركاء', fit_b3:'تتبع كامل للملف داخل نظام الـ CRM', lbl_name:'الاسم الكامل *', lbl_phone:'الهاتف / واتساب *', lbl_dest:'الوجهة *', lbl_pax:'عدد المسافرين', lbl_dep:'تاريخ الذهاب', lbl_budget:'الميزانية (درهم)', lbl_svcs:'الخدمات المطلوبة', lbl_note:'تفاصيل إضافية', fit_send:'إرسال الطلب', trk_eye:'فضاء الزبناء', trk_title:'تتبع الحجز', trk_sub:'أدخل رقم الملف وآخر 4 أرقام من الهاتف.', trk_ref:'رقم الملف *', trk_tel:'آخر 4 أرقام *', trk_btn:'البحث عن ملفي', b2b_eye:'شبكة الوكالات والشركاء', b2b_title:'كن شريك B2B', b2b_sub:'بيع برامجنا أو اقترح برامجك مباشرة مع فريق B2B.', b2b_ag:'اسم الوكالة *', b2b_city:'المدينة *', b2b_role:'نوع الشراكة', b2b_send:'إرسال طلب الشراكة', blg_eye:'قصصنا ودلائل السفر', blg_title:'نصائح عملية قبل السفر', rev_eye:'تقييمات جوجل 5 نجوم', rev_title:'آراء مسافرينا', off_title:'وكالاتنا بأكادير والدار البيضاء', ft_desc:'وكالة أسفار بالمغرب متخصصة في الرحلات المنظمة والعمرة والسياحة الداخلية والرحلات حسب الطلب.', ft_nav:'روابط سريعة', ft_legal:'معلومات قانونية', ft_crm:'دخول نظام CRM الفريق', btn_prog:'البرنامج والثمن', btn_visa:'طلب التأشيرة' },
-      en: { nav_packs:'Tours', nav_omra:'Umrah', nav_nat:'Morocco', nav_visas:'Visas', nav_fit:'Tailor-Made', nav_track:'Track', nav_b2b:'B2B', nav_blog:'Guides', cta_quote:'Request a Quote', hero_cta1:'Explore Tours & Prices', hero_cta2:'Visa Catalog', nav_track_cta:'Track my Booking', from:'From', srch_dest:'Destination / keyword', srch_cat:'Category', srch_budget:'Max budget (MAD)', srch_btn:'Search', f_all:'All', f_intl:'International', f_omra:'Umrah', f_nat:'Morocco Domestic', packs_eye:'OFFICIAL PACKAGES · LIVE CRM', packs_title:'Organized Tours & Confirmed Departures', packs_sub:'Pick a trip, calculate your exact room tariff (Single/Double/Triple/Quad) or departure group, and share a direct link.', st1:'Travelers Assisted', st2:'Organized Trips', st3:'Google Reviews', st4:'Agadir & Casablanca', visa_eye:'EXPRESS VISA SERVICE', visa_title:'All Visa Types', visa_sub:'Official naming, turnaround time, transparent pricing, and required documents.', fit_eye:'TAILOR-MADE TRAVEL (FIT)', fit_title:'Design Your Custom Journey', fit_sub:'Honeymoons, business trips, VIP families, or multi-country itineraries tailored to your exact budget.', fit_b1:'Fast response within 2 business hours (Agadir & Casablanca)', fit_b2:'Direct B2B rates with top hotels & DMCs', fit_b3:'Full live tracking directly in our CRM', lbl_name:'Full Name *', lbl_phone:'Phone / WhatsApp *', lbl_dest:'Destination *', lbl_pax:'Travelers', lbl_dep:'Preferred Departure', lbl_budget:'Budget (MAD)', lbl_svcs:'Services', lbl_note:'Details', fit_send:'Submit Request', trk_eye:'CLIENT AREA', trk_title:'Track Reservation', trk_sub:'Enter your dossier reference (e.g. RES-NAT-01) and the last 4 digits of your phone number.', trk_ref:'Booking Ref. *', trk_tel:'Last 4 phone digits *', trk_btn:'Check Status', b2b_eye:'AGENCY & TO NETWORK', b2b_title:'Become a B2B Partner', b2b_sub:'Resell our tours or list your own packages with our B2B desk.', b2b_ag:'Agency Name *', b2b_city:'City *', b2b_role:'Partnership Type', b2b_send:'Send B2B Application', blg_eye:'STORIES & TRAVEL GUIDES', blg_title:'Practical Tips Before You Go', rev_eye:'VERIFIED 5★ GOOGLE REVIEWS', rev_title:'What Our Travelers Say', off_title:'Our 2 Offices', ft_desc:'Moroccan travel agency specializing in organized tours, Umrah 1448H, domestic Morocco circuits, and bespoke travel.', ft_nav:'Navigation', ft_legal:'Legal Information', ft_crm:'Team CRM Portal', btn_prog:'Details & Pricing', btn_visa:'Request Visa' }
-    };
-
-    let siteData = FALLBACK_DATA;
-    let currentLang = 'fr';
-    let currentPackFilter = 'ALL';
-    let currentVisaCountry = 'ALL';
     let currentHeroIdx = 0;
-    let simState = null;
-    let currentShareUrl = '';
 
-    function fmtDH(n) { return (Math.round(Number(n) || 0)).toLocaleString('fr-FR') + ' DH'; }
-    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function showSiteToast(msg) { const el = document.getElementById('siteToast'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 4000); }
-
-    function pickPackImage(p) {
-      if (p.siteImage) return p.siteImage;
-      const t = (p.cat + ' ' + p.dest + ' ' + p.name).toUpperCase();
-      if (t.includes('OMR') || t.includes('OMRA') || t.includes('HAJJ')) return './assets/site/hero_omra.jpg';
-      if (t.includes('DXB') || t.includes('DUBAI')) return './assets/site/hero_dubai.jpg';
-      if (t.includes('TUN') || t.includes('SOUSSE') || t.includes('HAMMAMET')) return './assets/site/hero_tunisie.jpg';
-      if (t.includes('KLB') || t.includes('MALAISIE') || t.includes('BALI') || t.includes('THAI') || t.includes('ASIE')) return './assets/site/hero_asie.jpg';
-      if (t.includes('EGY') || t.includes('CAIRE') || t.includes('SHARM')) return './assets/site/hero_egypte.jpg';
-      if (t.includes('MRZ') || t.includes('MERZOUGA') || t.includes('SAHARA') || t.includes('DAK')) return './assets/site/hero_merzouga.jpg';
-      if (t.includes('NATIONAUX') || t.includes('NRD') || t.includes('MAROC') || t.includes('CHEFCHAOUEN')) return './assets/site/hero_maroc.jpg';
-      return './assets/site/hero_istanbul.jpg';
-    }
-
-    function loadSyncedData() {
-      try {
-        const raw = localStorage.getItem(PUBLIC_SITE_SYNC_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.packs) && parsed.packs.length) {
-            siteData = { ...FALLBACK_DATA, ...parsed };
-            document.getElementById('syncStatusText').textContent = 'Sync Live · ' + (parsed.syncedLabel || 'CRM');
-            return;
-          }
-        }
-      } catch (e) {}
-      siteData = FALLBACK_DATA;
-      document.getElementById('syncStatusText').textContent = 'Catalogue prêt';
-    }
-
-    function setLang(lang) {
-      currentLang = I18N[lang] ? lang : 'fr';
-      document.documentElement.lang = currentLang;
-      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-lang') === currentLang));
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const k = el.getAttribute('data-i18n');
-        if (I18N[currentLang][k]) el.textContent = I18N[currentLang][k];
-      });
-      renderStats(); renderPacks(); renderVisas();
+    function goSearch(e) {
+      e.preventDefault();
+      const params = new URLSearchParams();
+      const q = document.getElementById('homeQ').value.trim();
+      const cat = document.getElementById('homeCat').value;
+      const max = document.getElementById('homeMax').value.trim();
+      if (q) params.set('q', q);
+      if (cat && cat !== 'ALL') params.set('cat', cat);
+      if (max) params.set('max', max);
+      window.location.href = './voyages.html' + (params.toString() ? '?' + params.toString() : '');
     }
 
     function renderHero() {
@@ -700,10 +176,15 @@
       document.getElementById('heroSub').textContent = sl.sub || '';
       document.getElementById('heroPriceVal').textContent = sl.price || '';
       document.getElementById('heroPriceMeta').textContent = sl.meta || '';
-      document.getElementById('heroPills').innerHTML = slides.map((x, i) => `<button class="hero-slide-btn ${i===currentHeroIdx?'active':''}" onclick="currentHeroIdx=${i}; renderHero()">${esc(x.label)}</button>`).join('');
+      document.getElementById('heroPills').innerHTML = slides.map((x, i) => `<button type="button" class="hero-slide-btn ${i===currentHeroIdx?'active':''}" onclick="currentHeroIdx=${i}; renderHero()">${esc(x.label)}</button>`).join('');
     }
 
-    function renderStats() {
+    function renderHomeContent() {
+      renderHero();
+      const packs = (siteData.packs || []).slice(0, 3);
+      document.getElementById('homePacksGrid').innerHTML = packs.map(renderPackCardHtml).join('');
+      const visas = (siteData.visas || []).slice(0, 3);
+      document.getElementById('homeVisasGrid').innerHTML = visas.map(renderVisaCardHtml).join('');
       const st = siteData.stats || FALLBACK_DATA.stats;
       const t = I18N[currentLang];
       document.getElementById('statsStrip').innerHTML = `
@@ -711,29 +192,6 @@
         <div><div class="stat-num">${esc(st.trips)}</div><div class="stat-lbl">${t.st2}</div></div>
         <div><div class="stat-num">${esc(st.rating)}</div><div class="stat-lbl">${t.st3}</div></div>
         <div><div class="stat-num">${esc(st.cities)}</div><div class="stat-lbl">${t.st4}</div></div>`;
-    }
-
-    function renderBlog() {
-      const posts = siteData.blogPosts?.length ? siteData.blogPosts : FALLBACK_DATA.blogPosts;
-      document.getElementById('blogGrid').innerHTML = posts.map((bp, i) => `
-        <article class="blog-card" onclick="openBlogModal(${i})">
-          <img src="${esc(bp.img)}" alt="${esc(bp.title)}" loading="lazy" />
-          <div class="blog-card-body">
-            <span class="badge-cyan" style="width:max-content">${esc(bp.tag)}</span>
-            <h3 style="font-size:13.5px; color:var(--navy); line-height:1.35">${esc(bp.title)}</h3>
-            <p style="font-size:12px; color:var(--muted)">${esc(bp.summary)}</p>
-          </div>
-        </article>`).join('');
-    }
-
-    function openBlogModal(idx) {
-      const posts = siteData.blogPosts?.length ? siteData.blogPosts : FALLBACK_DATA.blogPosts;
-      const bp = posts[idx]; if (!bp) return;
-      currentShareUrl = ''; document.getElementById('siteModalShareBtn').style.display = 'none';
-      openSiteModal(bp.tag, `<div style="display:flex; flex-direction:column; gap:14px"><img src="${esc(bp.img)}" style="width:100%; height:240px; object-fit:cover; border-radius:16px" /><h2 style="color:var(--navy)">${esc(bp.title)}</h2><p style="color:var(--muted); font-size:14px; line-height:1.7">${esc(bp.summary)}</p><div style="display:flex; gap:10px; flex-wrap:wrap"><a href="#packs" onclick="closeSiteModal()" class="btn btn-primary">Voir nos offres</a><a href="https://wa.me/212661905496" target="_blank" class="btn btn-wa">Poser une question WhatsApp</a></div></div>`);
-    }
-
-    function renderReviews() {
       const rvs = siteData.reviews?.length ? siteData.reviews : FALLBACK_DATA.reviews;
       document.getElementById('reviewsGrid').innerHTML = rvs.map(rv => `
         <div class="review-card">
@@ -743,320 +201,15 @@
         </div>`).join('');
     }
 
-    function setPackFilter(cat) {
-      currentPackFilter = cat || 'ALL';
-      document.getElementById('searchCat').value = currentPackFilter;
-      document.querySelectorAll('#packFilterChips .chip').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-cat') === currentPackFilter));
-      renderPacks();
-    }
+    window._onSiteDataRefresh = renderHomeContent;
+    mountSiteChrome('home');
+    renderHomeContent();
 
-    function renderPacks() {
-      const q = (document.getElementById('searchQuery')?.value || '').toLowerCase().trim();
-      const maxP = Number(document.getElementById('searchMaxPrice')?.value) || 0;
-      const list = (siteData.packs || []).filter(p => {
-        if (currentPackFilter !== 'ALL' && p.cat !== currentPackFilter) return false;
-        if (q && !(p.name + ' ' + p.dest + ' ' + p.cat).toLowerCase().includes(q)) return false;
-        if (maxP > 0 && p.priceNum > maxP) return false;
-        return true;
-      });
-      const grid = document.getElementById('packsGrid');
-      if (!list.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:18px; color:var(--muted);">Aucun programme ne correspond à votre recherche.</div>`;
-        return;
-      }
-      grid.innerHTML = list.map(p => {
-        const dep0 = p.departures?.[0]?.depart || '';
-        const catShort = p.cat === 'Packs Nationaux' ? 'National · Maroc' : (p.cat === 'Packs Omra / Hajj' ? 'Omra' : p.dest);
-        const infoTags = [];
-        if (p.hotels?.length) infoTags.push(`${p.hotels.length} hôtel(s) · ${p.hotels[0].mealShort || 'PDJ'}`);
-        if (p.nationalGroups?.length) infoTags.push(`${p.nationalGroups.length} départ(s) bus`);
-        if (dep0) infoTags.push(dep0);
-        return `
-          <article class="pack-card">
-            <div class="pack-media">
-              <img src="${esc(pickPackImage(p))}" alt="${esc(p.name)}" loading="lazy" />
-              <div class="pack-badges"><span class="badge-white">${esc(catShort)}</span><span class="badge-cyan">${p.durationNights || 7} nuits</span></div>
-              ${p.promo ? `<span class="badge-promo">${esc(p.promo)}</span>` : ''}
-            </div>
-            <div class="pack-body">
-              <h3 class="pack-title">${esc(p.name)}</h3>
-              <div class="pack-tags">${infoTags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
-              <div class="pack-foot">
-                <div><div class="pack-price-lbl">${I18N[currentLang].from}</div><div class="pack-price">${p.priceNum ? fmtDH(p.priceNum) : 'Sur devis'}</div></div>
-                <button class="btn btn-primary btn-sm" onclick="openPackSimulator(${JSON.stringify(p.id).replace(/"/g,'&quot;')})">${I18N[currentLang].btn_prog}</button>
-              </div>
-            </div>
-          </article>`;
-      }).join('');
-    }
+    // Forward old single-page deep links smoothly to their dedicated pages
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('pack')) window.location.replace('./voyages.html?pack=' + encodeURIComponent(sp.get('pack')));
+    else if (sp.get('visa')) window.location.replace('./visas.html?visa=' + encodeURIComponent(sp.get('visa')));
 
-    function renderVisas() {
-      const visas = siteData.visas || [];
-      const countries = Array.from(new Set(visas.map(v => v.country).filter(Boolean)));
-      document.getElementById('visaCountryChips').innerHTML =
-        `<button class="chip ${currentVisaCountry==='ALL'?'active':''}" onclick="currentVisaCountry='ALL'; renderVisas()">${I18N[currentLang].f_all} (${visas.length})</button>` +
-        countries.map(co => `<button class="chip ${currentVisaCountry===co?'active':''}" onclick="currentVisaCountry='${co.replace(/'/g,"\\'")}'; renderVisas()">${esc(co)}</button>`).join('');
-      const filtered = currentVisaCountry === 'ALL' ? visas : visas.filter(v => v.country === currentVisaCountry);
-      document.getElementById('visasGrid').innerHTML = filtered.map(v => `
-        <div class="visa-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px"><span class="visa-country">${esc(v.country)}</span><span class="tag">${esc(v.delay || '3-5j')}</span></div>
-          <div class="visa-name">${esc(v.autoName || v.type)}</div>
-          <div style="font-size:11px; color:var(--subtle)">Centre : ${esc(v.centre || 'En ligne')}</div>
-          <ul class="visa-docs">${(v.docs || []).slice(0, 4).map(d => `<li>${esc(d)}</li>`).join('')}</ul>
-          <div style="margin-top:auto; padding-top:11px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:17px; color:var(--navy)">${v.b2c ? fmtDH(v.b2c) : 'Sur devis'}</strong>
-            <button class="btn btn-navy btn-sm" onclick="openVisaModal('${esc(v.id)}')">${I18N[currentLang].btn_visa}</button>
-          </div>
-        </div>`).join('');
-    }
-
-    function openSiteModal(title, html) {
-      document.getElementById('siteModalTitle').textContent = title;
-      document.getElementById('siteModalBody').innerHTML = html;
-      document.getElementById('siteModal').classList.add('open');
-    }
-    function closeSiteModal() { document.getElementById('siteModal').classList.remove('open'); }
-    function copyShareLink() {
-      if (!currentShareUrl) return;
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(currentShareUrl).then(() => showSiteToast('Lien direct copié !')).catch(() => {});
-      else showSiteToast(currentShareUrl);
-    }
-
-    function pushLeadToCrm(lead) {
-      let queue = [];
-      try { queue = JSON.parse(localStorage.getItem(PUBLIC_SITE_LEADS_KEY) || '[]'); } catch(e) {}
-      if (!Array.isArray(queue)) queue = [];
-      const now = new Date();
-      const dt = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      const record = { id: 'WEB-' + Date.now().toString().slice(-6), date: dt, imported: false, ...lead };
-      queue.unshift(record);
-      localStorage.setItem(PUBLIC_SITE_LEADS_KEY, JSON.stringify(queue));
-      const wh = siteData?.siteConfig?.webhookUrl;
-      if (wh && /^https?:\/\//i.test(wh)) {
-        try { fetch(wh, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record) }).catch(() => {}); } catch (e) {}
-      }
-      showSiteToast('Demande transmise avec succès à Agence Travelino !');
-    }
-
-    function openPackSimulator(packId) {
-      const p = (siteData.packs || []).find(x => String(x.id) === String(packId));
-      if (!p) return;
-      const baseUrl = window.location.href.split('?')[0].split('#')[0];
-      currentShareUrl = `${baseUrl}?pack=${encodeURIComponent(p.id)}`;
-      document.getElementById('siteModalShareBtn').style.display = 'inline-flex';
-      simState = {
-        pack: p, depart: p.departures?.[0]?.depart || '', hotelIdx: 0, roomType: 'DOUBLE',
-        groupIdx: 0, pickup: p.nationalGroups?.[0]?.pickupCities?.[0] || '',
-        adults: 2, enf411: 0, enf24: 0, bebes: 0, excs: [], forfaits: []
-      };
-      renderPackSimulator();
-    }
-
-    function computeSimDetails() {
-      const s = simState; const p = s.pack;
-      let ad = p.priceNum || 0, c1 = Math.round(ad * 0.75), c2 = Math.round(ad * 0.45), bb = 0;
-      if (p.hotels && p.hotels[s.hotelIdx]) {
-        const h = p.hotels[s.hotelIdx];
-        if (s.roomType === 'SINGLE' && h.single > 0) ad = h.single;
-        else if (s.roomType === 'TRIPLE' && h.triple > 0) ad = h.triple;
-        else if (s.roomType === 'QUAD' && h.quad > 0) ad = h.quad;
-        else ad = h.double || h.single || ad;
-        c1 = h.enf4_11 || Math.round(ad * 0.75);
-        c2 = h.enf2_4 || Math.round(ad * 0.45);
-        bb = h.bebe || 0;
-      } else if (p.nationalGroups && p.nationalGroups[s.groupIdx]) {
-        const g = p.nationalGroups[s.groupIdx];
-        ad = (s.roomType === 'SINGLE' && g.priceSingle > 0) ? g.priceSingle : (g.priceDouble || ad);
-        c1 = g.priceChild || Math.round(ad * 0.75);
-        c2 = Math.round(c1 * 0.6); bb = 0;
-      }
-      // Strict Travelino 2-adult-base room rule for DOUBLE rooms
-      let billedAdults = s.adults, billedC1 = s.enf411, billedC2 = s.enf24, promotedNote = '';
-      if (s.roomType === 'DOUBLE' && s.adults === 1 && (s.enf411 > 0 || s.enf24 > 0)) {
-        billedAdults = 2;
-        if (s.enf411 > 0) billedC1 -= 1; else billedC2 -= 1;
-        promotedNote = currentLang === 'ar'
-          ? 'قاعدة الغرفة الثنائية: الطفل الأول يحسب بتعريفة البالغ لإكمال السرير الثاني.'
-          : 'Règle chambre DOUBLE : 1er enfant au tarif adulte pour compléter le 2e lit.';
-      }
-      const payingPax = s.adults + s.enf411;
-      const excSum = s.excs.reduce((a, ei) => a + (Number(p.excursions?.[ei]?.price) || 0), 0) * payingPax;
-      const ffSum = s.forfaits.reduce((a, fi) => a + (Number(p.excursionForfaits?.[fi]?.price) || 0), 0) * payingPax;
-      const total = (billedAdults * ad) + (billedC1 * c1) + (billedC2 * c2) + (s.bebes * bb) + excSum + ffSum;
-      return { total, ad, promotedNote, payingPax };
-    }
-
-    function renderPackSimulator() {
-      const s = simState; const p = s.pack;
-      const d = computeSimDetails();
-      const chosenLbl = p.hotels?.[s.hotelIdx]?.name || p.nationalGroups?.[s.groupIdx]?.name || p.name;
-      const waTxt = encodeURIComponent(`Salam Agence Travelino, je souhaite réserver : ${p.name} (${s.depart}), ${chosenLbl}, Chambre ${s.roomType}, ${s.adults} adl + ${s.enf411} enf. Estimation : ${fmtDH(d.total)}.`);
-      openSiteModal(p.name, `
-        <div class="sim-grid">
-          <div style="display:flex; flex-direction:column; gap:14px">
-            <img src="${esc(pickPackImage(p))}" alt="${esc(p.name)}" style="width:100%; height:180px; object-fit:cover; border-radius:15px" />
-            ${p.departures?.length ? `<div class="field"><label>Date de départ</label><select onchange="simState.depart=this.value; renderPackSimulator()">${p.departures.map(dp => `<option value="${esc(dp.depart)}" ${s.depart===dp.depart?'selected':''}>${esc(dp.depart)} → ${esc(dp.retour || '')} (${dp.nights} nuits)</option>`).join('')}</select></div>` : ''}
-            <div class="field">
-              <label>Type de chambre</label>
-              <div class="check-pills">
-                ${['SINGLE','DOUBLE','TRIPLE','QUAD'].map(rt => `<button type="button" class="chip ${s.roomType===rt?'active':''}" onclick="simState.roomType='${rt}'; renderPackSimulator()">${rt}</button>`).join('')}
-              </div>
-            </div>
-            ${p.hotels?.length ? `<div><strong style="font-size:12px; color:var(--navy); display:block; margin-bottom:6px">Hôtel</strong>${p.hotels.map((h, i) => `<div class="hotel-opt ${s.hotelIdx===i?'active':''}" onclick="simState.hotelIdx=${i}; renderPackSimulator()"><div><strong>${esc(h.name)} ${esc(h.stars)}</strong><div style="font-size:11px; color:var(--muted)">Régime : ${esc(h.mealShort)} (${esc(h.mealFull)})</div></div><strong style="color:var(--navy)">${fmtDH(h.double)}</strong></div>`).join('')}</div>` : ''}
-            ${p.nationalGroups?.length ? `<div><strong style="font-size:12px; color:var(--navy); display:block; margin-bottom:6px">Groupe de départ</strong>${p.nationalGroups.map((g, i) => `<div class="hotel-opt ${s.groupIdx===i?'active':''}" onclick="simState.groupIdx=${i}; simState.pickup='${esc(g.pickupCities?.[0]||'')}' ; renderPackSimulator()"><div><strong>${esc(g.name)}</strong><div style="font-size:11px; color:var(--muted)">${esc(g.mode)} · ${g.seatsLeft} pl.</div></div><strong style="color:var(--navy)">${fmtDH(g.priceDouble)}</strong></div>`).join('')}${p.nationalGroups[s.groupIdx]?.pickupCities?.length ? `<div class="field"><label>Point de ramassage</label><select onchange="simState.pickup=this.value">${p.nationalGroups[s.groupIdx].pickupCities.map(pt => `<option ${s.pickup===pt?'selected':''}>${esc(pt)}</option>`).join('')}</select></div>` : ''}</div>` : ''}
-            ${p.excursionForfaits?.length ? `<div><strong style="font-size:12px; color:var(--navy); display:block; margin-bottom:6px">Forfaits Excursions</strong><div class="check-pills">${p.excursionForfaits.map((ff, i) => `<label class="check-pill"><input type="checkbox" ${s.forfaits.includes(i)?'checked':''} onchange="if(this.checked){simState.forfaits.push(${i});}else{simState.forfaits=simState.forfaits.filter(x=>x!==${i});} renderPackSimulator()" /> ${esc(ff.title)} (+${fmtDH(ff.price)})</label>`).join('')}</div></div>` : ''}
-            ${p.excursions?.length ? `<div><strong style="font-size:12px; color:var(--navy); display:block; margin-bottom:6px">Excursions optionnelles</strong><div class="check-pills">${p.excursions.map((ex, i) => `<label class="check-pill"><input type="checkbox" ${s.excs.includes(i)?'checked':''} onchange="if(this.checked){simState.excs.push(${i});}else{simState.excs=simState.excs.filter(x=>x!==${i});} renderPackSimulator()" /> ${esc(ex.name)} (+${fmtDH(ex.price)})</label>`).join('')}</div></div>` : ''}
-            ${p.itinerary?.length ? `<div><strong style="font-size:12px; color:var(--navy); display:block; margin-bottom:6px">${currentLang==='ar'?'البرنامج اليومي':'Programme'}</strong>${p.itinerary.map(it => `<div class="itin-day"><strong style="font-size:12px; color:var(--navy)">${esc(it.day)} — ${esc(currentLang==='ar' && it.titleAr ? it.titleAr : it.title)}</strong><div style="font-size:12px; color:var(--muted)">${esc(currentLang==='ar' && it.descAr ? it.descAr : it.desc)}</div></div>`).join('')}</div>` : ''}
-          </div>
-          <div>
-            <div class="total-box">
-              <div style="font-size:10.5px; text-transform:uppercase; color:#CBD5E1">Estimation totale (${s.adults + s.enf411 + s.enf24 + s.bebes} pax · ${s.roomType})</div>
-              <div class="total-val">${fmtDH(d.total)}</div>
-              <div style="font-size:11.5px; color:#E2E8F0; margin-top:3px">${esc(chosenLbl)}</div>
-            </div>
-            ${d.promotedNote ? `<div class="rule-note">${esc(d.promotedNote)}</div>` : ''}
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px">
-              <div class="field"><label>Adultes</label><input type="number" min="1" value="${s.adults}" onchange="simState.adults=Math.max(1,Number(this.value)||1); renderPackSimulator()" /></div>
-              <div class="field"><label>Enfants 4-11</label><input type="number" min="0" value="${s.enf411}" onchange="simState.enf411=Math.max(0,Number(this.value)||0); renderPackSimulator()" /></div>
-              <div class="field"><label>Enfants 2-4</label><input type="number" min="0" value="${s.enf24}" onchange="simState.enf24=Math.max(0,Number(this.value)||0); renderPackSimulator()" /></div>
-              <div class="field"><label>Bébés 0-2</label><input type="number" min="0" value="${s.bebes}" onchange="simState.bebes=Math.max(0,Number(this.value)||0); renderPackSimulator()" /></div>
-            </div>
-            <form onsubmit="submitPackLead(event)" style="display:flex; flex-direction:column; gap:9px; padding-top:11px; border-top:1px solid var(--line)">
-              <strong style="font-size:13px; color:var(--navy)">Pré-réserver / Devis</strong>
-              <div class="field"><label>Nom complet *</label><input id="simName" required /></div>
-              <div class="field"><label>Téléphone / WhatsApp *</label><input id="simPhone" required placeholder="+212 6..." /></div>
-              <div class="field"><label>Email</label><input id="simEmail" type="email" /></div>
-              <button type="submit" class="btn btn-primary">Confirmer ma demande</button>
-              <a class="btn btn-wa" href="https://wa.me/212661905496?text=${waTxt}" target="_blank">WhatsApp Direct</a>
-            </form>
-          </div>
-        </div>`);
-    }
-
-    function submitPackLead(e) {
-      e.preventDefault();
-      const s = simState; const p = s.pack; const d = computeSimDetails();
-      pushLeadToCrm({
-        name: document.getElementById('simName').value.trim(), phone: document.getElementById('simPhone').value.trim(),
-        email: document.getElementById('simEmail').value.trim(),
-        serviceType: p.cat === 'Packs Nationaux' ? 'Pack National' : 'Pack Voyage',
-        sourcePage: 'site.html / Packs', offer: p.name, depart: s.depart,
-        hotel: p.hotels?.[s.hotelIdx]?.name || p.nationalGroups?.[s.groupIdx]?.name || '',
-        adults: s.adults, enf411: s.enf411, enf24: s.enf24, bebes: s.bebes,
-        pax: s.adults + s.enf411 + s.enf24 + s.bebes, budgetEstime: d.total,
-        note: `Simulateur Site (${s.roomType}) ${s.pickup ? '· Ramassage: ' + s.pickup : ''} · Estimation: ${fmtDH(d.total)}`
-      });
-      closeSiteModal();
-    }
-
-    function openVisaModal(visaId) {
-      const v = (siteData.visas || []).find(x => x.id === visaId); if (!v) return;
-      const baseUrl = window.location.href.split('?')[0].split('#')[0];
-      currentShareUrl = `${baseUrl}?visa=${encodeURIComponent(v.id)}`;
-      document.getElementById('siteModalShareBtn').style.display = 'inline-flex';
-      openSiteModal(`Demande de Visa — ${v.country}`, `
-        <form onsubmit="submitVisaLead(event, '${esc(v.id)}')" style="display:flex; flex-direction:column; gap:11px">
-          <div style="padding:12px; border-radius:12px; background:#F0F9FF; border:1px solid #BAE6FD;">
-            <strong style="color:var(--navy)">${esc(v.autoName || v.type)}</strong>
-            <div style="font-size:12px; color:var(--muted); margin-top:3px">Délai : ${esc(v.delay)} · Tarif : <strong>${fmtDH(v.b2c)}</strong></div>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
-            <div class="field"><label>Nom complet *</label><input id="vzName" required /></div>
-            <div class="field"><label>Téléphone / WhatsApp *</label><input id="vzPhone" required placeholder="+212 6..." /></div>
-            <div class="field"><label>Nombre de demandeurs</label><input id="vzPax" type="number" min="1" value="1" /></div>
-            <div class="field"><label>Date de voyage</label><input id="vzDate" type="date" /></div>
-          </div>
-          <div class="field"><label>Joindre passeport / photo (optionnel — nom enregistré pour suivi)</label><input id="vzFile" type="file" accept="image/*,.pdf" /></div>
-          <div class="field"><label>Remarques</label><textarea id="vzNote" rows="2"></textarea></div>
-          <button type="submit" class="btn btn-primary">Envoyer ma demande de visa</button>
-        </form>`);
-    }
-
-    function submitVisaLead(e, visaId) {
-      e.preventDefault();
-      const v = (siteData.visas || []).find(x => x.id === visaId);
-      const pax = Number(document.getElementById('vzPax').value) || 1;
-      const fileEl = document.getElementById('vzFile');
-      const fileName = fileEl?.files?.[0]?.name || '';
-      pushLeadToCrm({
-        name: document.getElementById('vzName').value.trim(), phone: document.getElementById('vzPhone').value.trim(),
-        serviceType: 'Visa', sourcePage: 'site.html / Visas', offer: v ? (v.autoName || v.type) : visaId,
-        depart: document.getElementById('vzDate').value || '', pax, adults: pax,
-        budgetEstime: (Number(v?.b2c) || 0) * pax,
-        note: `${fileName ? 'Pièce jointe: ' + fileName + ' · ' : ''}${document.getElementById('vzNote').value.trim()}`
-      });
-      closeSiteModal();
-    }
-
-    function submitFitLead(e) {
-      e.preventDefault();
-      const svcs = Array.from(document.querySelectorAll('input[name="fitSvc"]:checked')).map(x => x.value).join(', ');
-      const pax = Number(document.getElementById('fitPax').value) || 1;
-      pushLeadToCrm({
-        name: document.getElementById('fitName').value.trim(), phone: document.getElementById('fitPhone').value.trim(),
-        serviceType: 'Sur-Mesure (FIT)', sourcePage: 'site.html / Sur-Mesure',
-        offer: 'Sur-Mesure — ' + document.getElementById('fitDest').value.trim(),
-        depart: document.getElementById('fitDepart').value || '', pax, adults: pax,
-        budgetEstime: Number(document.getElementById('fitBudget').value) || 0,
-        note: `Services: ${svcs} · ${document.getElementById('fitNote').value.trim()}`
-      });
-      e.target.reset();
-    }
-
-    function submitB2bLead(e) {
-      e.preventDefault();
-      const ag = document.getElementById('b2bAgency').value.trim();
-      const ice = document.getElementById('b2bIce').value.trim();
-      const city = document.getElementById('b2bCity').value.trim();
-      const role = document.getElementById('b2bRole').value;
-      pushLeadToCrm({
-        name: ag.toUpperCase(), phone: document.getElementById('b2bPhone').value.trim(),
-        email: document.getElementById('b2bEmail').value.trim(),
-        serviceType: 'Partenaire B2B', sourcePage: 'site.html / B2B',
-        offer: `Demande Partenaire (${role}) — ${city}`, pax: 1, adults: 1, budgetEstime: 0,
-        note: `ICE: ${ice} · Ville: ${city} · Collaboration: ${role}`
-      });
-      e.target.reset();
-    }
-
-    function lookupReservation(e) {
-      e.preventDefault();
-      const ref = document.getElementById('trkRef').value.trim().toUpperCase();
-      const last4 = document.getElementById('trkTel').value.replace(/[^0-9]/g, '').slice(-4);
-      const list = siteData.tracking || [];
-      const found = list.find(x => String(x.id || '').toUpperCase() === ref && (!x.phoneLast4 || x.phoneLast4 === last4));
-      const out = document.getElementById('trkOutput');
-      if (!found) {
-        out.innerHTML = `<div class="track-result" style="background:#FFF1F2; border-color:#FECDD3; color:#9F1239"><strong>Dossier introuvable.</strong> Vérifiez votre référence et les 4 derniers chiffres du téléphone (ou contactez WhatsApp).</div>`;
-        return;
-      }
-      out.innerHTML = `<div class="track-result">
-        <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap"><strong style="color:var(--navy)">${esc(found.id)} · ${esc(found.clientMasked)}</strong><span class="badge-cyan">${esc(found.status)}</span></div>
-        <div style="margin-top:6px; font-weight:700">${esc(found.pack)}</div>
-        <div style="color:var(--muted); margin-top:3px">Départ : <strong>${esc(found.depart)}</strong> · ${found.pax} pax · Paiement : <strong>${esc(found.payLabel)}</strong> · Documents : <strong>${found.docsReady ? 'Prêts' : 'En préparation'}</strong></div>
-      </div>`;
-    }
-
-    function handleDeepLinks() {
-      const sp = new URLSearchParams(window.location.search);
-      const pk = sp.get('pack'); const vz = sp.get('visa'); const sec = sp.get('section');
-      if (pk) openPackSimulator(pk);
-      else if (vz) openVisaModal(vz);
-      else if (sec && document.getElementById(sec)) document.getElementById(sec).scrollIntoView();
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === PUBLIC_SITE_SYNC_KEY) { loadSyncedData(); renderHero(); renderStats(); renderPacks(); renderVisas(); renderBlog(); renderReviews(); }
-    });
-
-    loadSyncedData();
-    renderHero();
-    renderStats();
-    renderPacks();
-    renderVisas();
-    renderBlog();
-    renderReviews();
-    handleDeepLinks();
     setInterval(() => {
       const slides = siteData.heroSlides?.length ? siteData.heroSlides : FALLBACK_DATA.heroSlides;
       currentHeroIdx = (currentHeroIdx + 1) % slides.length;

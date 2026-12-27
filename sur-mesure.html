@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voyage Sur-Mesure (FIT) — Agence Travelino</title>
+  <meta name="description" content="Créez votre voyage sur-mesure : lune de miel, famille VIP, déplacement d’affaires ou circuit multi-pays avec réponse rapide sous 2h ouvrées." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/site/site.css" />
+</head>
+<body>
+  <div id="siteChromeTop"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Sur-Mesure</span></div>
+        <h1>Construisez votre voyage sur-mesure</h1>
+        <p>Lune de miel, famille VIP, déplacement d’affaires ou combiné multi-pays selon votre budget exact.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="split-box">
+          <div style="display:flex; flex-direction:column; gap:14px">
+            <div class="eyebrow">COMMENT ÇA MARCHE ?</div>
+            <h2 class="section-title" style="font-size:23px">3 étapes simples</h2>
+            <div class="step-item"><div class="step-num">1</div><div><strong>Décrivez votre besoin</strong><div style="font-size:12.5px; color:var(--muted)">Destination, dates, nombre de voyageurs et budget estimé.</div></div></div>
+            <div class="step-item"><div class="step-num">2</div><div><strong>Devis sous 2h ouvrées</strong><div style="font-size:12.5px; color:var(--muted)">Nos conseillers d’Agadir &amp; Casablanca comparent vols, hôtels et DMC directs.</div></div></div>
+            <div class="step-item"><div class="step-num">3</div><div><strong>Validation &amp; suivi CRM</strong><div style="font-size:12.5px; color:var(--muted)">Une fois confirmé, suivez votre dossier à tout moment depuis la page Suivi.</div></div></div>
+            <a href="https://wa.me/212661905496" target="_blank" rel="noopener" class="btn btn-wa" style="width:max-content">Discuter sur WhatsApp</a>
+          </div>
+
+          <form onsubmit="submitFitLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="field"><label data-i18n="lbl_name">Nom complet *</label><input id="fitName" required /></div>
+            <div class="field"><label data-i18n="lbl_phone">Téléphone / WhatsApp *</label><input id="fitPhone" required placeholder="+212 6..." /></div>
+            <div class="field"><label data-i18n="lbl_dest">Destination *</label><input id="fitDest" required placeholder="Malaisie, Dubaï, Bali..." /></div>
+            <div class="field"><label data-i18n="lbl_pax">Voyageurs</label><input id="fitPax" type="number" min="1" value="2" /></div>
+            <div class="field"><label data-i18n="lbl_dep">Départ souhaité</label><input id="fitDepart" type="date" /></div>
+            <div class="field"><label data-i18n="lbl_budget">Budget (DH)</label><input id="fitBudget" type="number" min="0" step="500" placeholder="18000" /></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label data-i18n="lbl_svcs">Services souhaités</label>
+              <div class="check-pills">
+                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Vols" checked /> Vols</label>
+                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Hôtel" checked /> Hôtel</label>
+                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Transfert" /> Transfert</label>
+                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Excursions" /> Excursions</label>
+                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Visa" /> Visa</label>
+                <label class="check-pill"><input type="checkbox" name="fitSvc" value="Assurance" /> Assurance</label>
+              </div>
+            </div>
+            <div class="field" style="grid-column:1/-1;"><label data-i18n="lbl_note">Précisions (catégorie hôtel, enfants, demandes spéciales)</label><textarea id="fitNote" rows="4"></textarea></div>
+            <div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary btn-lg" data-i18n="fit_send">Envoyer ma demande</button></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteChromeBottom"></div>
+  <script src="./assets/site/site.js"></script>
+  <script>mountSiteChrome('sur-mesure');</script>
+</body>
+</html>
