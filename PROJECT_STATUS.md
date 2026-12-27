@@ -27,6 +27,16 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Tableaux tarifaires interactifs par destination (`voyages.html` & `visas.html`)
+- **Logique métier par destination** (données réelles issues de `istanbul_2027.xlsx`, `programmes_actifs.xlsx` et `nord_bus_2026.xlsx`, dans `assets/site/site.js` et `assets/site/site.css`) :
+  - **Istanbul (`IST`) — Vue Dates + Switch Hôtel** : `16` dates réelles × types de chambres (`SINGLE / DOUBLE / TRIPLE / ENF 4-11 / ENF 2-4 / BÉBÉ`) avec onglets de changement d'hôtel (`GRAND ONS 3*`, `GRAND ASIYAN 4*`, `HAMIT 3*`).
+  - **Dubaï (`DXB`) & Tunisie (`TUN`) — Vue Hôtels + Switch Date** : `7` hôtels Dubaï (`Wescott 3*` → `The Tower Plaza 5*`, y compris tarifs salons `AEEDC` & `Arab Health`) et `3` hôtels Tunisie × chambres avec switch par date.
+  - **Omra (`OMR`) — Blocs par Date & Formules Hôtels** : `6` dates confirmées affichant chacune ses propres formules (`Éco / Éco+ / Confort / Luxe`, hôtels Médine + Mecque, `LS/PDJ`, `QUINT / QUAD / TRIPLE / DOUBLE`).
+  - **Maroc National (`NRD`) — Switch Date + Groupes Bus** : groupes `Départ Sud` et `Départ Axe` avec points de ramassage et places restantes.
+- **Pré-réservation au clic** (`openMatrixReserveModal`) : cliquer sur n'importe quel tarif ouvre le formulaire pré-rempli (`date`, `hôtel/formule`, `chambre`, estimation live, WhatsApp direct, file leads CRM).
+- **`visas.html`** : vue **Tableau comparatif par défaut** (`32` visas, colonnes `Type & Pièces / Pays / Délai / Centre / Tarif Public / Action`) + bascule `Cartes`.
+- **`index.html` (`buildPublicSitePayload`)** : limite `departures` augmentée de `8` à `20` avec métadonnées tarifaires par date.
+
 ### 2026-12-27 — Site web public multi-pages (7 pages dédiées + assets partagés)
 - **Découpage clair & pratique** avec design system et moteur partagés dans `assets/site/site.css` et `assets/site/site.js` (header/footer/modale/WhatsApp/menu mobile + langue `FR / العربية RTL / EN` persistée dans `localStorage` entre les pages) :
   - `site.html` — **Accueil** (Hero slider, recherche rapide vers `voyages.html`, 4 raccourcis, 3 voyages phares, 3 visas populaires, stats, avis Google, CTA).

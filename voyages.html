@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voyages Organisés, Omra &amp; Circuits Maroc — Agence Travelino</title>
-  <meta name="description" content="Tous les voyages organisés, séjours Omra 1448H et circuits nationaux Maroc d'Agence Travelino avec simulateur tarifaire en direct." />
+  <title>Tableaux de Tarifs &amp; Voyages — Agence Travelino</title>
+  <meta name="description" content="Consultez nos tableaux de tarifs interactifs : Istanbul (dates par hôtel), Dubaï & Tunisie (hôtels par date), Omra (packs par date) et Maroc National." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -16,27 +16,36 @@
   <main>
     <section class="page-banner">
       <div class="container">
-        <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Voyages &amp; Omra</span></div>
-        <h1>Programmes organisés &amp; départs confirmés</h1>
-        <p>Filtrez par destination, catégorie ou budget, puis ouvrez le simulateur pour obtenir votre tarif exact par chambre ou groupe de départ.</p>
+        <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Voyages &amp; Tableaux Tarifs</span></div>
+        <h1>Tableaux de tarifs &amp; départs confirmés</h1>
+        <p>Istanbul par date (changez d’hôtel), Dubaï &amp; Tunisie par hôtel (changez de date), Omra par date avec ses formules hôtels, et circuits Maroc.</p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
         <div class="filter-bar">
-          <div class="filter-chips" id="packFilterChips">
-            <button type="button" class="chip active" data-cat="ALL" onclick="setPackFilter('ALL')" data-i18n="f_all">Tous</button>
-            <button type="button" class="chip" data-cat="Packs Internationaux" onclick="setPackFilter('Packs Internationaux')" data-i18n="f_intl">International</button>
-            <button type="button" class="chip" data-cat="Packs Omra / Hajj" onclick="setPackFilter('Packs Omra / Hajj')" data-i18n="f_omra">Omra</button>
-            <button type="button" class="chip" data-cat="Packs Nationaux" onclick="setPackFilter('Packs Nationaux')" data-i18n="f_nat">National Maroc</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+            <div class="filter-chips" id="destChips">
+              <button type="button" class="chip active" data-dest="ALL" onclick="setDestView('ALL')">Toutes les destinations</button>
+              <button type="button" class="chip" data-dest="IST" onclick="setDestView('IST')">Istanbul (Par dates)</button>
+              <button type="button" class="chip" data-dest="DXB" onclick="setDestView('DXB')">Dubaï (Par hôtels)</button>
+              <button type="button" class="chip" data-dest="TUN" onclick="setDestView('TUN')">Tunisie (Par hôtels)</button>
+              <button type="button" class="chip" data-dest="OMR" onclick="setDestView('OMR')">Omra (Packs / date)</button>
+              <button type="button" class="chip" data-dest="NRD" onclick="setDestView('NRD')">Maroc National</button>
+            </div>
+            <div class="view-toggle">
+              <button type="button" class="view-btn active" id="btnViewTable" onclick="setViewMode('table')">Tableaux</button>
+              <button type="button" class="view-btn" id="btnViewCards" onclick="setViewMode('cards')">Cartes</button>
+            </div>
           </div>
-          <div class="filter-row">
-            <div class="field"><label data-i18n="srch_dest">Destination / mot-clé</label><input id="searchQuery" type="text" placeholder="Istanbul, Dubaï, Omra, Nord..." oninput="renderPacks()" /></div>
-            <div class="field"><label data-i18n="srch_budget">Budget max (DH)</label><input id="searchMaxPrice" type="number" min="0" step="500" placeholder="15000" oninput="renderPacks()" /></div>
+
+          <div class="filter-row" id="cardsFilterRow" style="display:none">
+            <div class="field"><label data-i18n="srch_dest">Destination / mot-clé</label><input id="searchQuery" type="text" placeholder="Istanbul, Dubaï, Omra, Nord..." oninput="renderVoyages()" /></div>
+            <div class="field"><label data-i18n="srch_budget">Budget max (DH)</label><input id="searchMaxPrice" type="number" min="0" step="500" placeholder="15000" oninput="renderVoyages()" /></div>
             <div class="field">
               <label>Trier par</label>
-              <select id="sortOrder" onchange="renderPacks()">
+              <select id="sortOrder" onchange="renderVoyages()">
                 <option value="default">Sélection Travelino</option>
                 <option value="asc">Prix croissant</option>
                 <option value="desc">Prix décroissant</option>
@@ -44,8 +53,15 @@
             </div>
           </div>
         </div>
-        <div id="packsCount" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:14px"></div>
-        <div class="cards-grid" id="packsGrid"></div>
+
+        <!-- Table-First View -->
+        <div id="boardsContainer"></div>
+
+        <!-- Cards View (optional) -->
+        <div id="cardsContainer" style="display:none">
+          <div id="packsCount" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:14px"></div>
+          <div class="cards-grid" id="packsGrid"></div>
+        </div>
       </div>
     </section>
 
@@ -53,7 +69,7 @@
       <div class="container">
         <div class="cta-strip">
           <div>
-            <h3>Vous ne trouvez pas la date ou l’hôtel idéal ?</h3>
+            <h3>Vous ne trouvez pas votre date ou hôtel préféré ?</h3>
             <p>Demandez un devis 100% personnalisé selon votre budget et vos dates exactes.</p>
           </div>
           <a href="./sur-mesure.html" class="btn btn-primary">Créer un voyage sur-mesure →</a>
@@ -66,44 +82,68 @@
 
   <script src="./assets/site/site.js"></script>
   <script>
-    let currentPackFilter = 'ALL';
+    let currentDest = 'ALL';
+    let currentView = 'table';
 
-    function setPackFilter(cat) {
-      currentPackFilter = cat || 'ALL';
-      document.querySelectorAll('#packFilterChips .chip').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-cat') === currentPackFilter));
-      renderPacks();
+    function setDestView(dest) {
+      currentDest = dest || 'ALL';
+      document.querySelectorAll('#destChips .chip').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-dest') === currentDest));
+      renderVoyages();
     }
 
-    function renderPacks() {
+    function setViewMode(mode) {
+      currentView = mode === 'cards' ? 'cards' : 'table';
+      document.getElementById('btnViewTable').classList.toggle('active', currentView === 'table');
+      document.getElementById('btnViewCards').classList.toggle('active', currentView === 'cards');
+      document.getElementById('boardsContainer').style.display = currentView === 'table' ? 'block' : 'none';
+      document.getElementById('cardsContainer').style.display = currentView === 'cards' ? 'block' : 'none';
+      document.getElementById('cardsFilterRow').style.display = currentView === 'cards' ? 'grid' : 'none';
+      renderVoyages();
+    }
+
+    function renderVoyages() {
+      if (currentView === 'table') {
+        const order = currentDest === 'ALL' ? ['IST', 'DXB', 'TUN', 'OMR', 'NRD'] : [currentDest];
+        document.getElementById('boardsContainer').innerHTML = order.map(k => renderTariffBoardHtml(k)).join('');
+        return;
+      }
       const q = (document.getElementById('searchQuery')?.value || '').toLowerCase().trim();
       const maxP = Number(document.getElementById('searchMaxPrice')?.value) || 0;
       const sort = document.getElementById('sortOrder')?.value || 'default';
       let list = (siteData.packs || []).filter(p => {
-        if (currentPackFilter !== 'ALL' && p.cat !== currentPackFilter) return false;
+        if (currentDest !== 'ALL' && String(p.dest || '').toUpperCase() !== currentDest) return false;
         if (q && !((p.name || '') + ' ' + (p.dest || '') + ' ' + (p.cat || '')).toLowerCase().includes(q)) return false;
         if (maxP > 0 && p.priceNum > maxP) return false;
         return true;
       });
       if (sort === 'asc') list = list.slice().sort((a, b) => (a.priceNum || 9e9) - (b.priceNum || 9e9));
       else if (sort === 'desc') list = list.slice().sort((a, b) => (b.priceNum || 0) - (a.priceNum || 0));
-
       document.getElementById('packsCount').textContent = `${list.length} voyage(s) affiché(s)`;
       const grid = document.getElementById('packsGrid');
-      if (!list.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:18px; color:var(--muted);">Aucun voyage ne correspond à vos filtres. <a href="./sur-mesure.html" style="color:var(--cyan-dark); font-weight:800; text-decoration:underline">Demander un devis sur-mesure</a></div>`;
-        return;
-      }
-      grid.innerHTML = list.map(renderPackCardHtml).join('');
+      grid.innerHTML = list.length ? list.map(renderPackCardHtml).join('') : `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:18px; color:var(--muted);">Aucun voyage ne correspond à vos filtres.</div>`;
     }
 
-    window._onSiteDataRefresh = renderPacks;
+    window._renderTariffBoardsNow = renderVoyages;
+    window._onSiteDataRefresh = renderVoyages;
     mountSiteChrome('voyages');
 
     const sp = new URLSearchParams(window.location.search);
-    if (sp.get('q')) document.getElementById('searchQuery').value = sp.get('q');
-    if (sp.get('max')) document.getElementById('searchMaxPrice').value = sp.get('max');
-    if (sp.get('cat')) currentPackFilter = sp.get('cat');
-    setPackFilter(currentPackFilter);
+    if (sp.get('dest') && TARIFF_MATRICES[sp.get('dest').toUpperCase()]) currentDest = sp.get('dest').toUpperCase();
+    else if (sp.get('cat')) {
+      const c = sp.get('cat');
+      if (c.includes('Omra')) currentDest = 'OMR';
+      else if (c.includes('Nationaux')) currentDest = 'NRD';
+    }
+    if (sp.get('q')) {
+      const qv = sp.get('q').toLowerCase();
+      if (qv.includes('istanb')) currentDest = 'IST';
+      else if (qv.includes('dub')) currentDest = 'DXB';
+      else if (qv.includes('tunis')) currentDest = 'TUN';
+      else if (qv.includes('omra')) currentDest = 'OMR';
+      else if (qv.includes('nord') || qv.includes('maroc')) currentDest = 'NRD';
+      else { setViewMode('cards'); document.getElementById('searchQuery').value = sp.get('q'); }
+    }
+    setDestView(currentDest);
     if (sp.get('pack')) openPackSimulator(sp.get('pack'));
   </script>
 </body>

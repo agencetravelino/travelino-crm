@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Service Visas Express — Agence Travelino</title>
-  <meta name="description" content="Catalogue complet des visas : Émirats, Arabie Saoudite / Omra, Égypte, Bahreïn, Qatar, Indonésie. Tarifs clairs, délais et pièces justificatives." />
+  <meta name="description" content="Tableau comparatif complet des visas : Émirats, Arabie Saoudite / Omra, Égypte, Bahreïn, Qatar, Indonésie. Tarifs clairs, délais et pièces." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,15 +17,21 @@
     <section class="page-banner">
       <div class="container">
         <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Visas Express</span></div>
-        <h1>Catalogue complet des visas</h1>
-        <p>Choisissez votre destination, consultez le délai exact, les pièces demandées et le tarif public, puis envoyez votre demande en 1 minute.</p>
+        <h1>Catalogue &amp; tableau comparatif des visas</h1>
+        <p>Comparez en un coup d’œil la nomination officielle, le délai, le centre de dépôt et le tarif public par pays.</p>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
         <div class="filter-bar">
-          <div class="filter-chips" id="visaCountryChips"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+            <div class="filter-chips" id="visaCountryChips"></div>
+            <div class="view-toggle">
+              <button type="button" class="view-btn active" id="vBtnTable" onclick="setVisaView('table')">Tableau</button>
+              <button type="button" class="view-btn" id="vBtnCards" onclick="setVisaView('cards')">Cartes</button>
+            </div>
+          </div>
           <div class="filter-row" style="grid-template-columns: 1.8fr 0.7fr">
             <div class="field"><label>Rechercher un visa</label><input id="visaSearch" type="text" placeholder="Dubaï 30j, Omra Nusuk, Khitab Daman, Multi-entrées..." oninput="renderVisas()" /></div>
             <div class="field">
@@ -39,7 +45,8 @@
           </div>
         </div>
         <div id="visasCount" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:14px"></div>
-        <div class="visa-grid" id="visasGrid"></div>
+        <div id="visasTableWrap" class="tariff-card"></div>
+        <div class="visa-grid" id="visasGrid" style="display:none"></div>
       </div>
     </section>
   </main>
@@ -49,6 +56,16 @@
   <script src="./assets/site/site.js"></script>
   <script>
     let currentVisaCountry = 'ALL';
+    let currentVisaView = 'table';
+
+    function setVisaView(mode) {
+      currentVisaView = mode === 'cards' ? 'cards' : 'table';
+      document.getElementById('vBtnTable').classList.toggle('active', currentVisaView === 'table');
+      document.getElementById('vBtnCards').classList.toggle('active', currentVisaView === 'cards');
+      document.getElementById('visasTableWrap').style.display = currentVisaView === 'table' ? 'block' : 'none';
+      document.getElementById('visasGrid').style.display = currentVisaView === 'cards' ? 'grid' : 'none';
+      renderVisas();
+    }
 
     function renderVisas() {
       const visas = siteData.visas || [];
@@ -68,17 +85,36 @@
       else if (sort === 'desc') list = list.slice().sort((a, b) => (b.b2c || 0) - (a.b2c || 0));
 
       document.getElementById('visasCount').textContent = `${list.length} type(s) de visa affiché(s)`;
-      const grid = document.getElementById('visasGrid');
-      if (!list.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:18px; color:var(--muted);">Aucun visa ne correspond à votre recherche.</div>`;
+      if (currentVisaView === 'table') {
+        if (!list.length) {
+          document.getElementById('visasTableWrap').innerHTML = `<div style="padding:32px; text-align:center; color:var(--muted)">Aucun visa ne correspond à votre recherche.</div>`;
+          return;
+        }
+        const rows = list.map(v => `
+          <tr data-visa-id="${esc(v.id)}">
+            <td><div style="font-size:13px; color:var(--navy); font-weight:800">${esc(v.autoName || v.type)}</div><div style="font-size:11px; color:var(--subtle); font-weight:600; margin-top:2px">${(v.docs||[]).slice(0,3).map(esc).join(' · ')}</div></td>
+            <td><span class="badge-white" style="border:1px solid var(--line)">${esc(v.country)}</span></td>
+            <td><span class="tag">${esc(v.delay || '3-5j')}</span></td>
+            <td style="font-size:12px; color:var(--muted)">${esc(v.centre || 'En ligne')}</td>
+            <td><button type="button" class="price-btn best" onclick="openVisaModal('${esc(v.id)}')">${v.b2c ? fmtDH(v.b2c) : 'Devis'}</button></td>
+            <td><button type="button" class="btn btn-navy btn-sm" onclick="openVisaModal('${esc(v.id)}')">Demander</button></td>
+          </tr>`).join('');
+        document.getElementById('visasTableWrap').innerHTML = `
+          <div class="tariff-table-wrap">
+            <table class="tariff-table">
+              <thead><tr><th>Type de Visa (Nomination Officielle) &amp; Pièces</th><th>Pays</th><th>Délai</th><th>Centre</th><th>Tarif Public</th><th>Action</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
         return;
       }
-      grid.innerHTML = list.map(renderVisaCardHtml).join('');
+      document.getElementById('visasGrid').innerHTML = list.length
+        ? list.map(renderVisaCardHtml).join('')
+        : `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:18px; color:var(--muted);">Aucun visa ne correspond à votre recherche.</div>`;
     }
 
     window._onSiteDataRefresh = renderVisas;
     mountSiteChrome('visas');
-
     const sp = new URLSearchParams(window.location.search);
     if (sp.get('country')) currentVisaCountry = sp.get('country');
     renderVisas();

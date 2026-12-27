@@ -18364,7 +18364,7 @@
           siteImage: p.siteImage || wsCfg.siteImage || '',
           durationNights: Number(p.durationNights) || 7,
           priceNum: minDouble < 999999 ? minDouble : 0,
-          departures: (p.departures || []).slice(0, 8).map(d => ({ depart: d.depart, retour: d.retour || '', nights: d.nights || p.durationNights || 7 })),
+          departures: (p.departures || []).slice(0, 20).map(d => ({ depart: d.depart, retour: d.retour || '', nights: d.nights || p.durationNights || 7, statut: d.statut || '', label: d.label || '', airline: d.airline || '', priceOns: Number(d.priceOns) || 0, priceAsiyan: Number(d.priceAsiyan) || 0 })),
           cities: (p.cities || []).map(c => ({ city: c.city, nights: Number(c.nights) || 0, stayType: c.stayType || 'nuitee' })),
           hotels,
           excursions: excs,

@@ -545,3 +545,441 @@ function lookupReservation(e) {
     <div style="color:var(--muted); margin-top:4px">Départ : <strong>${esc(found.depart)}</strong> · ${found.pax} pax · Paiement : <strong>${esc(found.payLabel)}</strong> · Documents : <strong>${found.docsReady ? 'Prêts' : 'En préparation'}</strong></div>
   </div>`;
 }
+
+/* =====================================================================
+   INTERACTIVE TARIFF TABLES (REAL TRAVELINO DRIVE DATA)
+   - IST: Hotel switcher -> Dates × Room types
+   - DXB / TUN / EGY / KUL: Date switcher -> Hotels × Room types
+   - OMR: Per-Date grouped blocks -> Hotel pack combos & prices
+   - NRD / MRZ: Date switcher -> Departure Bus Groups × Room types
+   ===================================================================== */
+const TARIFF_MATRICES = {
+  IST: {
+    mode: 'date_first',
+    packId: 1,
+    dest: 'IST',
+    title: 'Istanbul — 8 Jours / 7 Nuits (Royal Air Maroc)',
+    subtitle: 'Vol direct Casablanca · Bagages 56 kg (2×23kg + 10kg) · 3 jours de visites incluses',
+    img: './assets/site/hero_istanbul.jpg',
+    cat: 'Packs Internationaux',
+    airline: 'Royal Air Maroc (AT)',
+    note: 'Cliquez sur n’importe quel prix pour pré-remplir votre demande ou ouvrir le simulateur famille.',
+    hotels: [
+      { id: 'ons', name: 'GRAND ONS HOTEL', stars: '3*', meal: 'PDJ', singleAdd: 1860, tripleDiff: -200, enf411Diff: -1100, enf24: 5690, bebe: 1000 },
+      { id: 'asiyan', name: 'GRAND ASIYAN HOTEL', stars: '4*', meal: 'PDJ', singleAdd: 2000, tripleDiff: -200, enf411Diff: -1240, enf24: 5790, bebe: 1000 },
+      { id: 'hamit', name: 'HAMIT HOTEL', stars: '3*', meal: 'PDJ', singleAdd: 1900, tripleDiff: -200, enf411Diff: -1100, enf24: 5590, bebe: 1000 }
+    ],
+    dates: [
+      { depart: '10/01/2027', retour: '17/01/2027', nights: 7, status: 'Recommandé', prices: { ons: 8090, asiyan: 8490, hamit: 7990 } },
+      { depart: '16/01/2027', retour: '23/01/2027', nights: 7, status: 'Recommandé', prices: { ons: 8090, asiyan: 8490, hamit: 7990 } },
+      { depart: '22/01/2027', retour: '29/01/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '23/01/2027', retour: '30/01/2027', nights: 7, status: 'Alternative', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '30/01/2027', retour: '06/02/2027', nights: 7, status: 'Dernières places', prices: { ons: 8390, asiyan: 8790, hamit: 8290 } },
+      { depart: '14/03/2027', retour: '21/03/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '19/03/2027', retour: '26/03/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '04/04/2027', retour: '11/04/2027', nights: 7, status: 'Recommandé', prices: { ons: 8090, asiyan: 8490, hamit: 7990 } },
+      { depart: '11/04/2027', retour: '18/04/2027', nights: 7, status: 'Recommandé', prices: { ons: 8090, asiyan: 8490, hamit: 7990 } },
+      { depart: '18/04/2027', retour: '25/04/2027', nights: 7, status: 'Recommandé', prices: { ons: 8090, asiyan: 8490, hamit: 7990 } },
+      { depart: '25/04/2027', retour: '02/05/2027', nights: 7, status: 'Recommandé', prices: { ons: 8090, asiyan: 8490, hamit: 7990 } },
+      { depart: '01/05/2027', retour: '08/05/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '21/05/2027', retour: '28/05/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '30/05/2027', retour: '06/06/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '06/06/2027', retour: '13/06/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } },
+      { depart: '13/06/2027', retour: '20/06/2027', nights: 7, status: 'Recommandé', prices: { ons: 8590, asiyan: 8990, hamit: 8490 } }
+    ]
+  },
+  DXB: {
+    mode: 'hotel_first',
+    packId: 9,
+    dest: 'DXB',
+    title: 'Dubaï — 8 Jours / 7 Nuits (Royal Air Maroc · Visa Inclus)',
+    subtitle: 'Vol direct AT246 Casablanca · Visa touristique Émirats + City Tour + Safari Désert BBQ inclus',
+    img: './assets/site/hero_dubai.jpg',
+    cat: 'Packs Internationaux',
+    airline: 'Royal Air Maroc (AT246)',
+    note: 'Changez la date ci-dessus pour comparer les tarifs selon les périodes (dont AEEDC & Arab Health).',
+    dates: [
+      { id: 'd1', depart: '10/01/2027', retour: '17/01/2027', label: 'Janvier Standard', hotels: [
+        { name: 'Wescott Hotel', stars: '3*', meal: 'PDJ', double: 10900, triple: 10900, single: 13900, enf411: 9700, enf24: 6900, bebe: 2700 },
+        { name: 'Signature 1 Tecom', stars: '4*', meal: 'PDJ', double: 12500, triple: 12500, single: 15900, enf411: 10200, enf24: 6900, bebe: 2700 },
+        { name: 'Golden Tulip Media City', stars: '4*', meal: 'PDJ', double: 12500, triple: 12500, single: 15900, enf411: 10200, enf24: 6900, bebe: 2700 },
+        { name: 'Citymax Business Bay', stars: '4*', meal: 'PDJ', double: 12800, triple: 12800, single: 16500, enf411: 10500, enf24: 6900, bebe: 2700 },
+        { name: 'Ramada Barsha Heights', stars: '4*', meal: 'PDJ', double: 12900, triple: 12900, single: 17500, enf411: 10500, enf24: 6900, bebe: 2700 },
+        { name: 'Elite Byblos', stars: '5*', meal: 'PDJ', double: 13500, triple: 13500, single: 17900, enf411: 10900, enf24: 6900, bebe: 2700 },
+        { name: 'The Tower Plaza', stars: '5*', meal: 'PDJ', double: 13900, triple: 13900, single: 18500, enf411: 10900, enf24: 6900, bebe: 2700 }
+      ]},
+      { id: 'd2', depart: '17/01/2027', retour: '24/01/2027', label: 'Salon AEEDC', hotels: [
+        { name: 'Wescott Hotel', stars: '3*', meal: 'PDJ', double: 10900, triple: 10900, single: 13900, enf411: 9700, enf24: 6900, bebe: 2700 },
+        { name: 'Signature 1 Tecom', stars: '4*', meal: 'PDJ', double: 12500, triple: 12500, single: 15900, enf411: 10200, enf24: 6900, bebe: 2700 },
+        { name: 'Golden Tulip Media City', stars: '4*', meal: 'PDJ', double: 12500, triple: 12500, single: 15900, enf411: 10200, enf24: 6900, bebe: 2700 },
+        { name: 'Citymax Business Bay', stars: '4*', meal: 'PDJ', double: 12800, triple: 12800, single: 16500, enf411: 10500, enf24: 6900, bebe: 2700 },
+        { name: 'Ramada Barsha Heights', stars: '4*', meal: 'PDJ', double: 12900, triple: 12900, single: 17500, enf411: 10500, enf24: 6900, bebe: 2700 },
+        { name: 'Elite Byblos', stars: '5*', meal: 'PDJ', double: 13500, triple: 13500, single: 17900, enf411: 10900, enf24: 6900, bebe: 2700 },
+        { name: 'The Tower Plaza', stars: '5*', meal: 'PDJ', double: 16300, triple: 15500, single: 23400, enf411: 10900, enf24: 6900, bebe: 2700 }
+      ]},
+      { id: 'd3', depart: '24/01/2027', retour: '31/01/2027', label: 'Salon Arab Health', hotels: [
+        { name: 'Wescott Hotel', stars: '3*', meal: 'PDJ', double: 12400, triple: 12400, single: 16500, enf411: 9800, enf24: 6900, bebe: 2700 },
+        { name: 'Signature 1 Tecom', stars: '4*', meal: 'PDJ', double: 13300, triple: 13300, single: 17900, enf411: 10200, enf24: 6900, bebe: 2700 },
+        { name: 'Citymax Business Bay', stars: '4*', meal: 'PDJ', double: 13900, triple: 13900, single: 19500, enf411: 10500, enf24: 6900, bebe: 2700 },
+        { name: 'Golden Tulip Media City', stars: '4*', meal: 'PDJ', double: 14700, triple: 14500, single: 20700, enf411: 10900, enf24: 6900, bebe: 2700 },
+        { name: 'Ramada Barsha Heights', stars: '4*', meal: 'PDJ', double: 14700, triple: 14500, single: 20700, enf411: 10900, enf24: 6900, bebe: 2700 },
+        { name: 'Elite Byblos', stars: '5*', meal: 'PDJ', double: 14900, triple: 14900, single: 20500, enf411: 10900, enf24: 6900, bebe: 2700 },
+        { name: 'The Tower Plaza', stars: '5*', meal: 'PDJ', double: 16900, triple: 16900, single: 24900, enf411: 10900, enf24: 6900, bebe: 2700 }
+      ]},
+      { id: 'd4', depart: '31/01/2027', retour: '07/02/2027', label: 'Fin Janvier', hotels: [
+        { name: 'Wescott Hotel', stars: '3*', meal: 'PDJ', double: 10900, triple: 10900, single: 13900, enf411: 9700, enf24: 6900, bebe: 2700 },
+        { name: 'Signature 1 Tecom', stars: '4*', meal: 'PDJ', double: 12500, triple: 12500, single: 15900, enf411: 10200, enf24: 6900, bebe: 2700 },
+        { name: 'Golden Tulip Media City', stars: '4*', meal: 'PDJ', double: 12500, triple: 12500, single: 15900, enf411: 10200, enf24: 6900, bebe: 2700 },
+        { name: 'Citymax Business Bay', stars: '4*', meal: 'PDJ', double: 12800, triple: 12800, single: 16500, enf411: 10500, enf24: 6900, bebe: 2700 },
+        { name: 'Ramada Barsha Heights', stars: '4*', meal: 'PDJ', double: 12900, triple: 12900, single: 17500, enf411: 10500, enf24: 6900, bebe: 2700 },
+        { name: 'Elite Byblos', stars: '5*', meal: 'PDJ', double: 13500, triple: 13500, single: 17900, enf411: 10900, enf24: 6900, bebe: 2700 },
+        { name: 'The Tower Plaza', stars: '5*', meal: 'PDJ', double: 13900, triple: 13900, single: 18500, enf411: 10900, enf24: 6900, bebe: 2700 }
+      ]}
+    ]
+  },
+  TUN: {
+    mode: 'hotel_first',
+    packId: 15,
+    dest: 'TUN',
+    title: 'Tunisie Sousse — 8 Jours / 7 Nuits (Nouvelair)',
+    subtitle: 'Départ Rabat-Salé · Bagages 33 kg (25kg + 8kg) · Formule Demi-pension (DP)',
+    img: './assets/site/hero_tunisie.jpg',
+    cat: 'Packs Internationaux',
+    airline: 'Nouvelair (BJ)',
+    note: 'Hôtels en bord de mer à Sousse. Sélectionnez une date pour voir les tarifs exacts par chambre.',
+    dates: [
+      { id: 't1', depart: '24/01/2027', retour: '31/01/2027', label: 'Départ Confirmé', hotels: [
+        { name: 'Marabout Sousse', stars: '3*', meal: 'DP', double: 6300, triple: 5900, single: 7900, enf411: 4900, enf24: 3900, bebe: 900 },
+        { name: 'El Ksar Resort & Thalasso', stars: '4*', meal: 'DP', double: 7300, triple: 5900, single: 8900, enf411: 5900, enf24: 3900, bebe: 900 },
+        { name: 'Sentido Bellevue Park', stars: '5*', meal: 'DP', double: 8500, triple: 7900, single: 9900, enf411: 6500, enf24: 4900, bebe: 900 }
+      ]}
+    ]
+  },
+  OMR: {
+    mode: 'omra_packs',
+    packId: 12,
+    dest: 'OMR',
+    title: 'Omra 1448H — Programmes par date & formules hôtels',
+    subtitle: 'Rajab & Chaâbane 2027 · Billet A/R + Visa + Bus climatisé + Encadrement + Mazarates inclus',
+    img: './assets/site/hero_omra.jpg',
+    cat: 'Packs Omra / Hajj',
+    airline: 'Saudia / Flynas / RAM / RJ',
+    note: 'Chaque date affiche ses propres packs hôtels (Médine + Mecque) et tarifs exacts selon la chambre.',
+    dates: [
+      {
+        depart: '31/12/2026', retour: '14/01/2027', season: 'Omra Rajab', nights: '14 Nuits', split: '4N Médine · 9N Mecque', airline: 'Flynas (Direct JED)',
+        packs: [
+          { tier: 'Éco', tierCls: 'tier-eco', hotels: 'Emaar Taiba + Emaar Al Diwan', meal: 'LS', quint: 0, quad: 15300, triple: 16300, double: 18300 },
+          { tier: 'Confort', tierCls: 'tier-moy', hotels: 'Emaar Manar + Emaar Grand', meal: 'PDJ', quint: 0, quad: 16700, triple: 18900, double: 23000 },
+          { tier: 'Luxe', tierCls: 'tier-vip', hotels: 'Worth El Tharawat + Shohada / Sheraton', meal: 'PDJ', quint: 0, quad: 23300, triple: 26500, double: 30500 }
+        ]
+      },
+      {
+        depart: '04/01/2027', retour: '18/01/2027', season: 'Omra Chaâbane', nights: '14 Nuits', split: '5N Médine · 9N Mecque', airline: 'Saudia (via JED)',
+        packs: [
+          { tier: 'Éco', tierCls: 'tier-eco', hotels: 'Emaar Taiba + Emaar Al Diwan', meal: 'LS', quint: 0, quad: 15900, triple: 17000, double: 19000 },
+          { tier: 'Confort', tierCls: 'tier-moy', hotels: 'Emaar Manar + Emaar Grand', meal: 'PDJ', quint: 0, quad: 17500, triple: 19900, double: 24800 },
+          { tier: 'Luxe', tierCls: 'tier-vip', hotels: 'Worth El Tharawat + Shohada / Sheraton', meal: 'PDJ', quint: 0, quad: 24500, triple: 27800, double: 32000 }
+        ]
+      },
+      {
+        depart: '07/01/2027', retour: '21/01/2027', season: 'Omra Chaâbane', nights: '14 Nuits', split: '4N Médine · 9N Mecque', airline: 'Flynas (Direct JED)',
+        packs: [
+          { tier: 'Éco', tierCls: 'tier-eco', hotels: 'Abraj Al Kiswa', meal: 'LS', quint: 14200, quad: 14600, triple: 15500, double: 16900 },
+          { tier: 'Éco+', tierCls: 'tier-eco', hotels: 'Emaar Al Diwan', meal: 'LS', quint: 0, quad: 15000, triple: 16800, double: 18900 },
+          { tier: 'Confort', tierCls: 'tier-moy', hotels: 'Emaar Manar + Emaar Khalil', meal: 'PDJ', quint: 0, quad: 16900, triple: 18500, double: 20900 },
+          { tier: 'Luxe', tierCls: 'tier-vip', hotels: 'Emaar Royal + Shohada', meal: 'PDJ', quint: 0, quad: 23900, triple: 26900, double: 29900 }
+        ]
+      },
+      {
+        depart: '08/01/2027', retour: '21/01/2027', season: 'Omra Chaâbane', nights: '13 Nuits', split: '4N Médine · 9N Mecque', airline: 'Royal Air Maroc (Direct MED)',
+        packs: [
+          { tier: 'Éco', tierCls: 'tier-eco', hotels: 'Emaar Al Diwan', meal: 'LS', quint: 16700, quad: 17300, triple: 18300, double: 20300 },
+          { tier: 'Confort', tierCls: 'tier-moy', hotels: 'Emaar Manar + Emaar Grand', meal: 'PDJ', quint: 0, quad: 18900, triple: 20700, double: 25200 },
+          { tier: 'Luxe', tierCls: 'tier-vip', hotels: 'Emaar Royal + Shohada / Sheraton', meal: 'PDJ', quint: 0, quad: 25600, triple: 28900, double: 32900 }
+        ]
+      },
+      {
+        depart: '12/01/2027', retour: '26/01/2027', season: 'Omra Chaâbane', nights: '14 Nuits', split: '4N Médine · 10N Mecque', airline: 'Saudia (via JED)',
+        packs: [
+          { tier: 'Éco', tierCls: 'tier-eco', hotels: 'Emaar Taiba + Emaar Al Diwan', meal: 'LS', quint: 0, quad: 15800, triple: 16700, double: 17800 },
+          { tier: 'Confort', tierCls: 'tier-moy', hotels: 'Emaar Manar + Emaar Grand', meal: 'PDJ', quint: 0, quad: 17400, triple: 19300, double: 23800 },
+          { tier: 'Luxe', tierCls: 'tier-vip', hotels: 'Worth El Tharawat + Shohada / Sheraton', meal: 'PDJ', quint: 0, quad: 24000, triple: 27400, double: 31800 }
+        ]
+      },
+      {
+        depart: '13/01/2027', retour: '27/01/2027', season: 'Omra Chaâbane', nights: '14 Nuits', split: '4N Médine · 10N Mecque', airline: 'Royal Jordanian (via AMM)',
+        packs: [
+          { tier: 'Éco', tierCls: 'tier-eco', hotels: 'Abraj Al Kiswa', meal: 'LS', quint: 13900, quad: 14500, triple: 15300, double: 16700 },
+          { tier: 'Confort', tierCls: 'tier-moy', hotels: 'Emaar Manar + Emaar Grand', meal: 'PDJ', quint: 0, quad: 16900, triple: 18700, double: 23400 },
+          { tier: 'Luxe', tierCls: 'tier-vip', hotels: 'Emaar Royal + Shohada / Sheraton', meal: 'PDJ', quint: 0, quad: 23600, triple: 26800, double: 31300 }
+        ]
+      }
+    ]
+  },
+  NRD: {
+    mode: 'national_groups',
+    packId: 901,
+    dest: 'NRD',
+    title: 'Nord & Rif — Tanger, Chefchaouen & Tétouan (04 Nuits)',
+    subtitle: 'Autocar Grand Tourisme 51 pl. · CIN uniquement · Ramassage multi-villes',
+    img: './assets/site/hero_maroc.jpg',
+    cat: 'Packs Nationaux',
+    airline: 'Autocar Grand Tourisme',
+    note: 'Sélectionnez une date puis votre ville/groupe de ramassage pour pré-réserver.',
+    dates: [
+      { id: 'n1', depart: '19/07/2026', retour: '24/07/2026', label: 'Été · Juillet' },
+      { id: 'n2', depart: '09/08/2026', retour: '14/08/2026', label: 'Été · Août' },
+      { id: 'n3', depart: '08/09/2026', retour: '13/09/2026', label: 'Septembre' },
+      { id: 'n4', depart: '19/10/2026', retour: '24/10/2026', label: 'Octobre' }
+    ],
+    groups: [
+      { name: 'Départ Sud', pickups: 'Agadir (Inzgane / Massira) · Marrakech', mode: 'Autocar 51 pl.', seatsLeft: 18, single: 2300, double: 1700, child: 1250 },
+      { name: 'Départ Axe', pickups: 'Casablanca (Casa Voyageurs) · Rabat Ville', mode: 'Autocar 51 pl.', seatsLeft: 22, single: 2450, double: 1850, child: 1350 }
+    ]
+  }
+};
+
+const _matrixState = { IST_hotel: 0, DXB_date: 0, TUN_date: 0, NRD_date: 0 };
+
+function setMatrixSwitch(key, idx) {
+  _matrixState[key] = idx;
+  if (typeof window._renderTariffBoardsNow === 'function') window._renderTariffBoardsNow();
+}
+
+function renderPriceCell(val, onclickJs, isBest) {
+  if (!val || Number(val) <= 0) return `<td><span class="price-btn muted-cell">—</span></td>`;
+  return `<td><button type="button" class="price-btn ${isBest?'best':''}" onclick="${onclickJs}">${fmtDH(val)}</button></td>`;
+}
+
+function renderTariffBoardHtml(destKey) {
+  const m = TARIFF_MATRICES[destKey];
+  if (!m) return '';
+  if (m.mode === 'date_first') {
+    const hIdx = Math.min(_matrixState[destKey + '_hotel'] || 0, m.hotels.length - 1);
+    const h = m.hotels[hIdx];
+    const minDbl = Math.min(...m.dates.map(d => d.prices[h.id] || 9e9));
+    const switcher = m.hotels.map((hx, i) => {
+      const pMin = Math.min(...m.dates.map(d => d.prices[hx.id] || 9e9));
+      return `<button type="button" class="switch-tab ${i===hIdx?'active':''}" onclick="setMatrixSwitch('${destKey}_hotel', ${i})">${esc(hx.name)} ${esc(hx.stars)} <small>${esc(hx.meal)} · dès ${fmtDH(pMin)}</small></button>`;
+    }).join('');
+    const rows = m.dates.map(d => {
+      const dbl = d.prices[h.id] || 0;
+      const sgl = dbl + h.singleAdd;
+      const trp = dbl + h.tripleDiff;
+      const e411 = dbl + h.enf411Diff;
+      const stCls = d.status === 'Recommandé' ? 'st-ok' : 'st-warn';
+      const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(d.depart)} → ${esc(d.retour)}','${esc(h.name + ' ' + h.stars + ' (' + h.meal + ')')}','${rt}',${pr})`;
+      return `<tr>
+        <td><div>${esc(d.depart)} → ${esc(d.retour)}</div><div style="font-size:11px; color:var(--subtle); font-weight:600">${d.nights} nuits · <span class="status-dot-tag ${stCls}">${esc(d.status)}</span></div></td>
+        ${renderPriceCell(sgl, baseCall('SINGLE', sgl), false)}
+        ${renderPriceCell(dbl, baseCall('DOUBLE', dbl), dbl === minDbl)}
+        ${renderPriceCell(trp, baseCall('TRIPLE', trp), false)}
+        ${renderPriceCell(e411, baseCall('ENF 4-11', e411), false)}
+        ${renderPriceCell(h.enf24, baseCall('ENF 2-4', h.enf24), false)}
+        ${renderPriceCell(h.bebe, baseCall('BÉBÉ', h.bebe), false)}
+        <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('DOUBLE', dbl)}">Réserver</button></td>
+      </tr>`;
+    }).join('');
+    return `
+      <section class="tariff-card" id="board-${destKey}">
+        <div class="tariff-card-head">
+          <div class="tariff-card-title">
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" />
+            <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
+          </div>
+          <span class="badge-cyan">Hôtel sélectionné : ${esc(h.name)} ${esc(h.stars)}</span>
+        </div>
+        <div class="switcher-bar"><span class="switcher-label">Choisir l’hôtel :</span>${switcher}</div>
+        <div class="tariff-table-wrap">
+          <table class="tariff-table">
+            <thead><tr><th>Date Départ → Retour</th><th>SINGLE</th><th>DOUBLE</th><th>TRIPLE</th><th>ENF 4-11</th><th>ENF 2-4</th><th>BÉBÉ</th><th>Action</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="tariff-note-bar"><span>${esc(m.note)}</span><strong>Meilleur tarif ${esc(h.name)} : ${fmtDH(minDbl)}</strong></div>
+      </section>`;
+  }
+
+  if (m.mode === 'hotel_first') {
+    const dIdx = Math.min(_matrixState[destKey + '_date'] || 0, m.dates.length - 1);
+    const dt = m.dates[dIdx];
+    const minDbl = Math.min(...dt.hotels.map(h => h.double || 9e9));
+    const switcher = m.dates.map((dx, i) => `<button type="button" class="switch-tab ${i===dIdx?'active':''}" onclick="setMatrixSwitch('${destKey}_date', ${i})">${esc(dx.depart)} → ${esc(dx.retour)} <small>${esc(dx.label || '')}</small></button>`).join('');
+    const rows = dt.hotels.map(h => {
+      const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(dt.depart)} → ${esc(dt.retour)}','${esc(h.name + ' ' + h.stars + ' (' + h.meal + ')')}','${rt}',${pr})`;
+      return `<tr>
+        <td><div>${esc(h.name)} <span style="color:#F59E0B">${esc(h.stars)}</span> <span class="meal-badge">${esc(h.meal)}</span></div></td>
+        ${renderPriceCell(h.single, baseCall('SINGLE', h.single), false)}
+        ${renderPriceCell(h.double, baseCall('DOUBLE', h.double), h.double === minDbl)}
+        ${renderPriceCell(h.triple, baseCall('TRIPLE', h.triple), false)}
+        ${renderPriceCell(h.enf411, baseCall('ENF 4-11', h.enf411), false)}
+        ${renderPriceCell(h.enf24, baseCall('ENF 2-4', h.enf24), false)}
+        ${renderPriceCell(h.bebe, baseCall('BÉBÉ', h.bebe), false)}
+        <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('DOUBLE', h.double)}">Réserver</button></td>
+      </tr>`;
+    }).join('');
+    return `
+      <section class="tariff-card" id="board-${destKey}">
+        <div class="tariff-card-head">
+          <div class="tariff-card-title">
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" />
+            <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
+          </div>
+          <span class="badge-cyan">${esc(dt.depart)} → ${esc(dt.retour)}</span>
+        </div>
+        <div class="switcher-bar"><span class="switcher-label">Choisir la date :</span>${switcher}</div>
+        <div class="tariff-table-wrap">
+          <table class="tariff-table">
+            <thead><tr><th>Hôtel &amp; Régime</th><th>SINGLE</th><th>DOUBLE</th><th>TRIPLE</th><th>ENF 4-11</th><th>ENF 2-4</th><th>BÉBÉ</th><th>Action</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="tariff-note-bar"><span>${esc(m.note)}</span><strong>Dès ${fmtDH(minDbl)} / pers. en Double</strong></div>
+      </section>`;
+  }
+
+  if (m.mode === 'omra_packs') {
+    const blocks = m.dates.map(dt => {
+      const rows = dt.packs.map(pk => {
+        const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(dt.depart)} → ${esc(dt.retour)} (${esc(dt.airline)})','${esc(pk.tier + ' — ' + pk.hotels + ' (' + pk.meal + ')')}','${rt}',${pr})`;
+        return `<tr>
+          <td><span class="tier-badge ${pk.tierCls}">${esc(pk.tier)}</span> ${esc(pk.hotels)} <span class="meal-badge">${esc(pk.meal)}</span></td>
+          ${renderPriceCell(pk.quint, baseCall('QUINTUPLE', pk.quint), false)}
+          ${renderPriceCell(pk.quad, baseCall('QUADRUPLE', pk.quad), true)}
+          ${renderPriceCell(pk.triple, baseCall('TRIPLE', pk.triple), false)}
+          ${renderPriceCell(pk.double, baseCall('DOUBLE', pk.double), false)}
+          <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('QUAD', pk.quad)}">Réserver</button></td>
+        </tr>`;
+      }).join('');
+      return `
+        <div class="omra-date-block">
+          <div class="omra-date-head">
+            <div><strong>${esc(dt.season)} — ${esc(dt.depart)} → ${esc(dt.retour)}</strong></div>
+            <div class="omra-date-pills">
+              <span class="omra-pill">${esc(dt.nights)}</span>
+              <span class="omra-pill">${esc(dt.split)}</span>
+              <span class="omra-pill">${esc(dt.airline)}</span>
+            </div>
+          </div>
+          <div class="tariff-table-wrap">
+            <table class="tariff-table" style="min-width:640px">
+              <thead><tr><th>Formule &amp; Hôtels (Médine + Mecque)</th><th>QUINT</th><th>QUAD</th><th>TRIPLE</th><th>DOUBLE</th><th>Action</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <section class="tariff-card" id="board-${destKey}">
+        <div class="tariff-card-head">
+          <div class="tariff-card-title">
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" />
+            <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
+          </div>
+          <span class="badge-cyan">${m.dates.length} dates confirmées</span>
+        </div>
+        <div class="omra-dates-list">${blocks}</div>
+        <div class="tariff-note-bar"><span>${esc(m.note)}</span><strong>LS = Logement Seul · PDJ = Petit-Déjeuner</strong></div>
+      </section>`;
+  }
+
+  if (m.mode === 'national_groups') {
+    const dIdx = Math.min(_matrixState[destKey + '_date'] || 0, m.dates.length - 1);
+    const dt = m.dates[dIdx];
+    const switcher = m.dates.map((dx, i) => `<button type="button" class="switch-tab ${i===dIdx?'active':''}" onclick="setMatrixSwitch('${destKey}_date', ${i})">${esc(dx.depart)} → ${esc(dx.retour)} <small>${esc(dx.label || '')}</small></button>`).join('');
+    const rows = m.groups.map(g => {
+      const baseCall = (rt, pr) => `openMatrixReserveModal('${destKey}','${esc(dt.depart)} → ${esc(dt.retour)}','${esc(g.name + ' (' + g.pickups + ')')}','${rt}',${pr})`;
+      return `<tr>
+        <td><div>${esc(g.name)}</div><div style="font-size:11.5px; color:var(--muted); font-weight:600">${esc(g.pickups)}</div></td>
+        <td><span class="tag">${esc(g.mode)}</span> <span class="status-dot-tag st-ok">${g.seatsLeft} pl.</span></td>
+        ${renderPriceCell(g.single, baseCall('SINGLE', g.single), false)}
+        ${renderPriceCell(g.double, baseCall('DOUBLE', g.double), true)}
+        ${renderPriceCell(g.child, baseCall('ENFANT', g.child), false)}
+        <td><button type="button" class="btn btn-primary btn-sm" onclick="${baseCall('DOUBLE', g.double)}">Réserver</button></td>
+      </tr>`;
+    }).join('');
+    return `
+      <section class="tariff-card" id="board-${destKey}">
+        <div class="tariff-card-head">
+          <div class="tariff-card-title">
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" />
+            <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
+          </div>
+          <span class="badge-cyan">${esc(dt.depart)} → ${esc(dt.retour)}</span>
+        </div>
+        <div class="switcher-bar"><span class="switcher-label">Choisir la date :</span>${switcher}</div>
+        <div class="tariff-table-wrap">
+          <table class="tariff-table">
+            <thead><tr><th>Groupe &amp; Ramassage</th><th>Transport</th><th>SINGLE</th><th>DOUBLE</th><th>ENFANT</th><th>Action</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="tariff-note-bar"><span>${esc(m.note)}</span><strong>CIN uniquement · Multi-départs Maroc</strong></div>
+      </section>`;
+  }
+  return '';
+}
+
+function openMatrixReserveModal(destKey, dateLabel, hotelLabel, roomType, unitPrice) {
+  const m = TARIFF_MATRICES[destKey];
+  if (!m) return;
+  const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, 'voyages.html');
+  currentShareUrl = `${baseUrl}?dest=${encodeURIComponent(destKey)}`;
+  document.getElementById('siteModalShareBtn').style.display = 'inline-flex';
+  const defaultPax = roomType === 'DOUBLE' ? 2 : (roomType === 'TRIPLE' ? 3 : (roomType === 'QUAD' || roomType === 'QUADRUPLE' ? 4 : (roomType === 'QUINTUPLE' ? 5 : 1)));
+  window._mxReq = { destKey, title: m.title, dateLabel, hotelLabel, roomType, unitPrice: Number(unitPrice) || 0, pax: defaultPax };
+  renderMatrixReserveModal();
+}
+
+function renderMatrixReserveModal() {
+  const r = window._mxReq;
+  const est = r.unitPrice * r.pax;
+  const waTxt = encodeURIComponent(`Salam Agence Travelino, je souhaite réserver : ${r.title}\nDate : ${r.dateLabel}\nHôtel/Formule : ${r.hotelLabel}\nChambre : ${r.roomType}\nVoyageurs : ${r.pax}\nEstimation : ${fmtDH(est)}`);
+  openSiteModal(`Réserver — ${r.title}`, `
+    <div style="display:flex; flex-direction:column; gap:14px">
+      <div style="padding:14px 16px; border-radius:14px; background:#F0F9FF; border:1px solid #BAE6FD; display:grid; grid-template-columns:1.4fr 0.6fr; gap:12px; align-items:center">
+        <div>
+          <div style="font-size:11px; font-weight:800; color:var(--cyan-dark); text-transform:uppercase">${esc(r.dateLabel)}</div>
+          <div style="font-size:15px; font-weight:800; color:var(--navy); margin-top:2px">${esc(r.hotelLabel)}</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px">Chambre / Catégorie : <strong>${esc(r.roomType)}</strong> · ${fmtDH(r.unitPrice)} / pers.</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:10.5px; font-weight:800; color:var(--subtle); text-transform:uppercase">Estimation</div>
+          <div style="font-size:24px; font-weight:800; color:var(--navy)">${fmtDH(est)}</div>
+        </div>
+      </div>
+      <form onsubmit="submitMatrixLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:11px">
+        <div class="field"><label>Nom complet *</label><input id="mxName" required /></div>
+        <div class="field"><label>Téléphone / WhatsApp *</label><input id="mxPhone" required placeholder="+212 6..." /></div>
+        <div class="field"><label>Nombre de voyageurs</label><input id="mxPax" type="number" min="1" value="${r.pax}" onchange="window._mxReq.pax=Math.max(1,Number(this.value)||1); renderMatrixReserveModal()" /></div>
+        <div class="field"><label>Email (optionnel)</label><input id="mxEmail" type="email" /></div>
+        <div class="field" style="grid-column:1/-1"><label>Remarques (enfants, autre hôtel, demandes spéciales)</label><textarea id="mxNote" rows="2"></textarea></div>
+        <div style="grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap">
+          <button type="submit" class="btn btn-primary">Confirmer ma pré-réservation</button>
+          <a class="btn btn-wa" href="https://wa.me/212661905496?text=${waTxt}" target="_blank" rel="noopener">WhatsApp Direct</a>
+        </div>
+      </form>
+    </div>`);
+}
+
+function submitMatrixLead(e) {
+  e.preventDefault();
+  const r = window._mxReq;
+  const est = r.unitPrice * r.pax;
+  pushLeadToCrm({
+    name: document.getElementById('mxName').value.trim(),
+    phone: document.getElementById('mxPhone').value.trim(),
+    email: document.getElementById('mxEmail').value.trim(),
+    serviceType: r.destKey === 'NRD' ? 'Pack National' : 'Pack Voyage',
+    sourcePage: 'voyages.html / Tableau Tarifs',
+    offer: r.title,
+    depart: r.dateLabel,
+    hotel: r.hotelLabel,
+    pax: r.pax,
+    adults: r.pax,
+    budgetEstime: est,
+    note: `Tableau Tarifs (${r.roomType} · ${fmtDH(r.unitPrice)}/pers) · ${document.getElementById('mxNote').value.trim()}`
+  });
+  closeSiteModal();
+}
