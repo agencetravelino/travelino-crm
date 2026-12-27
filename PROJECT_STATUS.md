@@ -27,6 +27,11 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Affiches officielles réelles importées de Google Drive (`assets/site/real/`)
+- **9 visuels officiels Travelino** extraits des dossiers `PRG - IST27AT`, `PRG - DXB27`, `PRG - TUN27BJ`, `PRG - OMR2701`, `PRG - OMR2702`, `PRG - EGY26 08N`, `PRG - KLB26 14D`, `PRG - NAT27IFR_CAS` et `PRG - MRZ02N26_CAS`, optimisés en JPEG progressif `1000px` (`218–357 Ko` chacun) : `ist_poster.jpg`, `dxb_poster.jpg`, `tun_poster.jpg`, `omr_poster.jpg`, `omr_rmd_poster.jpg`, `egy_poster.jpg`, `klb_poster.jpg`, `nat_poster.jpg`, `mrz_poster.jpg`.
+- **Intégration sans recadrage** : ratio `3:4` sur `.pack-media`, vignettes cliquables (`openPosterLightbox`) sur les tableaux tarifaires de `voyages.html`, affiche officielle flottante dans le Hero de `site.html`, et déduplication par destination (`Istanbul`, `Dubaï`, `Omra`) sur la sélection Accueil.
+- **Synchronisation CRM (`index.html`)** : `state.packs[].siteImage` mis à jour vers `assets/site/real/*.jpg` + flag de migration `_driveRealPostersV1` dans `CRM_PERSIST_KEYS`.
+
 ### 2026-12-27 — Tableaux tarifaires interactifs par destination (`voyages.html` & `visas.html`)
 - **Logique métier par destination** (données réelles issues de `istanbul_2027.xlsx`, `programmes_actifs.xlsx` et `nord_bus_2026.xlsx`, dans `assets/site/site.js` et `assets/site/site.css`) :
   - **Istanbul (`IST`) — Vue Dates + Switch Hôtel** : `16` dates réelles × types de chambres (`SINGLE / DOUBLE / TRIPLE / ENF 4-11 / ENF 2-4 / BÉBÉ`) avec onglets de changement d'hôtel (`GRAND ONS 3*`, `GRAND ASIYAN 4*`, `HAMIT 3*`).

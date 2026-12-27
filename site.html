@@ -36,9 +36,14 @@
               </div>
             </div>
             <div class="hero-price-box">
-              <div class="hero-price-lbl" data-i18n="from">À partir de</div>
-              <div class="hero-price-val" id="heroPriceVal">8 090 DH</div>
-              <div class="hero-price-meta" id="heroPriceMeta">par personne · Départs confirmés</div>
+              <div class="hero-poster-card">
+                <img id="heroPosterImg" class="hero-poster-img" src="./assets/site/real/ist_poster.jpg" alt="Affiche officielle Travelino" title="Cliquez pour agrandir" onclick="openPosterLightbox(this.src, document.getElementById('heroTitle').textContent)" />
+                <div>
+                  <div class="hero-price-lbl" data-i18n="from">À partir de</div>
+                  <div class="hero-price-val" id="heroPriceVal">8 090 DH</div>
+                  <div class="hero-price-meta" id="heroPriceMeta">par personne · Départs confirmés</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -171,6 +176,8 @@
       if (currentHeroIdx >= slides.length) currentHeroIdx = 0;
       const sl = slides[currentHeroIdx];
       document.getElementById('heroImg').src = sl.img || './assets/site/hero_istanbul.jpg';
+      const hp = document.getElementById('heroPosterImg');
+      if (hp) hp.src = sl.poster || pickPackImage({ name: (sl.label || '') + ' ' + (sl.title || '') + ' ' + (sl.eyebrow || '') });
       document.getElementById('heroEyebrow').textContent = sl.eyebrow || '';
       document.getElementById('heroTitle').textContent = sl.title || '';
       document.getElementById('heroSub').textContent = sl.sub || '';
@@ -181,7 +188,13 @@
 
     function renderHomeContent() {
       renderHero();
-      const packs = (siteData.packs || []).slice(0, 3);
+      const allP = siteData.packs || [];
+      const seenDest = new Set();
+      const packs = [];
+      for (const px of allP) {
+        if (!seenDest.has(px.dest)) { seenDest.add(px.dest); packs.push(px); }
+        if (packs.length >= 3) break;
+      }
       document.getElementById('homePacksGrid').innerHTML = packs.map(renderPackCardHtml).join('');
       const visas = (siteData.visas || []).slice(0, 3);
       document.getElementById('homeVisasGrid').innerHTML = visas.map(renderVisaCardHtml).join('');
