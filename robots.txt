@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /site.html
+Allow: /assets/site/
+Disallow: /index.html
+
+Sitemap: https://agencetravelino.github.io/travelino-crm/sitemap.xml

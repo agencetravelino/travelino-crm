@@ -27,6 +27,17 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Site Web complet (`site.html`), SEO & Contrôle éditorial depuis le CRM
+- **8 images éditoriales** dans `assets/site/` (`hero_istanbul.jpg`, `hero_dubai.jpg`, `hero_omra.jpg`, `hero_maroc.jpg`, `hero_tunisie.jpg`, `hero_asie.jpg`, `hero_egypte.jpg`, `hero_merzouga.jpg`) + sélecteur d'image par pack dans `Paramètres → Site Web`.
+- **Site web `site.html` enrichi** :
+  - Interface complète **trilingue `FR` / `العربية` (RTL) / `EN`**.
+  - Contenu dynamique synchronisé depuis le CRM : `heroSlides`, `stats`, `reviews`, `blogPosts`, `packs` (avec `excursionForfaits` et `siteImage`), `visas`, et `tracking` (snapshot CNDP-safe sans passeport ni prix d'achat ni téléphone complet).
+  - **Simulateur avancé** : choix du type de chambre (`SINGLE` / `DOUBLE` / `TRIPLE` / `QUAD`), règle stricte **2 bases adultes** en chambre `DOUBLE`, forfaits d'excursions, et **liens directs partageables** (`?pack=<id>`, `?visa=<id>` + bouton *Copier le lien*).
+  - **Nouvelles sections** : *Suivi de réservation* (`RES-...` + 4 derniers chiffres tél.), *Devenir partenaire B2B* (nom agence, ICE, ville, collaboration → file leads CRM), *Guides & Stories* avec modale de lecture, et pièce jointe optionnelle (métadonnées) sur la demande de visa.
+  - **Webhook externe optionnel** (`state.websiteSync.webhookUrl`) dans `Paramètres → Site Web → Contenu & Webhook` pour recevoir les leads sur un endpoint externe dès que connecté.
+- **SEO** : métadonnées Open Graph / Twitter Card dans `site.html`, ajout de `sitemap.xml` et `robots.txt` (autorise `/site.html`, exclut `/index.html`).
+- **CRM `Packages`** : ajout du filtre rapide par mode d'exploitation (`Tous modes`, `Production Propre`, `Revente / Partenaire`).
+
 ### 2026-12-27 — Gestion complète des 2 modèles d'exploitation des Packages (`Production Propre` vs `Revente / Pack Partenaire`)
 - **Modèle de données ajouté sur chaque pack (`state.packs[]`)** via `ensurePackExploitationFields(p)` :
   - `exploitationType` : `'propre'` (défaut pour les packs existants) ou `'revente'` (auto-détecté si `partnerConfig.isExternal === true`).
@@ -66,10 +77,11 @@
 
 ## 3. Points en cours / TODO prioritaires
 
+- [x] Ajouter un filtre rapide `Production Propre / Revente` dans la barre de filtres du module `Packages`.
+- [ ] Compléter les liens Google Drive et descriptions des vidéos de l'Académie Travelino (en attente de réception).
+- [ ] Brancher un backend / base cloud réelle (Firebase / Supabase / API Node) pour synchroniser `site.html` et `index.html` entre plusieurs appareils (Agadir & Casablanca + clients web).
 - [ ] Permettre la saisie d'une commission B2B par tranche d'âge aussi en mode pourcentage (si besoin métier).
-- [ ] Ajouter un filtre rapide `Production Propre / Revente` dans la barre de filtres du module `Packages`.
-- [ ] Brancher un backend / webhook réel (ex. Firebase / API Node) pour synchroniser `site.html` et `index.html` entre plusieurs appareils (actuellement via `localStorage` navigateur).
-- [ ] Compléter les liens Google Drive des vidéos de l'Académie Travelino.
+- [ ] Traduction complète du CRM interne (`index.html`) en Arabe / Anglais (le site public `site.html` est déjà en `FR / AR / EN`).
 
 ---
 
