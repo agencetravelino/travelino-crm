@@ -27,6 +27,12 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Travelino Academy TV : 18 vidéos de formation Google Drive (`VID-01` à `VID-17`)
+- **Intégration complète dans `index.html`** (`getDefaultAcademyVideos()` & `ensureAcademyState()`):
+  - **18 capsules vidéo réelles** (`VID-01` à `VID-17`, dont `VID-14A` TVA sur Marge & CGI et `VID-14B` Grand Livre / Charges / CAPEX) toutes liées à leurs URLs Google Drive (`/view?usp=drivesdk`), converties automatiquement en lecteur intégré `/preview` et vignettes Drive via `getAcademyVideoEmbedInfo()`.
+  - **Durées exactes, titres, descriptions et statut** `Formation complète (Drive)` alignés sur les modules livrés (`Production Propre vs Revente`, `FIT 4 onglets`, `Matrice Caisses x Modes`, `Charges/CAPEX/VNC`, `PIN personnel`, `synchro site.html`).
+  - **Migration automatique transparente** : `ensureAcademyState()` met à jour les vidéos existantes stockées dans `localStorage` et ajoute toute vidéo manquante sans perdre la progression `state.academyWatched`.
+
 ### 2026-12-27 — Navigation photo → tableau & Calculateur multi-chambres (adultes / enfants)
 - **Clic sur n'importe quelle photo / carte (`site.html` & `voyages.html`)** : redirige directement vers le tableau interactif de la destination (`voyages.html?dest=IST|DXB|TUN|OMR|NRD`) via `getDestBoardKey()` / `goPackBoard()`.
 - **Calculateur multi-chambres dans la modale de réservation (`assets/site/site.js` & `site.css`)** :
@@ -142,7 +148,7 @@
 ## 3. Points en cours / TODO prioritaires
 
 - [x] Ajouter un filtre rapide `Production Propre / Revente` dans la barre de filtres du module `Packages`.
-- [ ] Compléter les liens Google Drive et descriptions des vidéos de l'Académie Travelino (en attente de réception).
+- [x] Compléter les liens Google Drive et descriptions des vidéos de l'Académie Travelino (18 vidéos `VID-01` à `VID-17`, dont `VID-14A` / `VID-14B`).
 - [ ] Brancher un backend / base cloud réelle (Firebase / Supabase / API Node) pour synchroniser `site.html` et `index.html` entre plusieurs appareils (Agadir & Casablanca + clients web).
 - [ ] Permettre la saisie d'une commission B2B par tranche d'âge aussi en mode pourcentage (si besoin métier).
 - [ ] Traduction complète du CRM interne (`index.html`) en Arabe / Anglais (le site public `site.html` est déjà en `FR / AR / EN`).
