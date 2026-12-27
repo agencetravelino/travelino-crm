@@ -27,6 +27,12 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Photos destinations réelles depuis `Travelino - Places` (`assets/site/places/`)
+- **11 photos haute qualité sans texte** extraites du dossier Google Drive `Travelino - Places` (`1p4TIBowDsY3o1Nh1Ogi1CHhvJ7hLw_Mk`) et optimisées (`max 1280px`, JPEG progressif `116–362 Ko`) : `istanbul2.jpg`, `istanbul.jpg`, `dubai.jpg`, `dubai2.jpg`, `egypt.jpg`, `malaysia.jpg`, `bali.jpg`, `nord.jpg`, `ifrane.jpg`, `merzouga.jpg`, `dakhla.jpg` (+ `hero_omra.jpg` et `hero_tunisie.jpg` car pas de sous-dossier dédié dans `Travelino - Places`).
+- **Format `16:10` paysage propre** sur `.pack-media`, Hero, blog et vignettes des tableaux de `voyages.html`.
+- **Affiches officielles conservées en bonus** : bouton *Voir l’affiche officielle* dans le Hero (`site.html`) et clic sur les vignettes des tableaux tarifaires (`voyages.html`) pour ouvrir le flyer `assets/site/real/*_poster.jpg` en lightbox.
+- **CRM (`index.html`)** : `state.packs[].siteImage` migré vers `assets/site/places/*.jpg` avec flag `_drivePlacesPhotosV1` dans `CRM_PERSIST_KEYS`.
+
 ### 2026-12-27 — Affiches officielles réelles importées de Google Drive (`assets/site/real/`)
 - **9 visuels officiels Travelino** extraits des dossiers `PRG - IST27AT`, `PRG - DXB27`, `PRG - TUN27BJ`, `PRG - OMR2701`, `PRG - OMR2702`, `PRG - EGY26 08N`, `PRG - KLB26 14D`, `PRG - NAT27IFR_CAS` et `PRG - MRZ02N26_CAS`, optimisés en JPEG progressif `1000px` (`218–357 Ko` chacun) : `ist_poster.jpg`, `dxb_poster.jpg`, `tun_poster.jpg`, `omr_poster.jpg`, `omr_rmd_poster.jpg`, `egy_poster.jpg`, `klb_poster.jpg`, `nat_poster.jpg`, `mrz_poster.jpg`.
 - **Intégration sans recadrage** : ratio `3:4` sur `.pack-media`, vignettes cliquables (`openPosterLightbox`) sur les tableaux tarifaires de `voyages.html`, affiche officielle flottante dans le Hero de `site.html`, et déduplication par destination (`Istanbul`, `Dubaï`, `Omra`) sur la sélection Accueil.

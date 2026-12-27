@@ -7,11 +7,11 @@ const FALLBACK_DATA = {
   syncedLabel: 'Catalogue officiel',
   stats: { travelers: '2 999+', trips: '208+', rating: '4.9 / 5', cities: '2 VILLES' },
   heroSlides: [
-    { label: 'Istanbul RAM', img: './assets/site/hero_istanbul.jpg', poster: './assets/site/real/ist_poster.jpg', eyebrow: 'TURQUIE · BEST-SELLER', title: 'Istanbul — 8 Jours / 7 Nuits avec Royal Air Maroc', sub: 'Vol direct Casablanca, bagages complets, excursions incluses et hôtels 3★ & 4★.', price: '8 090 DH', meta: 'par personne · Départs confirmés' },
-    { label: 'Dubaï RAM', img: './assets/site/hero_dubai.jpg', poster: './assets/site/real/dxb_poster.jpg', eyebrow: 'ÉMIRATS · VISA INCLUS', title: 'Dubaï — Luxe, Marina & Safari Désert BBQ', sub: 'Vols directs, visa Émirats inclus, City Tour et hébergements sélectionnés.', price: '10 900 DH', meta: 'par personne · Visa inclus' },
+    { label: 'Istanbul RAM', img: './assets/site/places/istanbul2.jpg', poster: './assets/site/real/ist_poster.jpg', eyebrow: 'TURQUIE · BEST-SELLER', title: 'Istanbul — 8 Jours / 7 Nuits avec Royal Air Maroc', sub: 'Vol direct Casablanca, bagages complets, excursions incluses et hôtels 3★ & 4★.', price: '8 090 DH', meta: 'par personne · Départs confirmés' },
+    { label: 'Dubaï RAM', img: './assets/site/places/dubai.jpg', poster: './assets/site/real/dxb_poster.jpg', eyebrow: 'ÉMIRATS · VISA INCLUS', title: 'Dubaï — Luxe, Marina & Safari Désert BBQ', sub: 'Vols directs, visa Émirats inclus, City Tour et hébergements sélectionnés.', price: '10 900 DH', meta: 'par personne · Visa inclus' },
     { label: 'Omra 1448H', img: './assets/site/hero_omra.jpg', poster: './assets/site/real/omr_poster.jpg', eyebrow: 'OMRA CHAÂBANE & RAMADAN', title: 'Omra 1448H — Départs directs Casablanca', sub: 'Saudia, Flynas et Royal Air Maroc · Hôtels proches des deux Lieux Saints.', price: '14 500 DH', meta: 'par personne · Accompagnement complet' },
     { label: 'Tunisie Sousse', img: './assets/site/hero_tunisie.jpg', poster: './assets/site/real/tun_poster.jpg', eyebrow: 'TUNISIE · DEMI-PENSION', title: 'Tunisie Sousse — 8 Jours / 7 Nuits avec Nouvelair', sub: 'Départ Rabat-Salé, demi-pension incluse et hôtels en bord de mer.', price: '6 890 DH', meta: 'par personne · Vols A/R inclus' },
-    { label: 'National Maroc', img: './assets/site/hero_merzouga.jpg', poster: './assets/site/real/nat_poster.jpg', eyebrow: 'CIRCUITS NATIONAUX MAROC', title: 'Nord, Rif & Merzouga — Multi-départs Maroc', sub: 'Ramassage Agadir, Inzgane, Massira, Marrakech, Casa, Rabat, Fès & Meknès.', price: '1 150 DH', meta: 'par personne · CIN uniquement' }
+    { label: 'National Maroc', img: './assets/site/places/merzouga.jpg', poster: './assets/site/real/mrz_poster.jpg', eyebrow: 'CIRCUITS NATIONAUX MAROC', title: 'Nord, Rif & Merzouga — Multi-départs Maroc', sub: 'Ramassage Agadir, Inzgane, Massira, Marrakech, Casa, Rabat, Fès & Meknès.', price: '1 150 DH', meta: 'par personne · CIN uniquement' }
   ],
   reviews: [
     { initials: 'AC', name: 'Amine Chraibi', branch: 'Agence Agadir', trip: 'Omra + Dubaï', text: 'Le combiné Omra + Dubaï était tout simplement parfait. Transferts ponctuels et accompagnement chaleureux.' },
@@ -20,17 +20,17 @@ const FALLBACK_DATA = {
     { initials: 'FM', name: 'Fatima Zahra M.', branch: 'Agence Agadir', trip: 'Istanbul RAM', text: 'Troisième voyage avec Travelino et toujours la même qualité de service et de suivi.' }
   ],
   blogPosts: [
-    { id: 'BLG-1', tag: 'Guide Turquie', img: './assets/site/real/ist_poster.jpg', title: 'Première fois à Istanbul : 5 quartiers incontournables & budget', summary: 'Sultanahmet, Balat, Taksim, Ortaköy et Kadıköy : optimiser vos 7 nuits et vos excursions.' },
-    { id: 'BLG-2', tag: 'Omra 1448H', img: './assets/site/real/omr_poster.jpg', title: 'Préparer sa Omra sereinement : visa Nusuk & choix hôtels', summary: 'Documents, bagages, distance du Haram et conseils pratiques pour le départ de Casablanca.' },
-    { id: 'BLG-3', tag: 'Dubaï Express', img: './assets/site/real/dxb_poster.jpg', title: 'Visa Émirats & Safari Désert : guide pratique 2027', summary: 'Délais 48-72h, garanties et activités idéales pour couples et familles.' },
-    { id: 'BLG-4', tag: 'Maroc National', img: './assets/site/real/mrz_poster.jpg', title: 'Merzouga & Nord Maroc : choisir son groupe de départ', summary: 'Ramassages multi-villes (Agadir, Marrakech, Casa, Rabat, Fès) avec CIN uniquement.' }
+    { id: 'BLG-1', tag: 'Guide Turquie', img: './assets/site/places/istanbul2.jpg', title: 'Première fois à Istanbul : 5 quartiers incontournables & budget', summary: 'Sultanahmet, Balat, Taksim, Ortaköy et Kadıköy : optimiser vos 7 nuits et vos excursions.' },
+    { id: 'BLG-2', tag: 'Omra 1448H', img: './assets/site/hero_omra.jpg', title: 'Préparer sa Omra sereinement : visa Nusuk & choix hôtels', summary: 'Documents, bagages, distance du Haram et conseils pratiques pour le départ de Casablanca.' },
+    { id: 'BLG-3', tag: 'Dubaï Express', img: './assets/site/places/dubai.jpg', title: 'Visa Émirats & Safari Désert : guide pratique 2027', summary: 'Délais 48-72h, garanties et activités idéales pour couples et familles.' },
+    { id: 'BLG-4', tag: 'Maroc National', img: './assets/site/places/merzouga.jpg', title: 'Merzouga & Nord Maroc : choisir son groupe de départ', summary: 'Ramassages multi-villes (Agadir, Marrakech, Casa, Rabat, Fès) avec CIN uniquement.' }
   ],
   packs: [
-    { id: 1, name: 'ISTANBUL JAN 2027 07N - ROYAL AIR MAROC', cat: 'Packs Internationaux', dest: 'IST', durationNights: 7, priceNum: 8090, promo: 'Best-Seller', departures: [{ depart: '10/01/2027', retour: '17/01/2027', nights: 7 }], hotels: [{ name: 'GRAND ONS HOTEL', stars: '3*', mealShort: 'PDJ', mealFull: 'Petit-déj.', single: 9950, double: 8090, triple: 7890, enf4_11: 6990, enf2_4: 5690, bebe: 1000 }], excursions: [{ name: 'Sapanca & Maşukiye', price: 300 }, { name: 'Îles des Princes', price: 350 }], excursionForfaits: [], itinerary: [] },
-    { id: 9, name: 'DUBAI JAN 2027 07N - ROYAL AIR MAROC', cat: 'Packs Internationaux', dest: 'DXB', durationNights: 7, priceNum: 10900, promo: 'Visa Inclus', departures: [{ depart: '10/01/2027', retour: '17/01/2027', nights: 7 }], hotels: [{ name: 'WESCOTT HOTEL', stars: '3*', mealShort: 'PDJ', mealFull: 'Petit-déj.', single: 13500, double: 10900, triple: 10500, enf4_11: 8900, enf2_4: 6900, bebe: 1500 }], excursions: [{ name: 'Dinner Cruise Marina', price: 900 }], excursionForfaits: [], itinerary: [] },
-    { id: 15, name: 'TUNISIE JAN 2027 07N - NOUVELAIR', cat: 'Packs Internationaux', dest: 'TUN', durationNights: 7, priceNum: 6890, promo: 'Demi-pension', departures: [{ depart: '24/01/2027', retour: '31/01/2027', nights: 7 }], hotels: [{ name: 'HOTEL MARABOUT SOUSSE', stars: '3*', mealShort: 'DP', mealFull: 'Demi-pension', single: 8600, double: 6890, triple: 6690, enf4_11: 5200, enf2_4: 3900, bebe: 900 }], excursions: [], excursionForfaits: [], itinerary: [] },
-    { id: 12, name: 'OMRA JAN 2027 14N - SAUDIA', cat: 'Packs Omra / Hajj', dest: 'OMR', durationNights: 14, priceNum: 14500, promo: 'Garanti', departures: [{ depart: '04/01/2027', retour: '18/01/2027', nights: 14 }], hotels: [{ name: 'EMAAR TAIBA + EMAAR AL DIWAN', stars: '4*', mealShort: 'LS', mealFull: 'Logement seul', single: 0, double: 16900, triple: 15900, quad: 14500, enf4_11: 12500, enf2_4: 9900, bebe: 3500 }], excursions: [], excursionForfaits: [], itinerary: [] },
-    { id: 901, name: 'NORD & RIF 2026 04N — TANGER, CHEFCHAOUEN & TÉTOUAN', cat: 'Packs Nationaux', dest: 'NRD', durationNights: 4, priceNum: 1700, promo: 'National', departures: [{ depart: '19/07/2026', retour: '24/07/2026', nights: 4 }], hotels: [], nationalGroups: [{ id: 'NG-901-1', name: 'Départ Sud (Inzgane + Massira + Marrakech)', mode: 'Autocar 51 pl.', seatsLeft: 20, pickupCities: ['Agadir — Inzgane', 'Agadir — Massira', 'Marrakech — Gare'], priceDouble: 1700, priceSingle: 2300, priceChild: 1250 }], excursions: [], excursionForfaits: [], itinerary: [] },
+    { id: 1, name: 'ISTANBUL JAN 2027 07N - ROYAL AIR MAROC', cat: 'Packs Internationaux', dest: 'IST', poster: './assets/site/real/ist_poster.jpg', durationNights: 7, priceNum: 8090, promo: 'Best-Seller', departures: [{ depart: '10/01/2027', retour: '17/01/2027', nights: 7 }], hotels: [{ name: 'GRAND ONS HOTEL', stars: '3*', mealShort: 'PDJ', mealFull: 'Petit-déj.', single: 9950, double: 8090, triple: 7890, enf4_11: 6990, enf2_4: 5690, bebe: 1000 }], excursions: [{ name: 'Sapanca & Maşukiye', price: 300 }, { name: 'Îles des Princes', price: 350 }], excursionForfaits: [], itinerary: [] },
+    { id: 9, name: 'DUBAI JAN 2027 07N - ROYAL AIR MAROC', cat: 'Packs Internationaux', dest: 'DXB', poster: './assets/site/real/dxb_poster.jpg', durationNights: 7, priceNum: 10900, promo: 'Visa Inclus', departures: [{ depart: '10/01/2027', retour: '17/01/2027', nights: 7 }], hotels: [{ name: 'WESCOTT HOTEL', stars: '3*', mealShort: 'PDJ', mealFull: 'Petit-déj.', single: 13500, double: 10900, triple: 10500, enf4_11: 8900, enf2_4: 6900, bebe: 1500 }], excursions: [{ name: 'Dinner Cruise Marina', price: 900 }], excursionForfaits: [], itinerary: [] },
+    { id: 15, name: 'TUNISIE JAN 2027 07N - NOUVELAIR', cat: 'Packs Internationaux', dest: 'TUN', poster: './assets/site/real/tun_poster.jpg', durationNights: 7, priceNum: 6890, promo: 'Demi-pension', departures: [{ depart: '24/01/2027', retour: '31/01/2027', nights: 7 }], hotels: [{ name: 'HOTEL MARABOUT SOUSSE', stars: '3*', mealShort: 'DP', mealFull: 'Demi-pension', single: 8600, double: 6890, triple: 6690, enf4_11: 5200, enf2_4: 3900, bebe: 900 }], excursions: [], excursionForfaits: [], itinerary: [] },
+    { id: 12, name: 'OMRA JAN 2027 14N - SAUDIA', cat: 'Packs Omra / Hajj', dest: 'OMR', poster: './assets/site/real/omr_poster.jpg', durationNights: 14, priceNum: 14500, promo: 'Garanti', departures: [{ depart: '04/01/2027', retour: '18/01/2027', nights: 14 }], hotels: [{ name: 'EMAAR TAIBA + EMAAR AL DIWAN', stars: '4*', mealShort: 'LS', mealFull: 'Logement seul', single: 0, double: 16900, triple: 15900, quad: 14500, enf4_11: 12500, enf2_4: 9900, bebe: 3500 }], excursions: [], excursionForfaits: [], itinerary: [] },
+    { id: 901, name: 'NORD & RIF 2026 04N — TANGER, CHEFCHAOUEN & TÉTOUAN', cat: 'Packs Nationaux', dest: 'NRD', poster: './assets/site/real/nat_poster.jpg', durationNights: 4, priceNum: 1700, promo: 'National', departures: [{ depart: '19/07/2026', retour: '24/07/2026', nights: 4 }], hotels: [], nationalGroups: [{ id: 'NG-901-1', name: 'Départ Sud (Inzgane + Massira + Marrakech)', mode: 'Autocar 51 pl.', seatsLeft: 20, pickupCities: ['Agadir — Inzgane', 'Agadir — Massira', 'Marrakech — Gare'], priceDouble: 1700, priceSingle: 2300, priceChild: 1250 }], excursions: [], excursionForfaits: [], itinerary: [] },
     { id: 902, name: 'WEEK-END MERZOUGA, ERFOUD & RISSANI 02N', cat: 'Packs Nationaux', dest: 'MRZ', durationNights: 2, priceNum: 1150, promo: 'Sahara', departures: [{ depart: '22/01/2027', retour: '24/01/2027', nights: 2 }], hotels: [], nationalGroups: [{ id: 'NG-902-1', name: 'Départ Axe (Casa + Rabat)', mode: 'Autocar 51 pl.', seatsLeft: 18, pickupCities: ['Casablanca — Casa Voyageurs', 'Rabat — Ville'], priceDouble: 1150, priceSingle: 1550, priceChild: 890 }], excursions: [], excursionForfaits: [], itinerary: [] }
   ],
   visas: [
@@ -104,17 +104,19 @@ function showSiteToast(msg) {
 
 function pickPackImage(p) {
   const s = String(p.siteImage || '');
-  if (s && s.includes('/real/')) return s.startsWith('./') ? s : ('./' + s);
+  if (s && s.includes('/places/')) return s.startsWith('./') ? s : ('./' + s);
   const t = ((p.cat || '') + ' ' + (p.dest || '') + ' ' + (p.name || '')).toUpperCase();
-  if (t.includes('RAMADAN')) return './assets/site/real/omr_rmd_poster.jpg';
-  if (t.includes('OMR') || t.includes('OMRA') || t.includes('HAJJ')) return './assets/site/real/omr_poster.jpg';
-  if (t.includes('DXB') || t.includes('DUBAI')) return './assets/site/real/dxb_poster.jpg';
-  if (t.includes('TUN') || t.includes('SOUSSE') || t.includes('HAMMAMET')) return './assets/site/real/tun_poster.jpg';
-  if (t.includes('KLB') || t.includes('KUL') || t.includes('MALAISIE') || t.includes('BALI') || t.includes('THAI') || t.includes('ASIE')) return './assets/site/real/klb_poster.jpg';
-  if (t.includes('EGY') || t.includes('CAIRE') || t.includes('SHARM')) return './assets/site/real/egy_poster.jpg';
-  if (t.includes('MRZ') || t.includes('MERZOUGA') || t.includes('SAHARA') || t.includes('DAK')) return './assets/site/real/mrz_poster.jpg';
-  if (t.includes('NATIONAUX') || t.includes('NRD') || t.includes('MAROC') || t.includes('IFRANE') || t.includes('CHEFCHAOUEN')) return './assets/site/real/nat_poster.jpg';
-  return './assets/site/real/ist_poster.jpg';
+  if (t.includes('BALI') || t.includes('KLB')) return './assets/site/places/bali.jpg';
+  if (t.includes('KUL') || t.includes('MALAISIE') || t.includes('THAI') || t.includes('ASIE')) return './assets/site/places/malaysia.jpg';
+  if (t.includes('DXB') || t.includes('DUBAI')) return './assets/site/places/dubai.jpg';
+  if (t.includes('EGY') || t.includes('CAIRE') || t.includes('SHARM')) return './assets/site/places/egypt.jpg';
+  if (t.includes('MRZ') || t.includes('MERZOUGA') || t.includes('SAHARA')) return './assets/site/places/merzouga.jpg';
+  if (t.includes('DAK') || t.includes('DAKHLA')) return './assets/site/places/dakhla.jpg';
+  if (t.includes('IFR') || t.includes('IFRANE')) return './assets/site/places/ifrane.jpg';
+  if (t.includes('NATIONAUX') || t.includes('NRD') || t.includes('MAROC') || t.includes('CHEFCHAOUEN') || t.includes('SAIDIA')) return './assets/site/places/nord.jpg';
+  if (t.includes('OMR') || t.includes('OMRA') || t.includes('HAJJ')) return './assets/site/hero_omra.jpg';
+  if (t.includes('TUN') || t.includes('SOUSSE') || t.includes('HAMMAMET')) return './assets/site/hero_tunisie.jpg';
+  return './assets/site/places/istanbul2.jpg';
 }
 
 function openPosterLightbox(src, title) {
@@ -570,10 +572,10 @@ const TARIFF_MATRICES = {
   IST: {
     mode: 'date_first',
     packId: 1,
-    dest: 'IST',
+    dest: 'IST', poster: './assets/site/real/ist_poster.jpg',
     title: 'Istanbul — 8 Jours / 7 Nuits (Royal Air Maroc)',
     subtitle: 'Vol direct Casablanca · Bagages 56 kg (2×23kg + 10kg) · 3 jours de visites incluses',
-    img: './assets/site/real/ist_poster.jpg',
+    img: './assets/site/places/istanbul2.jpg',
     cat: 'Packs Internationaux',
     airline: 'Royal Air Maroc (AT)',
     note: 'Cliquez sur n’importe quel prix pour pré-remplir votre demande ou ouvrir le simulateur famille.',
@@ -604,10 +606,10 @@ const TARIFF_MATRICES = {
   DXB: {
     mode: 'hotel_first',
     packId: 9,
-    dest: 'DXB',
+    dest: 'DXB', poster: './assets/site/real/dxb_poster.jpg',
     title: 'Dubaï — 8 Jours / 7 Nuits (Royal Air Maroc · Visa Inclus)',
     subtitle: 'Vol direct AT246 Casablanca · Visa touristique Émirats + City Tour + Safari Désert BBQ inclus',
-    img: './assets/site/real/dxb_poster.jpg',
+    img: './assets/site/places/dubai.jpg',
     cat: 'Packs Internationaux',
     airline: 'Royal Air Maroc (AT246)',
     note: 'Changez la date ci-dessus pour comparer les tarifs selon les périodes (dont AEEDC & Arab Health).',
@@ -653,10 +655,10 @@ const TARIFF_MATRICES = {
   TUN: {
     mode: 'hotel_first',
     packId: 15,
-    dest: 'TUN',
+    dest: 'TUN', poster: './assets/site/real/tun_poster.jpg',
     title: 'Tunisie Sousse — 8 Jours / 7 Nuits (Nouvelair)',
     subtitle: 'Départ Rabat-Salé · Bagages 33 kg (25kg + 8kg) · Formule Demi-pension (DP)',
-    img: './assets/site/real/tun_poster.jpg',
+    img: './assets/site/hero_tunisie.jpg',
     cat: 'Packs Internationaux',
     airline: 'Nouvelair (BJ)',
     note: 'Hôtels en bord de mer à Sousse. Sélectionnez une date pour voir les tarifs exacts par chambre.',
@@ -671,10 +673,10 @@ const TARIFF_MATRICES = {
   OMR: {
     mode: 'omra_packs',
     packId: 12,
-    dest: 'OMR',
+    dest: 'OMR', poster: './assets/site/real/omr_poster.jpg',
     title: 'Omra 1448H — Programmes par date & formules hôtels',
     subtitle: 'Rajab & Chaâbane 2027 · Billet A/R + Visa + Bus climatisé + Encadrement + Mazarates inclus',
-    img: './assets/site/real/omr_poster.jpg',
+    img: './assets/site/hero_omra.jpg',
     cat: 'Packs Omra / Hajj',
     airline: 'Saudia / Flynas / RAM / RJ',
     note: 'Chaque date affiche ses propres packs hôtels (Médine + Mecque) et tarifs exacts selon la chambre.',
@@ -733,10 +735,10 @@ const TARIFF_MATRICES = {
   NRD: {
     mode: 'national_groups',
     packId: 901,
-    dest: 'NRD',
+    dest: 'NRD', poster: './assets/site/real/nat_poster.jpg',
     title: 'Nord & Rif — Tanger, Chefchaouen & Tétouan (04 Nuits)',
     subtitle: 'Autocar Grand Tourisme 51 pl. · CIN uniquement · Ramassage multi-villes',
-    img: './assets/site/real/nat_poster.jpg',
+    img: './assets/site/places/nord.jpg',
     cat: 'Packs Nationaux',
     airline: 'Autocar Grand Tourisme',
     note: 'Sélectionnez une date puis votre ville/groupe de ramassage pour pré-réserver.',
@@ -798,7 +800,7 @@ function renderTariffBoardHtml(destKey) {
       <section class="tariff-card" id="board-${destKey}">
         <div class="tariff-card-head">
           <div class="tariff-card-title">
-            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Cliquez pour agrandir l’affiche officielle" onclick="openPosterLightbox('${esc(m.img)}', '${esc(m.title)}')" />
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Photo destination (Travelino - Places)" onclick="openPosterLightbox('${esc(m.poster || m.img)}', '${esc(m.title)}')" />
             <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
           </div>
           <span class="badge-cyan">Hôtel sélectionné : ${esc(h.name)} ${esc(h.stars)}</span>
@@ -836,7 +838,7 @@ function renderTariffBoardHtml(destKey) {
       <section class="tariff-card" id="board-${destKey}">
         <div class="tariff-card-head">
           <div class="tariff-card-title">
-            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Cliquez pour agrandir l’affiche officielle" onclick="openPosterLightbox('${esc(m.img)}', '${esc(m.title)}')" />
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Photo destination (Travelino - Places)" onclick="openPosterLightbox('${esc(m.poster || m.img)}', '${esc(m.title)}')" />
             <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
           </div>
           <span class="badge-cyan">${esc(dt.depart)} → ${esc(dt.retour)}</span>
@@ -887,7 +889,7 @@ function renderTariffBoardHtml(destKey) {
       <section class="tariff-card" id="board-${destKey}">
         <div class="tariff-card-head">
           <div class="tariff-card-title">
-            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Cliquez pour agrandir l’affiche officielle" onclick="openPosterLightbox('${esc(m.img)}', '${esc(m.title)}')" />
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Photo destination (Travelino - Places)" onclick="openPosterLightbox('${esc(m.poster || m.img)}', '${esc(m.title)}')" />
             <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
           </div>
           <span class="badge-cyan">${m.dates.length} dates confirmées</span>
@@ -916,7 +918,7 @@ function renderTariffBoardHtml(destKey) {
       <section class="tariff-card" id="board-${destKey}">
         <div class="tariff-card-head">
           <div class="tariff-card-title">
-            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Cliquez pour agrandir l’affiche officielle" onclick="openPosterLightbox('${esc(m.img)}', '${esc(m.title)}')" />
+            <img class="tariff-thumb" src="${esc(m.img)}" alt="${esc(m.title)}" title="Photo destination (Travelino - Places)" onclick="openPosterLightbox('${esc(m.poster || m.img)}', '${esc(m.title)}')" />
             <div><h2>${esc(m.title)}</h2><div class="tariff-meta"><span>${esc(m.subtitle)}</span></div></div>
           </div>
           <span class="badge-cyan">${esc(dt.depart)} → ${esc(dt.retour)}</span>

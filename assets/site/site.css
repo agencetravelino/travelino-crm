@@ -207,9 +207,9 @@ img { display: block; max-width: 100%; }
   display: flex; flex-direction: column; box-shadow: var(--shadow-sm); transition: .22s ease;
 }
 .pack-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #CBD5E1; }
-.pack-media { position: relative; aspect-ratio: 3 / 4; width: 100%; overflow: hidden; background: #0F2444; cursor: pointer; }
-.pack-media img { width: 100%; height: 100%; object-fit: cover; object-position: center top; transition: .45s ease; }
-.pack-card:hover .pack-media img { transform: scale(1.03); }
+.pack-media { position: relative; aspect-ratio: 16 / 10; width: 100%; overflow: hidden; background: #0F2444; cursor: pointer; }
+.pack-media img { width: 100%; height: 100%; object-fit: cover; object-position: center; transition: .45s ease; }
+.pack-card:hover .pack-media img { transform: scale(1.04); }
 .pack-badges { position: absolute; top: 11px; left: 11px; right: 11px; display: flex; justify-content: space-between; gap: 8px; }
 .badge-white { background: rgba(255,255,255,0.95); color: var(--navy); font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
 .badge-cyan { background: var(--cyan); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
@@ -327,7 +327,7 @@ img { display: block; max-width: 100%; }
   align-items: center; gap: 16px; flex-wrap: wrap;
 }
 .tariff-card-title { display: flex; align-items: center; gap: 14px; }
-.tariff-thumb { width: 62px; height: 82px; border-radius: 10px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line); cursor: pointer; box-shadow: var(--shadow-sm); transition: .15s; }
+.tariff-thumb { width: 88px; height: 58px; border-radius: 10px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line); cursor: pointer; box-shadow: var(--shadow-sm); transition: .15s; }
 .tariff-thumb:hover { transform: scale(1.05); border-color: var(--cyan); }
 .hero-poster-card { display: flex; gap: 14px; align-items: center; }
 .hero-poster-img { width: 112px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; border: 2px solid #fff; box-shadow: 0 10px 24px rgba(0,0,0,0.22); cursor: pointer; flex-shrink: 0; }
