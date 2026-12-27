@@ -1,0 +1,80 @@
+# PROJECT_STATUS.md — Travelino CRM (Smart Agency Keys)
+
+> Fichier de suivi partagé du dépôt `agencetravelino/travelino-crm` (hébergé sur GitHub Pages : `https://agencetravelino.github.io/travelino-crm/`).
+> **Dernière mise à jour :** 2026-12-27
+
+---
+
+## 1. Architecture actuelle & fichiers principaux
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Application CRM monopage complète (~46 000 lignes, HTML + Tailwind + Lucide Icons + JavaScript vanilla). Persistance via `localStorage` (`sak_crm_full_state_v1`) avec flush immédiat sur les écritures critiques (`flushCrmStateNow()`). |
+| `site.html` | Site web vitrine public autonome (HTML5 + Vanilla CSS, responsive, FR/AR RTL), synchronisé en direct avec le CRM via `localStorage` (`travelino_public_site_sync_v1` et `travelino_site_leads_queue_v1`). |
+| `assets/site/` | Visuels éditoriaux haute qualité (`hero_istanbul.jpg`, `hero_dubai.jpg`, `hero_omra.jpg`, `hero_maroc.jpg`). |
+| `PROJECT_STATUS.md` | Journal partagé d'architecture, fonctionnalités livrées, champs ajoutés au `state`, TODOs et vérifications effectuées. |
+
+### Modules principaux dans `index.html`
+- **Dashboard & Multi-Succursales** : Agadir / Casablanca, RBAC (`Accès Total (Admin)`, `Supervision & Opérations`, `Finance & Trésorerie`, `Vente & Dossiers`, etc.), PIN Direction par défaut `2026` + PIN personnel par utilisateur (`u.pin`).
+- **Packages (`renderPackages`, `renderPackEditorModal`, `saveFullPack`)** : Omra/Hajj, Internationaux, Nationaux (Maroc multi-départs & étapes Passage/Nuitée), vérification contrat DMC par type de chambre, gestion des deux modèles d'exploitation (`Production Propre` / `Revente / Pack Partenaire`).
+- **Réservations (`renderReservations`, `openEditResModal`, `saveEditResDraft`, `recalcDossierTotals`, `computeResFinances`)** : Packs, National (onglet dédié + liste d'embarquement imprimable), À la Carte / FIT (4 onglets), immutabilité des prix historiques (`bookedBasePrice`, `excursionSnapshots`).
+- **Agences B2B (`renderAgences`, `renderSupplierLedgerTab`, `renderB2bCompensationTab`)** : Revendeurs B2B, Fournisseurs / Partenaires, Plateformes Online, Comptes Fournisseurs Globaux, Rapprochement & Compensation B2B croisée.
+- **Finance & Comptabilité (`renderCaisses`, `renderRapports`, `renderTvaMargeSection`, `renderPnlDepartTab`, `renderChargesRoiTab`, `renderGrandLivreTab`)** : Matrice Caisses × Modes de paiement avec contrôle de compatibilité, compte de dépôt chèques unique, Grand Livre CGNC, TVA sur la Marge (CGI Maroc Art. 125 quater), Charges (Mensuelle/Trimestrielle/Annuelle/Ponctuelle), Immobilisations & Amortissements (CAPEX/VNC), Seuil de rentabilité & Objectifs.
+- **Documents & Navigation modale** : `BVG`, `FCT`, `PFM`, `DVS`, `ATT`, `PMT`, `AVO`, `BVS`, `VCH`, `IGOC` + historique de navigation `← Retour` (`window._modalHistory`, `goBackModal()`).
+- **Synchronisation Site Web** : `buildPublicSitePayload()`, `syncPublicSiteStorage()`, `ingestPendingSiteLeads()`, `renderParamWebsiteTab()`.
+
+---
+
+## 2. Journal des fonctionnalités implémentées
+
+### 2026-12-27 — Gestion complète des 2 modèles d'exploitation des Packages (`Production Propre` vs `Revente / Pack Partenaire`)
+- **Modèle de données ajouté sur chaque pack (`state.packs[]`)** via `ensurePackExploitationFields(p)` :
+  - `exploitationType` : `'propre'` (défaut pour les packs existants) ou `'revente'` (auto-détecté si `partnerConfig.isExternal === true`).
+  - Mode **`propre`** : `openToB2B` (boolean, défaut `true`), `b2bCommMode` (`'fixed'` | `'percent'`), `b2bCommValue` (MAD/pax ou `%`).
+  - Mode **`revente`** : `supplierAgencyId` (ID relationnel strict vers `state.agences` filtré `isFournisseur || isPartenaire`), `commRecueMode` (`'fixed'` | `'percent'`), `commRecueValue` (MAD/pax ou `%`).
+  - Rétrocompatibilité maintenue avec `p.partnerConfig` et `p.b2b`.
+- **Éditeur Packages** : Sélecteur en tête de formulaire (`renderPackExploitationEditorCard`) avec aperçus temps réel (Prix Public, Commission donnée/reçue, Net B2B à encaisser ou Net à reverser au Fournisseur). Validation obligatoire de `supplierAgencyId` en mode `revente`.
+- **Tableau & Cartes Packages** : Badges discrets Lucide uniquement (zéro emoji) : `Production Propre` (`building-2`) et `Revente — [Nom Agence Fournisseur]` (`handshake`). Nettoyage des icônes texte DMC.
+- **Propagation Réservations** :
+  - `editResSetPack` et `editResSetSource` propagent automatiquement `exploitationType`, `supplierAgencyId`, `agence`, `b2bCommMode`/`b2bCommValue` ou `commRecueMode`/`commRecueValue` (avec surcharge manuelle conservée).
+  - `recalcDossierTotals` calcule désormais les commissions fixes **et** en pourcentage (`%` du prix public).
+  - `openResDetailModal` affiche clairement le mode (`Production Propre · B2B Revendeur` ou `Revente / Pack Partenaire`) avec icônes Lucide.
+- **Synchronisation Agences B2B & Compensation (`syncAllReventeToLedgerAndComp`)** :
+  - Agrège automatiquement toutes les réservations actives sur des packs `revente` dans `state.supplierLedger` (`SUP-REV-<agencyId>`, Net à reverser, sans doublons).
+  - Met à jour automatiquement `state.b2bCompensations` (`CMP-SYNC-<agencyId>`) pour toute agence à la fois Fournisseur (`revente`) et Revendeur B2B (`theyOwe`, `weOwe`, solde net).
+- **Comptabilité & TVA sur Marge (CGI Maroc Art. 125 quater)** :
+  - Helper `isReventeRes(r)` utilisé dans `computeResRealCost(r, fin)` et `renderPnlDepartTab()`.
+  - Mode **`revente`** : Marge retenue pour la rentabilité et la TVA sur Marge (20% en dedans) **strictement égale à la Commission reçue par Travelino** (hors part sous-revendeur éventuelle).
+  - Mode **`propre`** : inclut `excursions` (`dc.excursions`) dans les coûts réels de départ et déduit la commission B2B donnée y compris en mode `direct_client`.
+
+### 2026-12-26 — Commit `a217123` (Livraison majeure multi-modules)
+- Navigation modale `← Retour` (`window._modalHistory`, `goBackModal()`).
+- Création Caisse / Banque / `Banque en ligne` avec type prioritaire, succursale, compatibilité modes et `flushCrmStateNow()`.
+- PIN personnel par utilisateur (`u.pin`) dans `Référentiels → Utilisateurs` + PIN Direction `2026`.
+- National Maroc : `departureGroups[]` multi-départs, étapes `Passage`/`Nuitée`, filtre `National` dans Réservations, `openNationalBoardingListModal()`, 2 packs et 2 réservations seedés.
+- Vérification Contrat DMC par type de chambre (`contractRef`, `contractValidFrom/To`, `contractTolerancePct`, `contractVerified`, `contractRoomCosts`).
+- FIT / Réservation à la Carte enrichie en 4 onglets (`travelers`, `services` multi-devises, `visas` auto + checklist, `echeancier` + paiements).
+- Comptabilité : `fixedCharges` (4 périodicités), `amortizations` (CAPEX/VNC), `comptaObjectives` (Point Mort & Objectifs).
+- Site web public `site.html` + visuels `assets/site/` + synchronisation bidirectionnelle CRM ↔ Site.
+
+### 2026-12-26 — Commits précédents (`b248e14`, `2b14adc`, `54142a0`)
+- Matrice `Caisses × Modes de paiement` (caisses en lignes, modes en colonnes), compatibilité stricte par type, compte de dépôt chèques unique (`chequeDepositCaisseId`).
+- Abréviations régimes repas (`LS`, `PDJ`, `DP`, `PC`, `AI`) dans les tableaux d'hôtels du Pack Editor.
+- Cases de commission compactées dans la grille tarifaire Pack.
+
+---
+
+## 3. Points en cours / TODO prioritaires
+
+- [ ] Permettre la saisie d'une commission B2B par tranche d'âge aussi en mode pourcentage (si besoin métier).
+- [ ] Ajouter un filtre rapide `Production Propre / Revente` dans la barre de filtres du module `Packages`.
+- [ ] Brancher un backend / webhook réel (ex. Firebase / API Node) pour synchroniser `site.html` et `index.html` entre plusieurs appareils (actuellement via `localStorage` navigateur).
+- [ ] Compléter les liens Google Drive des vidéos de l'Académie Travelino.
+
+---
+
+## 4. Instructions de vérification effectuées
+
+- **Syntaxe JavaScript** : extraction de tous les blocs `<script>` de `index.html` (2 blocs) et `site.html` (1 bloc) puis `node --check` (`rc=0` sur tous).
+- **Tests Chrome Headless (CDP)** : exécution des deux scénarios complets (création pack `Production Propre` + réservation B2B Revendeur en `%`/fixe + calcul net/marge ; création pack `Revente / Pack Partenaire` lié à une agence fournisseur de `state.agences` + réservation auto-propagée + sync `supplierLedger` + sync `b2bCompensations` + calcul strict TVA sur Marge 20% en dedans) avec vérification **`ERRORS 0 []`** en console.
+- **Déploiement** : `git push origin main` et attente de `built <sha>` via GitHub Pages API.

@@ -18083,9 +18083,19 @@ function doPost(e) {
                     const pc = p.partnerConfig;
                     return `
                       <tr onclick="openPackDetailModal(${p.id})" class="cursor-pointer hover:bg-blue-50/40 transition" title="Cliquer pour voir tous les détails (dates, hôtels, vols, ventes)">
-                        <td class="py-3 px-3.5 text-left" style="text-align:left">
+                                                <td class="py-3 px-3.5 text-left" style="text-align:left">
                           <div class="font-bold text-slate-900 text-[13px] leading-snug">${escapeHtml(p.name)}</div>
-                          ${pc && pc.isExternal ? `<div class="flex flex-wrap items-center gap-1 mt-1"><span class="badge bg-teal-50 text-teal-800 border border-teal-200 text-[9.5px] font-bold">Fournisseur : ${escapeHtml(pc.supplier || 'Partenaire')}</span><span class="badge bg-purple-50 text-purple-700 text-[9.5px] font-bold">Comm. +${fmtMad(pc.commPartenaire || 0)} · Sous-rev. ${fmtMad(pc.commSubRevendeur ?? Math.round((pc.commPartenaire||0)*0.5))}</span></div>` : ''}
+                          <div class="flex flex-wrap items-center gap-1 mt-1">
+                            ${(() => {
+                              const expType = getPackExploitationType(p);
+                              if (expType === 'revente') {
+                                const supAg = getPackSupplierAgency(p);
+                                const supLbl = supAg?.name || pc?.supplier || 'Partenaire';
+                                return `<span class="inline-flex items-center gap-1 badge bg-teal-50 text-teal-800 border border-teal-200 text-[9.5px] font-bold"><i data-lucide="handshake" class="w-3 h-3"></i><span>Revente — ${escapeHtml(supLbl)}</span></span>`;
+                              }
+                              return `<span class="inline-flex items-center gap-1 badge bg-slate-100 text-slate-700 border border-slate-200 text-[9.5px] font-bold"><i data-lucide="building-2" class="w-3 h-3"></i><span>Production Propre</span></span>`;
+                            })()}
+                          </div>
                         </td>
                         <td class="py-3 px-3 text-center" style="text-align:center">
                           <div class="flex flex-wrap items-center justify-center gap-1">
@@ -18149,7 +18159,15 @@ function doPost(e) {
 
                     <h3 class="font-extrabold text-[14px] text-slate-900 leading-snug">${escapeHtml(p.name)}</h3>
 
-                    ${pc && pc.isExternal ? `<div class="flex flex-wrap items-center gap-1"><span class="badge bg-teal-50 text-teal-800 border border-teal-200 text-[9.5px] font-bold">Fourn. : ${escapeHtml(pc.supplier || 'Partenaire')}</span><span class="badge bg-purple-50 text-purple-700 text-[9.5px] font-bold">Sous-rev. 50%</span></div>` : ''}
+                    ${(() => {
+                      const expType = getPackExploitationType(p);
+                      if (expType === 'revente') {
+                        const supAg = getPackSupplierAgency(p);
+                        const supLbl = supAg?.name || pc?.supplier || 'Partenaire';
+                        return `<div class="flex flex-wrap items-center gap-1"><span class="inline-flex items-center gap-1 badge bg-teal-50 text-teal-800 border border-teal-200 text-[9.5px] font-bold"><i data-lucide="handshake" class="w-3 h-3"></i><span>Revente — ${escapeHtml(supLbl)}</span></span></div>`;
+                      }
+                      return `<div class="flex flex-wrap items-center gap-1"><span class="inline-flex items-center gap-1 badge bg-slate-100 text-slate-700 border border-slate-200 text-[9.5px] font-bold"><i data-lucide="building-2" class="w-3 h-3"></i><span>Production Propre</span></span></div>`;
+                    })()}
 
                     <div class="flex flex-wrap items-center gap-1">
                       ${s.countriesList.map(co => `<span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200/60 font-bold text-[10px]">${escapeHtml(co)}</span>`).join('')}
@@ -18561,6 +18579,102 @@ function doPost(e) {
       renderPackEditorModal();
     }
 
+    function isReventeRes(r) {
+      if (!r) return false;
+      if (r.source === 'B2B Partenaire') return true;
+      const pk = typeof findPackByName === 'function' ? findPackByName(r.pack) : null;
+      return Boolean(pk && getPackExploitationType(pk) === 'revente');
+    }
+
+    function syncAllReventeToLedgerAndComp() {
+      if (!Array.isArray(state.supplierLedger)) state.supplierLedger = [];
+      if (!Array.isArray(state.b2bCompensations)) state.b2bCompensations = [];
+      const activeRes = (state.reservations || []).filter(r => !isResCancelled(r));
+      // Aggregate net payables owed to each supplier agency from active 'revente' reservations
+      const payableByAgency = {};
+      const receivableByAgency = {};
+      activeRes.forEach(r => {
+        const f = computeResFinances(r);
+        const pk = typeof findPackByName === 'function' ? findPackByName(r.pack) : null;
+        if (isReventeRes(r)) {
+          const agObj = getPackSupplierAgency(pk) || (state.agences || []).find(a => (a.name || '').toUpperCase() === String(r.agence || '').toUpperCase());
+          const agName = agObj?.name || r.agence || '';
+          if (!agName) return;
+          const key = agName.toUpperCase();
+          if (!payableByAgency[key]) payableByAgency[key] = { name: agName, id: agObj?.id || key, totalNet: 0, paidOut: 0, refs: [] };
+          if (f.mode !== 'partenaire_encaisse') {
+            payableByAgency[key].totalNet += Math.max(0, Number(f.netPartenaire) || 0);
+            if (r.partenaireRegle) payableByAgency[key].paidOut += Math.max(0, Number(f.netPartenaire) || 0);
+          }
+          payableByAgency[key].refs.push(r.id);
+        } else if (r.source === 'B2B Revendeur' && r.agence) {
+          const agName = String(r.agence).trim();
+          const key = agName.toUpperCase();
+          if (!receivableByAgency[key]) receivableByAgency[key] = { name: agName, reste: 0 };
+          receivableByAgency[key].reste += Math.max(0, Number(f.reste) || 0);
+        }
+      });
+
+      // Upsert into state.supplierLedger (synced live without duplicating manual entries)
+      Object.values(payableByAgency).forEach(info => {
+        if (info.totalNet <= 0 && info.paidOut <= 0) return;
+        const supId = 'SUP-REV-' + String(info.id).replace(/[^A-Za-z0-9_-]/g, '');
+        let entry = state.supplierLedger.find(x => x.id === supId || (x._reventeSynced && String(x.name || '').toUpperCase() === info.name.toUpperCase()));
+        if (!entry) {
+          entry = {
+            id: supId,
+            name: info.name,
+            category: 'Pack Partenaire (Revente)',
+            totalDue: 0,
+            paid: 0,
+            currency: 'MAD',
+            lastRef: '',
+            _reventeSynced: true
+          };
+          state.supplierLedger.unshift(entry);
+        }
+        entry.name = info.name;
+        entry.category = 'Pack Partenaire (Revente)';
+        entry.totalDue = Math.round(info.totalNet);
+        entry.paid = Math.max(Number(entry._manualPaid || 0), Math.round(info.paidOut));
+        entry.lastRef = info.refs.slice(0, 3).join(', ');
+        entry._reventeSynced = true;
+      });
+
+      // Upsert reciprocal balances into state.b2bCompensations for agencies that are both Fournisseur (revente) and Revendeur
+      const allKeys = new Set([...Object.keys(payableByAgency), ...Object.keys(receivableByAgency)]);
+      allKeys.forEach(key => {
+        const pay = payableByAgency[key];
+        const rec = receivableByAgency[key];
+        const agObj = (state.agences || []).find(a => (a.name || '').toUpperCase() === key);
+        const isDual = Boolean((pay && rec) || (pay && agObj?.isRevendeur));
+        if (!isDual) return;
+        const agName = pay?.name || rec?.name || agObj?.name || key;
+        const compId = 'CMP-SYNC-' + String(agObj?.id || key.replace(/[^A-Z0-9]/g, '').slice(0, 8));
+        const theyOwe = Math.round(rec?.reste || 0);
+        const weOwe = Math.round(Math.max(0, (pay?.totalNet || 0) - (pay?.paidOut || 0)));
+        let c = state.b2bCompensations.find(x => x.id === compId || (x._reventeSynced && String(x.agency || '').toUpperCase() === key));
+        if (!c) {
+          c = {
+            id: compId,
+            agency: agName,
+            role: 'Fournisseur Pack + Revendeur B2B',
+            theyOwe,
+            weOwe,
+            status: (theyOwe === 0 && weOwe === 0) ? 'Compensé' : 'En attente',
+            _reventeSynced: true
+          };
+          state.b2bCompensations.unshift(c);
+        } else {
+          c.agency = agName;
+          c.theyOwe = theyOwe;
+          c.weOwe = weOwe;
+          if (c.status !== 'Compensé') c.status = (theyOwe === 0 && weOwe === 0) ? 'Compensé' : 'En attente';
+          c._reventeSynced = true;
+        }
+      });
+    }
+
     function computeResFinances(r) {
       const prixPublic = Number(r.prixPublic) || 0;
       const isB2BRev = r.source === 'B2B Revendeur';
@@ -18801,12 +18915,27 @@ function doPost(e) {
         commSourceLabel: hotelComms.sourceLabel
       };
 
+      if (packObj) ensurePackExploitationFields(packObj);
+      const hasAnyAgeOvr = (r.commAdultOverride !== undefined && r.commAdultOverride !== '' && r.commAdultOverride !== null)
+        || (r.commChildOverride !== undefined && r.commChildOverride !== '' && r.commChildOverride !== null)
+        || (r.commInfantOverride !== undefined && r.commInfantOverride !== '' && r.commInfantOverride !== null);
       if (r.source === 'B2B Revendeur') {
-        r.commission = commAdlSum + commEnfSum + commBebSum;
+        const effB2bMode = r.b2bCommMode || packObj?.b2bCommMode || 'fixed';
+        const effB2bVal = (r.b2bCommValue !== undefined && r.b2bCommValue !== '') ? Number(r.b2bCommValue) : Number(packObj?.b2bCommValue ?? 0);
+        if (!hasAnyAgeOvr && effB2bMode === 'percent' && effB2bVal > 0) {
+          r.commission = Math.round(r.prixPublic * (effB2bVal / 100));
+        } else if (!hasAnyAgeOvr && r.commPerPax !== undefined && r.commPerPax !== '' && r.commPerPax !== null && Number(r.commPerPax) >= 0 && effB2bMode === 'fixed' && !hotelComms.isCustom) {
+          const payingPax = Math.max(0, nAdl + nEnf);
+          r.commission = Number(r.commPerPax) * (payingPax > 0 ? payingPax : paxCount);
+        } else {
+          r.commission = commAdlSum + commEnfSum + commBebSum;
+        }
       } else if (r.source === 'B2B Partenaire') {
-        const hasAgeOvr = (r.commAdultOverride !== undefined && r.commAdultOverride !== '' && r.commAdultOverride !== null)
-          || (r.commChildOverride !== undefined && r.commChildOverride !== '' && r.commChildOverride !== null)
-          || (r.commInfantOverride !== undefined && r.commInfantOverride !== '' && r.commInfantOverride !== null);
+        const hasAgeOvr = hasAnyAgeOvr;
+        const effRevMode = r.commRecueMode || packObj?.commRecueMode || 'fixed';
+        const effRevVal = (r.commRecueValue !== undefined && r.commRecueValue !== '' && r.commRecueValue !== null)
+          ? Number(r.commRecueValue)
+          : Number(packObj?.commRecueValue ?? packObj?.partnerConfig?.commPartenaire ?? 0);
         const packPartComm = Number(packObj?.partnerConfig?.commPartenaire);
         const rawCpp = (r.commPerPax !== undefined && r.commPerPax !== '' && r.commPerPax !== null) ? r.commPerPax : (packPartComm > 0 ? packPartComm : undefined);
         const cpp = rawCpp !== undefined ? Number(rawCpp) : NaN;
@@ -18815,6 +18944,8 @@ function doPost(e) {
           const pEnf = (r.commChildOverride !== undefined && r.commChildOverride !== '' && r.commChildOverride !== null) ? Math.max(0, Number(r.commChildOverride) || 0) : (!isNaN(cpp) && cpp >= 0 ? cpp : 0);
           const pBeb = (r.commInfantOverride !== undefined && r.commInfantOverride !== '' && r.commInfantOverride !== null) ? Math.max(0, Number(r.commInfantOverride) || 0) : 0;
           r.commission = (nAdl * pAdl) + (nEnf * pEnf) + (nBeb * pBeb);
+        } else if (effRevMode === 'percent' && effRevVal > 0 && (r.commPerPax === undefined || r.commPerPax === '' || r.commPerPax === null)) {
+          r.commission = Math.round(r.prixPublic * (effRevVal / 100));
         } else if (!isNaN(cpp) && cpp >= 0) {
           const payingPax = Math.max(0, nAdl + nEnf);
           r.commission = cpp * (payingPax > 0 ? payingPax : paxCount);
@@ -19023,7 +19154,7 @@ function doPost(e) {
             </div>
             <div class="flex flex-wrap gap-2">
               <a href="./site.html" target="_blank" class="btn-secondary text-xs border-sky-300 text-sky-900 bg-sky-50 font-bold">Ouvrir le Site Web Live ↗</a>
-              <button type="button" onclick="const n=ingestPendingSiteLeads(true); syncPublicSiteStorage(); saveCrmState(); showToast('Sync terminée ('+pubCount+' packs, '+(state.refVisaCatalog||[]).length+' visas'+(n?', +'+n+' lead(s)':'')+')','success'); renderApp()" class="btn-primary text-xs">Forcer Sync Maintenant</button>
+              <button type="button" onclick="const n=ingestPendingSiteLeads(true); syncAllReventeToLedgerAndComp(); syncPublicSiteStorage(); saveCrmState(); showToast('Sync terminée ('+pubCount+' packs, '+(state.refVisaCatalog||[]).length+' visas'+(n?', +'+n+' lead(s)':'')+')','success'); renderApp()" class="btn-primary text-xs">Forcer Sync Maintenant</button>
             </div>
           </div>
 
@@ -19709,7 +19840,7 @@ function doPost(e) {
       const b2bBlock = f.isB2BRev ? `
         <div class="p-3.5 rounded-xl border ${f.mode==='net_agence'?'border-blue-200 bg-blue-50/50':'border-rose-200 bg-rose-50/50'} space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="font-extrabold text-slate-900">Règlement B2B Revendeur — ${escapeHtml(r.agence || 'Agence Revendeur')}</div>
+            <div class="font-extrabold text-slate-900 flex items-center gap-1.5"><i data-lucide="building-2" class="w-4 h-4 text-purple-700"></i><span>Production Propre · B2B Revendeur — ${escapeHtml(r.agence || 'Agence Revendeur')}</span></div>
             <span class="badge ${f.commBadgeClass}">${f.commStatus}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -19726,7 +19857,7 @@ function doPost(e) {
       ` : (f.isB2BPart ? `
         <div class="p-3.5 rounded-xl border ${f.partenaireDue>0?'border-rose-200 bg-rose-50/40':'border-teal-200 bg-teal-50/50'} space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="font-extrabold text-slate-900">B2B Partenaire (Pack externe) — ${escapeHtml(r.agence || 'Agence Partenaire')}</div>
+            <div class="font-extrabold text-slate-900 flex items-center gap-1.5"><i data-lucide="handshake" class="w-4 h-4 text-teal-700"></i><span>Revente / Pack Partenaire — ${escapeHtml(r.agence || 'Agence Partenaire')}</span></div>
             <span class="badge ${f.commBadgeClass}">${f.commStatus}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -21336,7 +21467,7 @@ function doPost(e) {
                         return isInc && getB2bPartnerTicketCheck(d, tr, pkFlSec6, tr.ticketSupplier, tr.ticketAirline).hasMismatch;
                       });
                       if (!conflicts.length) return '';
-                      return `<div class="mt-1.5 p-2 rounded-lg bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">⚠ Attention : ${conflicts.length} billet(s) inclus assigné(s) présente(nt) une contradiction avec « ${escapeHtml(d.agence || 'Partenaire')} » (${conflicts.map(c => `${escapeHtml(c.name)} : ${escapeHtml(c.ticketSupplier || '—')}`).join(', ')}).</div>`;
+                      return `<div class="mt-1.5 p-2 rounded-lg bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">Attention : ${conflicts.length} billet(s) inclus assigné(s) présente(nt) une contradiction avec « ${escapeHtml(d.agence || 'Partenaire')} » (${conflicts.map(c => `${escapeHtml(c.name)} : ${escapeHtml(c.ticketSupplier || '—')}`).join(', ')}).</div>`;
                     })()}
                   </div>
                   <div class="sm:col-span-2">
@@ -21716,6 +21847,29 @@ function doPost(e) {
       delete editResDraft.commAdultOverride;
       delete editResDraft.commChildOverride;
       delete editResDraft.commInfantOverride;
+      if (pObj) {
+        ensurePackExploitationFields(pObj);
+        editResDraft.exploitationType = pObj.exploitationType;
+        if (pObj.exploitationType === 'revente') {
+          const supAg = getPackSupplierAgency(pObj);
+          editResDraft.source = 'B2B Partenaire';
+          editResDraft.supplierAgencyId = supAg ? supAg.id : (pObj.supplierAgencyId || '');
+          editResDraft.agence = supAg ? supAg.name : (pObj.partnerConfig?.supplier || '');
+          editResDraft.commRecueMode = pObj.commRecueMode || 'fixed';
+          editResDraft.commRecueValue = Number(pObj.commRecueValue) || 0;
+          if (editResDraft.commRecueMode === 'fixed') editResDraft.commPerPax = editResDraft.commRecueValue;
+          else delete editResDraft.commPerPax;
+          editResDraft.partenaireMode = editResDraft.partenaireMode || 'travelino_encaisse';
+        } else if (editResDraft.source === 'B2B Revendeur') {
+          editResDraft.b2bCommMode = pObj.b2bCommMode || 'fixed';
+          editResDraft.b2bCommValue = Number(pObj.b2bCommValue ?? pObj.b2b?.commAdult ?? 700);
+          if (editResDraft.b2bCommMode === 'fixed') editResDraft.commPerPax = editResDraft.b2bCommValue;
+        } else if (editResDraft._isNew && editResDraft.source === 'B2B Partenaire') {
+          editResDraft.source = 'B2C Direct';
+          editResDraft.agence = '';
+          delete editResDraft.supplierAgencyId;
+        }
+      }
       renderEditResModalBody();
     }
     function editResSetPayeur(clientName) {
@@ -21994,11 +22148,27 @@ function doPost(e) {
     function editResSetSource(val) {
       if (!editResDraft) return;
       editResDraft.source = val;
+      const pk = editResDraft.pack ? findPackByName(editResDraft.pack) : null;
+      if (pk) ensurePackExploitationFields(pk);
       if (val === 'B2B Revendeur') {
-        if (!editResDraft.commPerPax && editResDraft.commPerPax !== 0) editResDraft.commPerPax = 700;
+        if (pk && pk.exploitationType === 'propre') {
+          editResDraft.b2bCommMode = pk.b2bCommMode || 'fixed';
+          editResDraft.b2bCommValue = Number(pk.b2bCommValue ?? pk.b2b?.commAdult ?? 700);
+          if (editResDraft.b2bCommMode === 'fixed' && !editResDraft.commAdultOverride) {
+            editResDraft.commPerPax = editResDraft.b2bCommValue;
+          }
+        } else if (!editResDraft.commPerPax && editResDraft.commPerPax !== 0) {
+          editResDraft.commPerPax = 700;
+        }
         editResDraft.b2bMode = editResDraft.b2bMode || 'net_agence';
       } else if (val === 'B2B Partenaire') {
-        if (editResDraft.commPerPax === undefined || editResDraft.commPerPax === null || editResDraft.commPerPax === '' || Number(editResDraft.commPerPax) === 0) {
+        if (pk && pk.exploitationType === 'revente') {
+          const supAg = getPackSupplierAgency(pk);
+          if (supAg) { editResDraft.supplierAgencyId = supAg.id; editResDraft.agence = supAg.name; }
+          editResDraft.commRecueMode = pk.commRecueMode || 'fixed';
+          editResDraft.commRecueValue = Number(pk.commRecueValue) || 0;
+          if (editResDraft.commRecueMode === 'fixed') editResDraft.commPerPax = editResDraft.commRecueValue;
+        } else if (editResDraft.commPerPax === undefined || editResDraft.commPerPax === null || editResDraft.commPerPax === '' || Number(editResDraft.commPerPax) === 0) {
           editResDraft.commPerPax = 700;
         }
         editResDraft.partenaireMode = editResDraft.partenaireMode || 'travelino_encaisse';
@@ -22372,6 +22542,8 @@ function doPost(e) {
         showToast(isNew ? `Dossier ${editResDraft.id} créé (${editResDraft.travelers.length} pax, ${editResDraft.rooms.length} ch.)` : `Dossier ${editResDraft.id} mis à jour !`, 'success');
       }
       editResDraft = null;
+      syncAllReventeToLedgerAndComp();
+      flushCrmStateNow();
       closeModal();
       renderApp();
     }
@@ -31047,13 +31219,17 @@ function doPost(e) {
     }
 
     function computeResRealCost(r, fin) {
-      if ((fin && fin.isB2BPart) || r.source === 'B2B Partenaire') {
+      if ((fin && fin.isB2BPart) || isReventeRes(r)) {
         const f = fin || computeResFinances(r);
+        const commRecue = Math.max(0, Number(f.commission) || 0);
         const subShare = Math.max(0, Number(f.commSubRevendeur) || 0);
         if (f.mode === 'partenaire_encaisse') {
-          return { cost: subShare, isReal: true, source: subShare > 0 ? 'Mandataire + Sous-rev.' : 'Comm. Mandataire' };
+          // Mandataire: venteNette = commission reçue, coût = part sous-revendeur éventuelle
+          return { cost: subShare, isReal: true, source: subShare > 0 ? 'Revente (Mandataire + Sous-rev.)' : 'Revente (Marge = Comm. reçue)' };
         }
-        return { cost: Math.max(0, f.netPartenaire + subShare), isReal: true, source: subShare > 0 ? 'Net Part. + Sous-rev.' : 'Net Partenaire' };
+        // Travelino encaisse le prix public: coût = Prix Public - Commission reçue (+ part sous-rev.) => Marge STRICTEMENT = Commission reçue
+        const netToSupplier = Math.max(0, (Number(f.prixPublic) || 0) - commRecue);
+        return { cost: netToSupplier + subShare, isReal: true, source: subShare > 0 ? 'Revente (Net Fourn. + Sous-rev.)' : 'Revente (Marge = Comm. reçue)' };
       }
       const activeTravs = (r.travelers || []).length ? r.travelers : [{ ageCat: 'double' }];
       const paxPaying = Math.max(1, activeTravs.filter(t => t.ageCat !== 'bebe' && t.role !== 'Bébé (INF)').length || 1);
@@ -31061,7 +31237,7 @@ function doPost(e) {
       const altKey = `${r.pack || ''}|${r.depart || ''}`;
       const dc = (state.depCosts || {})[depKey] || (state.depCosts || {})[altKey];
       if (dc) {
-        const groupTotal = (Number(dc.billets ?? dc.flight) || 0) + (Number(dc.hotels ?? dc.hotel) || 0) + (Number(dc.transferts ?? dc.land) || 0) + (Number(dc.visa) || 0);
+        const groupTotal = (Number(dc.billets ?? dc.flight) || 0) + (Number(dc.hotels ?? dc.hotel) || 0) + (Number(dc.transferts ?? dc.land) || 0) + (Number(dc.excursions) || 0) + (Number(dc.visa) || 0);
         if (groupTotal > 0) {
           // Prorate group departure cost across active paying travelers on this departure
           const depActiveRes = (state.reservations || []).filter(x => !isResCancelled(x) && x.pack === r.pack && x.depart === r.depart);
@@ -31102,13 +31278,15 @@ function doPost(e) {
       });
       const hObj = pk && Array.isArray(pk.hotelGrid) ? (pk.hotelGrid.find(h => String(r.hotel || '').toUpperCase().includes(String(h.name || '').toUpperCase())) || pk.hotelGrid[0]) : null;
       const hotelCost = hObj && Number(hObj.costHotel) > 0 ? Number(hObj.costHotel) * paxPaying : 0;
+      const b2bCommGiven = (fin && fin.isB2BRev && fin.mode !== 'net_agence') ? Math.max(0, Number(fin.commission) || 0) : 0;
+      const commLbl = b2bCommGiven > 0 ? ' + Comm. B2B' : '';
       if (hasTicketReal && hotelCost > 0) {
-        return { cost: Math.round(ticketCost + hotelCost + giftedExcBuy), isReal: true, source: giftedExcBuy > 0 ? 'Billets + Hôtel + Cadeaux' : 'Billets + Hôtel' };
+        return { cost: Math.round(ticketCost + hotelCost + giftedExcBuy + b2bCommGiven), isReal: true, source: (giftedExcBuy > 0 ? 'Billets + Hôtel + Cadeaux' : 'Billets + Hôtel') + commLbl };
       }
       if (pk && Number(pk.costPerPax) > 0) {
-        return { cost: Math.round(Number(pk.costPerPax) * paxPaying + giftedExcBuy), isReal: true, source: giftedExcBuy > 0 ? 'Coût Pack + Cadeaux' : 'Coût Pack' };
+        return { cost: Math.round(Number(pk.costPerPax) * paxPaying + giftedExcBuy + b2bCommGiven), isReal: true, source: (giftedExcBuy > 0 ? 'Coût Pack + Cadeaux' : 'Coût Pack') + commLbl };
       }
-      return { cost: Math.round((fin ? fin.target : 0) * 0.82 + giftedExcBuy), isReal: false, source: giftedExcBuy > 0 ? 'Est. 82% + Cadeaux' : 'Est. 82%' };
+      return { cost: Math.round((fin ? fin.target : 0) * 0.82 + giftedExcBuy + b2bCommGiven), isReal: false, source: (giftedExcBuy > 0 ? 'Est. 82% + Cadeaux' : 'Est. 82%') + commLbl };
     }
 
     function computeFiscalCompliance() {
@@ -31353,6 +31531,7 @@ function doPost(e) {
     }
 
     function renderSupplierLedgerTab() {
+      if (typeof syncAllReventeToLedgerAndComp === 'function') syncAllReventeToLedgerAndComp();
       const totDue = state.supplierLedger.reduce((a, b) => a + b.totalDue, 0);
       const totPaid = state.supplierLedger.reduce((a, b) => a + b.paid, 0);
       const totRest = totDue - totPaid;
@@ -34183,7 +34362,7 @@ function doPost(e) {
       const depGroups = {};
       state.reservations.filter(r => !isResCancelled(r)).forEach(r => {
         const f = computeResFinances(r);
-        const isPart = Boolean(f.isB2BPart || r.source === 'B2B Partenaire');
+        const isPart = Boolean(f.isB2BPart || isReventeRes(r));
         const key = isPart ? `${r.depart}__${r.pack}__PART` : `${r.depart}__${r.pack}`;
         if (!depGroups[key]) depGroups[key] = { key, depart: r.depart, pack: r.pack, isPart, pax: 0, dossiers: 0, ca: 0, prixPublic: 0, comm: 0, netPart: 0, subRev: 0, paye: 0 };
         depGroups[key].dossiers += 1;
@@ -34206,9 +34385,9 @@ function doPost(e) {
         const rawC = state.depCosts[g.key] || state.depCosts[altKey];
         const isReal = Boolean(rawC && ((rawC.billets || 0) + (rawC.hotels || 0) + (rawC.transferts || 0) > 0));
         const c = rawC
-          ? { billets: Number(rawC.billets || rawC.flight || 0), hotels: Number(rawC.hotels || rawC.hotel || 0), transferts: Number(rawC.transferts || rawC.land || 0) }
+          ? { billets: Number(rawC.billets || rawC.flight || 0), hotels: Number(rawC.hotels || rawC.hotel || 0), transferts: Number(rawC.transferts || rawC.land || 0), excursions: Number(rawC.excursions || 0) }
           : { billets: Math.round(g.ca * 0.42), hotels: Math.round(g.ca * 0.30), transferts: Math.round(g.ca * 0.06) };
-        const totalCost = c.billets + c.hotels + c.transferts + g.comm;
+        const totalCost = c.billets + c.hotels + c.transferts + (c.excursions || 0) + g.comm;
         const marge = g.ca - totalCost;
         const pct = g.ca > 0 ? ((marge / g.ca) * 100).toFixed(1) : '0.0';
         const avgRevPerPax = g.pax > 0 ? (g.ca / g.pax) : 0;
@@ -37701,10 +37880,10 @@ function doPost(e) {
     function getPackDmcVerificationSummary(p) {
       if (!p || !Array.isArray(p.dmcItems) || !p.dmcItems.length) return null;
       const evals = p.dmcItems.map(it => evaluatePackDmcItemVerification(it, p));
-      if (evals.some(e => e.status === 'expired')) return { status: 'expired', label: '⛔ DMC expiré', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
-      if (evals.some(e => e.status === 'mismatch')) return { status: 'mismatch', label: '⚠ Écart DMC', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
-      if (p.dmcItems.every(it => it.contractVerified) && evals.every(e => e.status === 'ok')) return { status: 'ok', label: '✓ Contrat OK', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-      return { status: 'unverified', label: '○ DMC à vérifier', cls: 'bg-slate-50 text-slate-500 border-slate-200' };
+      if (evals.some(e => e.status === 'expired')) return { status: 'expired', label: 'DMC expiré', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+      if (evals.some(e => e.status === 'mismatch')) return { status: 'mismatch', label: 'Écart DMC', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+      if (p.dmcItems.every(it => it.contractVerified) && evals.every(e => e.status === 'ok')) return { status: 'ok', label: 'Contrat OK', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      return { status: 'unverified', label: 'DMC à vérifier', cls: 'bg-slate-50 text-slate-500 border-slate-200' };
     }
 
     function copyDmcEnteredToContract(idx) {
@@ -39155,6 +39334,213 @@ function doPost(e) {
     let _packEditFlightDateIdx = null;
     let _packEditStayDateIdx = null;
 
+    function getSupplierPartnerAgencies() {
+      return (state.agences || []).filter(a => a && (a.isFournisseur || a.isPartenaire));
+    }
+
+    function getPackExploitationType(p) {
+      if (!p) return 'propre';
+      if (p.exploitationType === 'revente' || p.exploitationType === 'propre') return p.exploitationType;
+      return (p.partnerConfig && p.partnerConfig.isExternal) ? 'revente' : 'propre';
+    }
+
+    function getPackSupplierAgency(p) {
+      if (!p) return null;
+      const ags = state.agences || [];
+      if (p.supplierAgencyId !== undefined && p.supplierAgencyId !== null && p.supplierAgencyId !== '') {
+        const byId = ags.find(a => String(a.id) === String(p.supplierAgencyId));
+        if (byId) return byId;
+      }
+      const supName = String(p.partnerConfig?.supplier || '').trim().toUpperCase();
+      if (supName) {
+        return ags.find(a => String(a.name || '').trim().toUpperCase() === supName) || null;
+      }
+      return null;
+    }
+
+    function getPackBaseDoublePrice(p) {
+      if (!p) return 0;
+      const gridDoubles = (p.hotelGrid || []).map(h => Number(h.double || h.single) || 0).filter(v => v > 0);
+      if (gridDoubles.length) return Math.min(...gridDoubles);
+      if (p.cat === 'Packs Nationaux' && p.nationalTransport?.departureGroups?.length) {
+        const ng = p.nationalTransport.departureGroups.map(g => Number(g.priceDouble) || 0).filter(v => v > 0);
+        if (ng.length) return Math.min(...ng);
+      }
+      const parsed = parseInt(String(p.price || '0').replace(/[^0-9]/g, ''), 10) || 0;
+      return parsed;
+    }
+
+    function computePackCommValue(mode, val, basePrice, pax = 1) {
+      const v = Math.max(0, Number(val) || 0);
+      if (mode === 'percent') {
+        return Math.round((Number(basePrice) || 0) * (v / 100));
+      }
+      return Math.round(v * Math.max(1, Number(pax) || 1));
+    }
+
+    function ensurePackExploitationFields(p) {
+      if (!p) return;
+      p.exploitationType = getPackExploitationType(p);
+      if (p.openToB2B === undefined) {
+        p.openToB2B = p.sources ? Boolean(p.sources.b2bReseller !== false) : true;
+      }
+      if (!['fixed', 'percent'].includes(p.b2bCommMode)) p.b2bCommMode = 'fixed';
+      if (p.b2bCommValue === undefined || p.b2bCommValue === null || p.b2bCommValue === '') {
+        p.b2bCommValue = Number(p.b2b?.commAdult ?? 700) || 0;
+      }
+      if (!['fixed', 'percent'].includes(p.commRecueMode)) p.commRecueMode = 'fixed';
+      if (p.commRecueValue === undefined || p.commRecueValue === null || p.commRecueValue === '') {
+        p.commRecueValue = Number(p.partnerConfig?.commPartenaire ?? 0) || 0;
+      }
+      if (p.exploitationType === 'revente') {
+        const ag = getPackSupplierAgency(p);
+        if (ag) p.supplierAgencyId = ag.id;
+        if (!p.partnerConfig || typeof p.partnerConfig !== 'object') {
+          p.partnerConfig = { isExternal: true, supplier: ag?.name || '', commPartenaire: Number(p.commRecueValue) || 0, commSubRevendeur: 0 };
+        }
+        p.partnerConfig.isExternal = true;
+        p.partnerConfig.supplier = ag?.name || p.partnerConfig.supplier || '';
+        p.partnerConfig.supplierAgencyId = p.supplierAgencyId ?? '';
+        p.partnerConfig.commRecueMode = p.commRecueMode;
+        p.partnerConfig.commRecueValue = Number(p.commRecueValue) || 0;
+        if (p.commRecueMode === 'fixed') {
+          p.partnerConfig.commPartenaire = Number(p.commRecueValue) || 0;
+        } else {
+          const baseP = getPackBaseDoublePrice(p);
+          p.partnerConfig.commPartenaire = computePackCommValue('percent', p.commRecueValue, baseP, 1);
+        }
+        if (p.sources && typeof p.sources === 'object') p.sources.b2bPartner = true;
+      } else {
+        if (p.partnerConfig && typeof p.partnerConfig === 'object') {
+          p.partnerConfig.isExternal = false;
+        }
+        if (p.sources && typeof p.sources === 'object') {
+          p.sources.b2bReseller = Boolean(p.openToB2B);
+          p.sources.b2bPartner = false;
+        }
+        if (!p.b2b || typeof p.b2b !== 'object') p.b2b = { commAdult: 700, commChild: 500, commInfant: 0 };
+        if (p.b2bCommMode === 'fixed') {
+          p.b2b.commAdult = Math.max(0, Number(p.b2bCommValue) || 0);
+        }
+      }
+    }
+
+    function setPackExploitationType(type) {
+      if (!_packDraft) return;
+      _packDraft.exploitationType = type === 'revente' ? 'revente' : 'propre';
+      if (!_packDraft.sources || typeof _packDraft.sources !== 'object') {
+        _packDraft.sources = { b2c: true, b2bReseller: true, b2bPartner: false, b2bZero: false };
+      }
+      if (_packDraft.exploitationType === 'revente') {
+        _packDraft.sources.b2bPartner = true;
+        const supList = getSupplierPartnerAgencies();
+        if (!_packDraft.supplierAgencyId && supList[0]) {
+          _packDraft.supplierAgencyId = supList[0].id;
+        }
+      } else {
+        _packDraft.sources.b2bPartner = false;
+        _packDraft.sources.b2bReseller = Boolean(_packDraft.openToB2B !== false);
+      }
+      ensurePackExploitationFields(_packDraft);
+      renderPackEditorModal();
+    }
+
+    function renderPackExploitationEditorCard(p) {
+      ensurePackExploitationFields(p);
+      const isRev = p.exploitationType === 'revente';
+      const basePrice = getPackBaseDoublePrice(p);
+      const supAgencies = getSupplierPartnerAgencies();
+      const b2bCommAmt = computePackCommValue(p.b2bCommMode, p.b2bCommValue, basePrice, 1);
+      const netB2bEncaisser = Math.max(0, basePrice - b2bCommAmt);
+      const revCommAmt = computePackCommValue(p.commRecueMode, p.commRecueValue, basePrice, 1);
+      const netFournReverser = Math.max(0, basePrice - revCommAmt);
+      return `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4 text-[#16325C]"></i>
+              <span>Type d'exploitation du Package</span>
+            </div>
+            <span class="badge ${isRev ? 'bg-teal-50 text-teal-800 border-teal-200' : 'bg-blue-50 text-blue-800 border-blue-200'} border text-[10px] font-bold">
+              ${isRev ? 'Revente / Pack Partenaire' : 'Production Propre'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="setPackExploitationType('propre')" class="text-left p-3 rounded-xl border-2 transition ${!isRev ? 'border-[#16325C] bg-blue-50/60 shadow-sm' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300'}">
+              <div class="flex items-center gap-2 font-extrabold text-slate-900 text-xs">
+                <i data-lucide="building-2" class="w-4 h-4 ${!isRev ? 'text-[#16325C]' : 'text-slate-400'}"></i>
+                <span>Production Propre</span>
+              </div>
+              <div class="text-[10.5px] text-slate-600 mt-1">Travelino conçoit le pack (vols, hôtels, transferts) et le vend en B2C et/ou via des agences B2B Revendeurs.</div>
+            </button>
+            <button type="button" onclick="setPackExploitationType('revente')" class="text-left p-3 rounded-xl border-2 transition ${isRev ? 'border-teal-600 bg-teal-50/60 shadow-sm' : 'border-slate-200 bg-slate-50/50 hover:border-slate-300'}">
+              <div class="flex items-center gap-2 font-extrabold text-slate-900 text-xs">
+                <i data-lucide="handshake" class="w-4 h-4 ${isRev ? 'text-teal-700' : 'text-slate-400'}"></i>
+                <span>Revente / Pack Partenaire</span>
+              </div>
+              <div class="text-[10.5px] text-slate-600 mt-1">Travelino revend un pack produit par une agence partenaire / Tour-Opérateur et perçoit une commission.</div>
+            </button>
+          </div>
+
+          ${!isRev ? `
+            <div class="p-3 rounded-xl bg-blue-50/40 border border-blue-200 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-4 flex items-center gap-2 h-[34px]">
+                  <input id="pkOpenToB2B" type="checkbox" ${p.openToB2B ? 'checked' : ''} onchange="_packDraft.openToB2B=this.checked; if(_packDraft.sources) _packDraft.sources.b2bReseller=this.checked; renderPackEditorModal()" class="accent-[#16325C] w-4 h-4" />
+                  <label for="pkOpenToB2B" class="font-bold text-slate-800 text-[11px] cursor-pointer">Ouvert aux agences B2B Revendeurs</label>
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="text-[10px] font-bold text-slate-600 block mb-1">Mode commission B2B donnée</label>
+                  <select id="pkB2bCommMode" onchange="_packDraft.b2bCommMode=this.value; ensurePackExploitationFields(_packDraft); renderPackEditorModal()" class="crm-input w-full bg-white font-semibold" ${!p.openToB2B?'disabled':''}>
+                    <option value="fixed" ${p.b2bCommMode==='fixed'?'selected':''}>Montant fixe (MAD / pax)</option>
+                    <option value="percent" ${p.b2bCommMode==='percent'?'selected':''}>Pourcentage (% du prix public)</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="text-[10px] font-bold text-slate-600 block mb-1">Valeur commission (${p.b2bCommMode==='percent'?'%':'MAD / pax'})</label>
+                  <input id="pkB2bCommValue" type="number" min="0" step="${p.b2bCommMode==='percent'?'0.5':'10'}" value="${Number(p.b2bCommValue)||0}" oninput="_packDraft.b2bCommValue=Math.max(0, Number(this.value)||0); if(_packDraft.b2bCommMode==='fixed' && _packDraft.b2b) _packDraft.b2b.commAdult=_packDraft.b2bCommValue;" onchange="renderPackEditorModal()" class="crm-input w-full bg-white font-mono font-bold text-purple-800" ${!p.openToB2B?'disabled':''} />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-[10px] text-slate-500 font-semibold">Prix Public B2C (dès / pax)</div><div class="font-mono font-extrabold text-slate-900 mt-0.5">${basePrice > 0 ? fmtMad(basePrice) : 'À définir dans grille'}</div></div>
+                <div class="p-2 rounded-lg bg-white border border-purple-200"><div class="text-[10px] text-purple-700 font-semibold">Commission B2B donnée ${p.b2bCommMode==='percent'?`(${p.b2bCommValue}%)`:'(fixe)'}</div><div class="font-mono font-extrabold text-purple-800 mt-0.5">${p.openToB2B ? ('-' + fmtMad(b2bCommAmt)) : '0 MAD (Désactivé)'}</div></div>
+                <div class="p-2 rounded-lg bg-white border border-blue-200"><div class="text-[10px] text-blue-700 font-semibold">Net B2B à encaisser</div><div class="font-mono font-extrabold text-[#16325C] mt-0.5">${basePrice > 0 ? fmtMad(p.openToB2B ? netB2bEncaisser : basePrice) : '—'}</div></div>
+              </div>
+            </div>
+          ` : `
+            <div class="p-3 rounded-xl bg-teal-50/50 border border-teal-200 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-6">
+                  <label class="text-[10px] font-bold text-teal-900 block mb-1">Agence Fournisseur / Partenaire (state.agences) *</label>
+                  <select id="pkSupplierAgencyId" onchange="const aid=this.value; _packDraft.supplierAgencyId=aid?Number(aid)||aid:''; ensurePackExploitationFields(_packDraft); renderPackEditorModal()" class="crm-input w-full bg-white font-bold border-teal-300">
+                    <option value="">— Sélectionner une agence fournisseur —</option>
+                    ${supAgencies.map(a => `<option value="${escapeHtml(String(a.id))}" ${String(p.supplierAgencyId)===String(a.id)?'selected':''}>${escapeHtml(a.name)}${a.city?' — '+escapeHtml(a.city):''}${a.isRevendeur?' (Fournisseur + Revendeur)':''}</option>`).join('')}
+                  </select>
+                  ${!supAgencies.length ? `<div class="text-[10px] text-rose-700 font-semibold mt-1">Aucune agence marquée Fournisseur dans le module Agences.</div>` : ''}
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="text-[10px] font-bold text-teal-900 block mb-1">Mode commission reçue</label>
+                  <select id="pkCommRecueMode" onchange="_packDraft.commRecueMode=this.value; ensurePackExploitationFields(_packDraft); renderPackEditorModal()" class="crm-input w-full bg-white font-semibold border-teal-300">
+                    <option value="fixed" ${p.commRecueMode==='fixed'?'selected':''}>Fixe (MAD / pax)</option>
+                    <option value="percent" ${p.commRecueMode==='percent'?'selected':''}>Pourcentage (%)</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="text-[10px] font-bold text-teal-900 block mb-1">Commission reçue (${p.commRecueMode==='percent'?'%':'MAD / pax'})</label>
+                  <input id="pkCommRecueValue" type="number" min="0" step="${p.commRecueMode==='percent'?'0.5':'10'}" value="${Number(p.commRecueValue)||0}" oninput="_packDraft.commRecueValue=Math.max(0, Number(this.value)||0); ensurePackExploitationFields(_packDraft);" onchange="renderPackEditorModal()" class="crm-input w-full bg-white font-mono font-bold text-teal-800 border-teal-300" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><div class="text-[10px] text-slate-500 font-semibold">Prix Public Client (dès / pax)</div><div class="font-mono font-extrabold text-slate-900 mt-0.5">${basePrice > 0 ? fmtMad(basePrice) : 'À définir dans grille'}</div></div>
+                <div class="p-2 rounded-lg bg-white border border-emerald-200"><div class="text-[10px] text-emerald-700 font-semibold">Revenu / Marge Travelino (Base TVA)</div><div class="font-mono font-extrabold text-emerald-700 mt-0.5">+${fmtMad(revCommAmt)}${p.commRecueMode==='percent'?` (${p.commRecueValue}%)`:''}</div></div>
+                <div class="p-2 rounded-lg bg-white border border-rose-200"><div class="text-[10px] text-rose-700 font-semibold">Net à reverser au Fournisseur</div><div class="font-mono font-extrabold text-rose-700 mt-0.5">${basePrice > 0 ? fmtMad(netFournReverser) : '—'}</div></div>
+              </div>
+            </div>
+          `}
+        </div>`;
+    }
+
     function ensurePackBuilderState(p) {
       if (!p.pricingMode) p.pricingMode = 'Pack complet';
       if (!p.rateMode) p.rateMode = 'date_hotel';
@@ -40123,6 +40509,7 @@ function doPost(e) {
               <span class="badge bg-emerald-50 text-emerald-700">${(p.departures||[]).length} départ(s)</span>
             </div>
           </div>
+          ${renderPackExploitationEditorCard(p)}
           <!-- 1. TYPE DE PACK -->
           <div class="space-y-1.5">
             <div class="font-extrabold text-slate-900">Type de pack</div>
@@ -41715,6 +42102,11 @@ function doPost(e) {
         return;
       }
       if (!_packDraft.name.trim()) _packDraft.name = 'NOUVEAU PACK ' + _packDraft.dest;
+      ensurePackExploitationFields(_packDraft);
+      if (_packDraft.exploitationType === 'revente' && !_packDraft.supplierAgencyId && !getPackSupplierAgency(_packDraft)) {
+        showToast("Mode Revente : veuillez sélectionner l'agence fournisseur partenaire.", 'warn');
+        return;
+      }
       if (typeof syncPackVisaConfigs === 'function') syncPackVisaConfigs(_packDraft);
       const gridDoubles = (_packDraft.hotelGrid || []).map(h => Number(h.double) || 999999);
       const omraDoubles = (_packDraft.cat === 'Packs Omra / Hajj' && Array.isArray(_packDraft.omraDepartures))
@@ -41754,6 +42146,7 @@ function doPost(e) {
         }
       });
       const dmcWarnings = typeof computePackDmcWarnings === 'function' ? computePackDmcWarnings(_packDraft) : [];
+      flushCrmStateNow();
       logAudit(`Package enregistré : ${_packDraft.name} (${_packDraft.dates} dates, ${_packDraft.hotels} hôtels)`);
       closeModal();
       if (dmcWarnings.length) {
@@ -43996,6 +44389,7 @@ function doPost(e) {
     }
 
     function renderB2bCompensationTab(mainTabs) {
+      if (typeof syncAllReventeToLedgerAndComp === 'function') syncAllReventeToLedgerAndComp();
       return `
         ${renderModuleHeader('Compensation B2B', '/agences', `
           <button onclick="openAddAliasModal()" class="btn-secondary"><i data-lucide="link" class="w-4 h-4"></i> + Alias Agence</button>
