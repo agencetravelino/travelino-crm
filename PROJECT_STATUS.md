@@ -27,6 +27,15 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Catalogue Visas enrichi depuis `visas_tarifs.xlsx` (Structure CRM prioritaire)
+- **Principe respecté** : la structure métier interne du CRM (`computeVisaAutoIdentity`, `autoId`, `autoName`, `suppliers[]`, `slaDays`, `docs[]`, `refundPolicy`, codes pays canoniques `UAE`/`KSA`/`EGY`/`BAH`/`QAT`/`IDN`) gouverne intégralement les données importées depuis `visas_tarifs.xlsx`.
+- **30 produits structurés (+2 auto-normalisés au boot = 32)** dans `state.refVisaCatalog` & `state.refVisaTypes` :
+  - **Déduplication multi-fournisseurs** : les 35 lignes Excel (28 IDs) sont fusionnées en **1 fiche produit par Visa** avec tableau relationnel `suppliers[]` (5 visas comparant 2 à 3 fournisseurs côte à côte : `UAE-30J-GAR-AD`, `UAE-30J-MULT`, `UAE-60J-NG-F`, `UAE-60J-NG-H`, `QAT-1M-STD`), sélection automatique du meilleur tarif d'achat.
+  - **Noms fournisseurs alignés sur `state.agences`** : `YANA TRAVEL` (`#13`), `AL ABTAL VOYAGE` (`#8`), `ALRIKZA TRAVEL` (`#39`) — `badSup: []`.
+  - **Corrections tarifaires** : `EGY-KD-CAI` corrigé (`buyPrice` `950 → 350 MAD`, `b2c: 900`, marge `+550 MAD` — zéro marge négative) et mise à jour des tarifs B2C Égypte (`EGY-GRP-MAW`, `EGY-SEUL-MAW`, `EGY-VIP-EXP`).
+  - **Consistance nomination auto** : `deleteVisaCatalogItem()` appelle désormais `syncAllVisaAutoNames()` au lieu de réécrire l'ancien format `[DEST] Type`.
+  - **Migration automatique** : flag `_driveVisaCatalogV1` ajouté à `CRM_PERSIST_KEYS` + synchronisation directe vers `site.html` (`32` cartes visas avec `autoName`).
+
 ### 2026-12-27 — Import des données réelles Google Drive (CNDP-safe)
 - **Sources Google Drive analysées (`agence.travelino@gmail.com`)** : `BKP - CRM MASTER` (259 réservations, 935 clients, 84 agences issues de Smart Agency Keys CRM), `SUIVI - PROGRAMMES & DATES ACTIFS`, `PLANNING & TARIFS - ISTANBUL 2027`, `pack voyage novembre/decembre 2026`, `Nord Bus 2026`, `SUIVI - DOSSIERS 2026`, `DOSSIER COMPTABLE - CA S2 2026`, `Partenaires B2B, DMC & Hôtels`.
 - **Jeu de données injecté dans `index.html` (`_driveRealDataSeedV3`)** :
