@@ -27,6 +27,16 @@
 
 ## 2. Journal des fonctionnalités implémentées
 
+### 2026-12-27 — Import des données réelles Google Drive (CNDP-safe)
+- **Sources Google Drive analysées (`agence.travelino@gmail.com`)** : `BKP - CRM MASTER` (259 réservations, 935 clients, 84 agences issues de Smart Agency Keys CRM), `SUIVI - PROGRAMMES & DATES ACTIFS`, `PLANNING & TARIFS - ISTANBUL 2027`, `pack voyage novembre/decembre 2026`, `Nord Bus 2026`, `SUIVI - DOSSIERS 2026`, `DOSSIER COMPTABLE - CA S2 2026`, `Partenaires B2B, DMC & Hôtels`.
+- **Jeu de données injecté dans `index.html` (`_driveRealDataSeedV3`)** :
+  - **21 packages réels** (`15 Production Propre` + `6 Revente / Pack Partenaire`) avec tarifs, dates, capacités (`DISPO_SIEGES`), hôtels (`state.packHotels`), excursions Dubaï/Istanbul/Tunisie/Omra (`state.packExcursions`), et images `assets/site/hero_*.jpg`.
+  - **85 réservations réelles** selon la règle métier : **50 cas variés Istanbul** (`RAM`, `Air Arabia 7N/10N`, `À la carte`, `Direct`, `Revendeur`, `Partenaire`, `À zéro`, `Payé`, `Partiel`, `En attente`, `Annulé`, `1–7 pax`, `Extra bed`), **toutes les 12 Dubaï**, **toutes les 6 Tunisie**, **toutes les 4 Omra**, **les 2 Riviera**, **la combinée Omra & Dubaï**, et **10 réservations Nord Bus 2026 (`National`)**.
+  - **81 fiches clients + 69 paiements synchronisés** reliés aux caisses/banques compatibles (`CAISSE - AGADIR`, `ATTIJARIWAFA BANK - AT310`, `CIH BANK - RB`).
+  - **Classification B2B réelle** (`04_Etat_B2B_Agences_ICE`) appliquée sur `state.agences` : `DAKHLA LUXURY TRAVEL - RABAT` (`#56`) et `GLOBAL JOURNEY SARLAU` (`#49`) en Fournisseur/Partenaire ; `WE TRAVEL SARL` (`#84`), `AL MIARAJ VOYAGE - MEKNÈS` (`#33`), `GOLDEN TRAVEL FÈS` (`#26`), `SOCIETE MAYAR TRAVELS` (`#53`) et `HD TRAVEL MOROCCO` (`#42`) en double rôle Fournisseur + Revendeur (synchronisés dans `SUP-REV-*` et `CMP-SYNC-*`).
+- **Protection des données personnelles (dépôt GitHub `PUBLIC` / Loi 09-08 CNDP)** : masquage systématique des noms de clients, numéros de passeport (`PST-****`), CIN (`CIN-****`) et téléphones (`+212 6** ** ** XX`).
+- **Migration automatique** : flag `_driveRealDataSeedV3` ajouté à `CRM_PERSIST_KEYS` ; les sessions navigateur existantes passent automatiquement à la base réelle Drive au rechargement + `syncAllReventeToLedgerAndComp()` + `flushCrmStateNow()`.
+
 ### 2026-12-27 — Site Web complet (`site.html`), SEO & Contrôle éditorial depuis le CRM
 - **8 images éditoriales** dans `assets/site/` (`hero_istanbul.jpg`, `hero_dubai.jpg`, `hero_omra.jpg`, `hero_maroc.jpg`, `hero_tunisie.jpg`, `hero_asie.jpg`, `hero_egypte.jpg`, `hero_merzouga.jpg`) + sélecteur d'image par pack dans `Paramètres → Site Web`.
 - **Site web `site.html` enrichi** :
