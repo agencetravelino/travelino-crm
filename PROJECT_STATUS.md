@@ -1,7 +1,7 @@
 # PROJECT_STATUS.md — Travelino CRM (Smart Agency Keys)
 
 > Fichier de suivi partagé du dépôt `agencetravelino/travelino-crm` (hébergé sur GitHub Pages : `https://agencetravelino.github.io/travelino-crm/`).
-> **Dernière mise à jour :** 2026-12-27
+> **Dernière mise à jour :** 2026-12-28
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Application CRM monopage complète (~46 000 lignes, HTML + Tailwind + Lucide Icons + JavaScript vanilla). Persistance via `localStorage` (`sak_crm_full_state_v1`) avec flush immédiat sur les écritures critiques (`flushCrmStateNow()`). |
+| `index.html` | Application CRM monopage complète (~53 935 lignes, HTML + Tailwind + Lucide Icons + JavaScript vanilla). Persistance via `localStorage` (`sak_crm_full_state_v1`) avec flush immédiat sur les écritures critiques (`flushCrmStateNow()`). |
 | `site.html` | Site web vitrine public autonome (HTML5 + Vanilla CSS, responsive, FR/AR RTL), synchronisé en direct avec le CRM via `localStorage` (`travelino_public_site_sync_v1` et `travelino_site_leads_queue_v1`). |
 | `assets/site/` | Visuels éditoriaux haute qualité (`hero_istanbul.jpg`, `hero_dubai.jpg`, `hero_omra.jpg`, `hero_maroc.jpg`). |
 | `PROJECT_STATUS.md` | Journal partagé d'architecture, fonctionnalités livrées, champs ajoutés au `state`, TODOs et vérifications effectuées. |
@@ -26,6 +26,15 @@
 ---
 
 ## 2. Journal des fonctionnalités implémentées
+
+### 2026-12-28 — Mise à jour globale CRM : Sécurité PIN 90s, Clients inline, Packages Int./Nat., Billetterie 11 col. & GDS, Archivage Visas émis & Academy Thème
+- **Academy TV (`getDefaultAcademyVideos`, `renderAcademy`)** : mise à jour des 18 liens Google Drive (`VID-01` `1TlAIWxI3ceZ92XIJgaYnGKOfFGoyLsuI` → `VID-17` `1A1dv7VZNuXE0RuVUWFaQQDcYii2IpZZm`, incluant `VID-14A` `1z83VSKjlSHLqBHNqpcc9fxxiekJ4rQkE` et `VID-14B` `1fD0j_QWuW8WSbtZy2m71XUtwxx4TkZrr`) et habillage dynamique des cadres/lecteurs/vignettes selon le thème actif (`[data-crm-theme]`, classes `.acad-theater-frame`, `.acad-thumb-box`, `.acad-play-circle`).
+- **Sécurité PIN globale & Session de décryptage 90s** : `CRM_DECRYPT_IDLE_MS = 90000`, re-verrouillage automatique après 90s d'inactivité (`lockCrmSensitiveSession`), bouton d'état `renderDecryptSessionBtnHtml()`, et vérification PIN obligatoire (`promptCrmPinGate`) avant toute modification ou suppression sur l'ensemble des modules (`Clients`, `Réservations`, `FIT`, `Packages`, `Agences`, `Billetterie`, `Blocs Sièges`, `Visas`, `Référentiels`).
+- **Clients** : suppression du menu `Plus` (actions alignées sur la même ligne que `Nouveau client`) et normalisation stricte des sources clients en `B2C Direct` ou `B2B Revendeur` (`_fixClientSourceB2cB2bV1`).
+- **Packages Internationaux & Partage Bénéfice Activités** : résumés compacts 1 ligne (`isPackSecOpen`/`togglePackSec`), liaison automatique `DMC Visa` ↔ `state.refVisaCatalog` (`autoBindPackDmcVisaFromDb`), saisie groupée des commissions B2B (`global` / `per_hotel` / `per_date` + `dateCommOverrides`), gestion des taxes de séjour hôtels (`incluse` / `uniforme` / `par étoiles` presets `DXB`/`TUN`/`EUR` / `par hôtel`) & pourboires (`resolvePackNonIncludedLine`), import/téléchargement de programme `.pdf`/`.docx`/`.txt` avec scanner `Jour 1..N` (`scanPackProgramDocIntoItinerary`), et répartition de marge activités (`Agence` / `Guide` / `Autre`, `computeExcursionProfitSplit`).
+- **Packages & Réservations National** : 3 modes de transport (`terrestre`, `vol`, `sans_transport`) avec exclusion automatique des dossiers sans vol dans `Billetterie`, masquage des villes `Passage` (`0 nuit`) dans la section hôtels + compteur de nuitées + `Swap` hôtel dernière minute (`openLastMinuteHotelSwapModal`), étapes personnalisées hors destination, liste régionale des points de ramassage (`state.refPickupRegions` : `Sud`, `Ouest`, `Centre`, `Nord & Oriental`) sélectionnable par voyageur, séparation `Type de véhicule` / `Places` (`formatVehicleLabel`) + flotte multi-véhicules par départ + choix du numéro de siège terrestre (`#1..#Cap`). Correction du typo `curGrp` → `curG` dans le sélecteur de siège voyageur (`renderEditResModalBody`).
+- **Billetterie 11 colonnes, Hub BVG 3 onglets, 11 scénarios No-Show/Modif & Import GDS par lot** : nouveau tableau 11 colonnes (`PRIX / BÉNÉFICE` avec marge nette sur `Billet Sec`, compteur multi-PNR `1/2 PNR`), bouton Œil (`openTicketDocsHubModal` : `Design Travelino`, `Billet Original GDS/Cie`, `Modifié & Historique`), workflow expert 11 scénarios (`modHistory[]` + imputation optionnelle `r.fraisSupp`), et importateur GDS multi-passagers (`parseBatchGdsTickets` / `confirmBatchGdsImport`).
+- **Visas émis & archivés** : enregistrement permanent du visa délivré (`openIssueVisaModal` / `saveIssuedVisaRecord` : `visaNumber`, `entriesGranted`, dates de validité, PDF/image) synchronisé dans `state.visas`, `client.issuedVisas[]`, `state.documents` et la réservation liée.
 
 ### 2026-12-27 — Travelino Academy TV : 18 vidéos de formation Google Drive (`VID-01` à `VID-17`)
 - **Intégration complète dans `index.html`** (`getDefaultAcademyVideos()` & `ensureAcademyState()`):
