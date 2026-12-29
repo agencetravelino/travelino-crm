@@ -166,6 +166,23 @@
             <div><strong>Total :</strong> ${fmtDH(d.totalMad)}</div>
             <div><strong>Payé / Reste :</strong> ${fmtDH(d.paidMad)} / ${fmtDH(d.resteMad)}</div>
           </div>
+          ${code === 'VCH' && d.hotel ? (() => {
+            const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.hotel)}`;
+            const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&color=132C6E&data=${encodeURIComponent(mapsUrl)}`;
+            return `
+            <div style="margin-top:16px; padding:14px; border-radius:12px; border:1.5px solid var(--blue-900); background:var(--ice-50); display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap">
+              <div style="flex:1; min-width:200px">
+                <span class="badge-navy" style="margin-bottom:6px">GOOGLE MAPS · SCAN DIRECT</span>
+                <div style="font-weight:700; color:var(--blue-900); font-size:14px">${esc(d.hotel)}</div>
+                <div style="font-size:12px; color:var(--muted); margin-top:4px">Scannez ce QR Code avec l’appareil photo de votre téléphone pour ouvrir l’itinéraire exact vers l’hôtel dans Google Maps.</div>
+                <a href="${mapsUrl}" target="_blank" rel="noopener" style="display:inline-block; margin-top:6px; font-size:12px; font-weight:700; color:var(--blue-600); text-decoration:underline">Ouvrir dans Google Maps →</a>
+              </div>
+              <a href="${mapsUrl}" target="_blank" rel="noopener" style="background:#FFFFFF; border:2px solid var(--blue-900); border-radius:10px; padding:8px; text-align:center; display:inline-block">
+                <img src="${qrSrc}" alt="QR Google Maps ${esc(d.hotel)}" width="120" height="120" style="display:block" />
+                <div style="font-size:10px; font-weight:700; color:var(--blue-900); margin-top:4px">SCANNER GPS HÔTEL</div>
+              </a>
+            </div>`;
+          })() : ''}
           <div style="margin-top:16px; display:flex; gap:8px">
             <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Imprimer / Sauvegarder PDF</button>
             <button type="button" class="btn btn-ghost btn-sm" onclick="closeSiteModal()">Fermer</button>

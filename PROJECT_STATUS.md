@@ -7,14 +7,14 @@
 
 ## 0. Handoff Multi-Comptes Antigravity (État en direct)
 
-- **Statut actuel :** Stable & synchronisé sur `main` (aucun WIP en attente)
+- **Statut actuel :** Prêt / Stable & synchronisé sur `main` (aucun WIP en attente — déployé sur GitHub Pages)
 - **Branche active :** `main`
-- **Vérification 1-commande :** `node scripts/verify.mjs` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK) + audit `modern-web-guidance legacy-scan` (`0` pattern obsolète détecté sur les 14 fichiers du site)
+- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + Tests Chrome CDP E2E `23/23 PASS` (`ERRORS 0 []`)
 - **Commandes rapides Darija :**
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
-- **Dernier travail effectué :** Mise en place du kit de continuité multi-comptes Antigravity (`GEMINI.md`, `.agents/environment.json`, `.agents/skills/travelino-handoff/SKILL.md`, `scripts/verify.mjs`).
-- **Prochaine étape suggérée :** Au choix de l'utilisateur (voir `## 3. Points en cours / TODO prioritaires` ou nouvelle demande).
+- **Dernier travail effectué :** Livraison complète & vérifiée sur `index.html`, `suivi.html` et `PROJECT_STATUS.md` : (1) QR Google Maps haute lisibilité (`quiet=4`) sur tous les Vouchers `VCH` (`buildQrSvg`, `resolveVoucherHotelMapsList`, `openVchPreviewModal`, FIT, Dossier Banque P3/6, `printTravelerDoc` dans `suivi.html`), (2) `Hôtel Direct (Sans intermédiaire)` & tarification `Par Chambre` / `Par Pax` par type de chambre + `AED` + `Quint` (`computePackDmcSummary`, `recalcPackHotelRoomCosts`), (3) Capacité Nationale vendable `= Véhicules − Guides` + blocage sièges `#1..#Guides` (`computeNationalFleetCapacity`, `syncNationalDeparturesCapacity`), (4) Refonte National 100 % Maroc + `Passage = 0 nuit` + bascule `Standard (1 flotte)` vs `Multi-Axes` (`sanitizePackByCategory`, `ensureMoroccoNationalDbSeed`, fix `auditAndRepairCrmRelations`), (5) Audit Logique Global des 21 Packs (`auditPackCoherence`, `auditAllCrmPacks`, `openAllPacksLogicAuditModal` — `0` erreur critique).
+- **Prochaine étape exacte :** Aucune tâche interrompue ni WIP en attente — `main` est 100 % propre et à jour. À l'ouverture du prochain compte (`كمّل من handoff`), attendre la nouvelle demande de l'utilisateur (ou poursuivre un point de `## 3. Points en cours / TODO prioritaires` : backend cloud Supabase/Firebase multi-agences, commission B2B % par tranche d'âge, traduction CRM AR/EN).
 
 ---
 
@@ -50,6 +50,31 @@
 ---
 
 ## 2. Journal des fonctionnalités implémentées
+
+### 2026-12-29 — QR Google Maps sur Vouchers (VCH), Hôtel Direct / Chambre-Pax DMC, Flotte Nationale (− Guides), Refonte 100 % Maroc & Audit Logique Global des Packs
+- **QR Code Google Maps haute lisibilité sur tous les Vouchers (`VCH`)** :
+  - `buildQrSvg()` mis à niveau avec zone calme ISO **`quiet = 4`**, `padding: 4px`, contraste `#0F172A` et fallback `margin=10` ; ajout de `resolveVoucherHotelMapsList()` (gestion des combinés multi-hôtels `+` / `/` avec correspondance `state.hotelsCatalog`).
+  - `openVchPreviewModal()` : QR **`96×96`** visible en Section 2 dans **tous les modes** (`official`, `partner`, `ntr` avec option `ntrQr`) + carte `GOOGLE MAPS · SCAN DIRECT` en Section 3 (`120×120` hôtel simple / `104×104` côte à côte en combiné).
+  - Propagation sur `openFitDocPreview(..., 'VCH')` (`112×112`), `buildOfficeChangesBundleHtml()` Page 3/6 (`104×104`) et portail voyageur `suivi.html` (`120×120` Retina `240×240`, bleu `#132C6E`, `margin=10`, `SCANNER GPS HÔTEL`).
+- **DMC vs Hôtel Direct & Tarification Par Chambre / Par Pax par Type de Chambre** :
+  - Ajout de `AED` dans `DMC_CURRENCIES`, `quint` & `occ` dans `DMC_ROOM_FIELDS` (`DMC_ROOM_OCC`).
+  - Support de `contractChannel: 'dmc' | 'hotel_direct'` (`directHotelId` sans intermédiaire), `pricingMode: 'per_room_by_type'` (Par Chambre `/ occ`) vs `'per_room_type'` (Par Pax) et `durationBasis: 'per_night' | 'per_stay'` dans `computePackDmcSummary()` et l'éditeur DMC.
+  - Grille d'achat `roomBuyCosts` par type de chambre sur la barre hôtel actif (`costChannel: 'direct_hotel' | 'via_dmc'`, `costBasis: 'room_night' | 'room_stay' | 'pax_night' | 'pax_stay'`, `recalcPackHotelRoomCosts`, `syncPackHotelBuyCostsFromDmc`) intégrée à `computeResRealCost`.
+  - Filtrage strict des fournisseurs DMC Nationaux (`MAROC` + plateformes online uniquement) et nettoyage zéro-emoji des alertes/vérifications DMC.
+- **Capacité Nationale Vendable = Véhicules − Guides** :
+  - `computeNationalFleetCapacity()`, `syncGroupVehicleLines()` (`guidesCount`, `grossCapacity`, `capacity = grossCapacity - guidesCount`) et `syncNationalDeparturesCapacity()` synchronisés avec les dates de départ.
+  - Verrouillage automatique des sièges `#1..#guidesCount` (`Réservé Guide / Staff`) dans le sélecteur de siège Réservation, affichage `places clients (+ X Guides · Véhicule Y pl.)` sur `openNationalBoardingListModal()` et `computePackPublicAvailability()`.
+- **Refonte Packs Nationaux 100 % Maroc & Étapes Passage (`0 nuit`)** :
+  - Enrichissement de `ensureMoroccoNationalDbSeed()` (villes Maroc étendues, **17 hôtels Maroc** avec `mapsUrl` Google Maps, **9 excursions Maroc**).
+  - Protection de `ensurePackDetails(p)` (ne jamais écraser un pack National ni injecter Dubaï/Istanbul/AT910/billet d'avion) et ajout de `sanitizePackByCategory(p)`.
+  - Correction critique de `auditAndRepairCrmRelations()` : séparation sur `+` ET `,`, déduction de la ville depuis les enseignes connues avant le nom du pack, et purge automatique des faux combinés étrangers à virgule tagués au Maroc (ex: ex-ID `83` `GRAND ONS HOTEL, GRAND ASIYAN HOTEL`).
+  - Respect strict de `Passage = 0 nuit` dans `computeDepartureCityStays()` et `syncDepartureDatesFromStays()` ; liaison hôtels limitée à `getPackOvernightCities(p)` (`multi_step` / `single_base`, badge `Total nuitées étapes` + `Aligner durée`, suppression du fallback étranger `extraSel`).
+  - Unification de `Flotte, Guides & Ramassages` : bascule **`Standard (1 flotte commune)`** liée automatiquement aux dates (avec `Exception flotte / guides` par date) vs **`Multi-Axes simultanés`** (`multiAxisMode`).
+- **Audit Expert Global de tous les Packs (`auditPackCoherence`, `auditAllCrmPacks`, `openAllPacksLogicAuditModal`)** :
+  - Respect strict de `pricingMode` (`Sans vol` masque le bloc vol ; `Sans hôtel` masque la liaison hôtels et adapte le libellé tarifaire).
+  - Restriction des vols domestiques Nationaux aux seuls aéroports et compagnies du Maroc (`AT`/`3O`).
+  - Synchronisation `omraDepartures` → `departures` / `hotelGrid` / `dateCellPrices` dans `saveFullPack()`.
+  - Bannière live de cohérence dans l'éditeur de pack et bouton `Audit Logique Packs` dans la barre d'outils `Packages`.
 
 ### 2026-12-29 — Kit Continuité Multi-Comptes Antigravity & Économie de Solde
 - **`GEMINI.md`** : guide auto-chargé par Antigravity à chaque session (tous comptes) avec la carte rapide de `index.html`, la règle de lecture ciblée (`rg -n` + tranches `80–150` lignes), les invariants design/CNDP/Zéro-Vert/Zéro-Emoji et le rappel `modern-web-guidance`.
@@ -215,6 +240,11 @@
 
 ## 4. Instructions de vérification effectuées
 
+- **QR VCH Maps, DMC Hôtel Direct/Chambre-Pax, Flotte Nationale − Guides, Maroc 100 % & Audit Logique Global (2026-12-29)** :
+  - **Syntaxe** : `index.html` (`Block 5: rc=0`, `3 601 198 octets` ; `Block 6: rc=0`, `1 317 802 octets`), `suivi.html` (script inline `rc=0`).
+  - **Qualité** : Audit **Zéro-Emoji** sur `git diff -U0 index.html` (`0` emoji) ; Audit **Zéro-Vert** sur `suivi.html` (`0` hit).
+  - **Tests Chrome Headless (CDP port `9235`, cache HTTP désactivé, `localStorage` vierge)** : `VCH` QR Maps (`official`/`partner`/`ntr` : `qrCount=2`, `maxQrPx=120`, `google.com/maps`, `FIT` OK, `Bank Bundle` P3/6 `len=202 763` OK, `suivi.html` Retina `240×240`→`120×120` `#132C6E` OK), `DMC` (`AED`, `quint occ=5`, `hotel_direct` `per_room_by_type` `1200×4/2 = 2400 MAD/pax` / `4800 MAD/chambre`, `per_room_type` `4800 MAD/pax`, `roomBuyCosts` `dbl=2400 / sgl=4000`, `27` fournisseurs Nationaux `0` étranger), `National` (`901` & `902` 100 % Maroc sans hôtel/vol/excursion étranger, `NRD` 2 villes nuitées / 2 passages `0 N`, zéro `GRAND ONS` / `Sapanca` après correction de `auditAndRepairCrmRelations()`, flotte `51 − 2 = 49` vendables, exception date `#0` `35 − 1 = 34`, sièges `#1/#2` bloqués `Réservé Guide / Staff`, Boarding List `49 places clients + 2 Guides`), `pricingMode` (`Sans hôtel` & `Sans vol`), synchro `Omra` (`saveFullPack`), **`auditAllCrmPacks()` (`21` packs, `0` erreur critique, `12` alertes info)** → **`SUMMARY: 23/23 PASS`, `ERRORS 0 []`**.
+  - **Inspection visuelle** : captures confirmées (`vch_qr_preview.png`, `national_pack_editor.png`, `all_packs_audit_modal.png`).
 - **Écosystème Site Web + CRM + Portails + Pixels (2026-12-29)** :
   - **Syntaxe** : `index.html` (`Block 5: rc=0`, `3 526 824 octets` ; `Block 6: rc=0`, `1 317 802 octets`), `assets/site/site.js` (`node --check`, `rc=0`), **12 pages HTML publiques** (scripts inline `0` erreur).
   - **Qualité** : Audit statique **Zéro-Vert** sur `site.css`, `site.js` et 12 HTML publics (`0` occurrence) ; Audit **Zéro-Emoji** sur `git diff -U0 index.html` (`0` emoji, uniquement `★` U+2605 pour les avis 5★).

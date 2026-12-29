@@ -18600,8 +18600,14 @@
         .reduce((a, r) => a + Math.max(1, (r.travelers || []).length), 0);
       const heldB2bPax = (ws.b2bOptions || []).filter(o => o && o.status === 'Active' && o.packName === p.name && (!depDateStr || o.depart === depDateStr) && Date.now() < Number(o.expiresAtTs || 0))
         .reduce((a, o) => a + (Number(o.seats) || 0), 0);
-      let totalSeats = blocks.length ? blocks.reduce((a, b) => a + (Number(b.totalSeats) || 0), 0) : (Number(ws.publishedPacks?.[p.name]?.seatsLeft) || 14);
-      let remaining = blocks.length ? Math.max(0, totalSeats - bookedResPax - heldB2bPax) : Math.max(0, totalSeats - heldB2bPax);
+      let natSellable = 0;
+      if (p.cat === 'Packs Nationaux' && Array.isArray(p.nationalTransport?.departureGroups) && p.nationalTransport.departureGroups.length) {
+        const depObjP = (p.departures || []).find(dx => dx.depart === depDateStr) || null;
+        const activeG = p.nationalTransport.multiAxisMode ? p.nationalTransport.departureGroups : p.nationalTransport.departureGroups.slice(0, 1);
+        natSellable = activeG.reduce((s, g) => s + computeNationalFleetCapacity(g, p, depObjP).sellableCapacity, 0);
+      }
+      let totalSeats = blocks.length ? blocks.reduce((a, b) => a + (Number(b.totalSeats) || 0), 0) : (natSellable > 0 ? natSellable : (Number(ws.publishedPacks?.[p.name]?.seatsLeft) || 14));
+      let remaining = (blocks.length || natSellable > 0) ? Math.max(0, totalSeats - bookedResPax - heldB2bPax) : Math.max(0, totalSeats - heldB2bPax);
       const isAir = p.cat !== 'Packs Nationaux' || (p.nationalTransport?.transportType === 'vol_domestique' || p.nationalTransport?.transportType === 'combine');
       let cutoffJ9 = false;
       if (isAir && ws.enforceCutoffJ9 !== false && depDateStr && /^\d{2}\/\d{2}\/\d{4}$/.test(depDateStr)) {
@@ -19486,21 +19492,41 @@
       const checkHotelName = (rawName, fallbackCity = 'ISTANBUL') => {
         const nm = String(rawName || '').trim().toUpperCase();
         if (!nm || nm === '—' || nm === '-' || nm === 'SANS HÔTEL' || nm === 'MULTIPLE') return;
-        const clean = nm.split(/\s*\+\s*/)[0].trim();
-        if (!clean || hotelNames.has(clean) || hotelNames.has(nm)) return;
-        hOrphans.push(nm);
-        if (autoFix) {
-          const starsM = clean.match(/([345]\*)/);
-          const ct = String(fallbackCity || 'ISTANBUL').trim().toUpperCase();
-          state.hotelsCatalog.push({ id: Math.max(0, ...state.hotelsCatalog.map(x => Number(x.id) || 0)) + 1, name: clean, stars: starsM ? starsM[1] : '4*', city: ct, country: getCountryForCity(ct) || 'TURQUIE', phone: '—', email: '—', address: ct, mapsUrl: '' });
-          hotelNames.add(clean); hFixed++;
-        }
+        const parts = nm.split(/\s*[+,]\s*/).map(x => x.trim()).filter(Boolean);
+        parts.forEach(part => {
+          if (!part || hotelNames.has(part)) return;
+          if (/,\s*$/.test(part) || part.length > 60) return;
+          hOrphans.push(part);
+          if (autoFix) {
+            const pUp = part.toUpperCase();
+            let ct = String(fallbackCity || 'ISTANBUL').trim().toUpperCase();
+            if (/GRAND ONS|GRAND ASIYAN|TAKSIM|HAMIT|BUYUK|BARCELO|SEALIFE|RAMADA PLAZA/.test(pUp)) ct = 'ISTANBUL';
+            else if (/WESCOTT|SIGNATURE 1|GRAND MILLENNIUM|TOWER PLAZA/.test(pUp)) ct = 'DUBAI';
+            else if (/EMAAR TAIBA|EMAAR ROYAL|WORTH AL THARAWAT/.test(pUp)) ct = 'MÉDINE';
+            else if (/EMAAR AL DIWAN|EMAAR AL SHOHADA|SHERATON MAKKAH/.test(pUp)) ct = 'MAKKAH';
+            else if (/AZAL PYRAMIDS|HILTON GRAND NILE|STELLA GARDEN/.test(pUp)) ct = 'LE CAIRE';
+            else if (/MARABOUT|EL KSAR|SENTIDO BELLEVUE/.test(pUp)) ct = 'SOUSSE';
+            const starsM = part.match(/([345]\*)/);
+            state.hotelsCatalog.push({ id: Math.max(0, ...state.hotelsCatalog.map(x => Number(x.id) || 0)) + 1, name: part, stars: starsM ? starsM[1] : '4*', city: ct, country: getCountryForCity(ct) || 'TURQUIE', phone: '—', email: '—', address: ct, mapsUrl: '' });
+            hotelNames.add(part); hFixed++;
+          }
+        });
       };
+      // Purge any previously auto-created comma-joined combo hotel entries in hotelsCatalog
+      if (autoFix && Array.isArray(state.hotelsCatalog)) {
+        state.hotelsCatalog = state.hotelsCatalog.filter(h => {
+          const nm = String(h.name || '').toUpperCase();
+          if (nm.includes(',') && /GRAND ONS|GRAND ASIYAN|WESCOTT|EMAAR/.test(nm)) return false;
+          return true;
+        });
+        hotelNames.clear();
+        state.hotelsCatalog.forEach(h => hotelNames.add(String(h.name || '').trim().toUpperCase()));
+      }
       (state.packs || []).forEach(p => {
         const defCity = (p.cities && p.cities[0]?.city) || (getAllowedCitiesForPackDest(p.dest)[0]) || 'CASABLANCA';
         (p.hotelGrid || []).forEach(h => checkHotelName(h.name, defCity));
       });
-      (state.reservations || []).forEach(r => { if (r.hotel && !/à la carte|fit/i.test(String(r.pack || ''))) checkHotelName(r.hotel, /DUBAI/i.test(r.pack||'')?'DUBAI':(/TUNIS/i.test(r.pack||'')?'SOUSSE':(/OMRA/i.test(r.pack||'')?'MECQUE':(/NORD|MAROC|IFRANE|MERZOUGA/i.test(r.pack||'')?'TANGER':'ISTANBUL')))); });
+      (state.reservations || []).forEach(r => { if (r.hotel && !/à la carte|fit/i.test(String(r.pack || ''))) checkHotelName(r.hotel, /DUBAI/i.test(r.pack||'')?'DUBAI':(/TUNIS/i.test(r.pack||'')?'SOUSSE':(/OMRA/i.test(r.pack||'')?'MECQUE':(/ISTANBUL|IST/i.test(r.pack||'')?'ISTANBUL':(/NORD|MAROC|IFRANE|MERZOUGA/i.test(r.pack||'')?'TANGER':'ISTANBUL'))))); });
       addCheck('hotels', 'Hôtels (Packs & Réservations → DB Hôtels)', hOrphans, hFixed);
 
       // 2. Destinations -> state.refDestinations
@@ -21010,10 +21036,11 @@ function doPost(e) {
             ? { single: true, double: true, triple: true, quad: true, quint: false }
             : { single: true, double: true, triple: true, quad: false, quint: false };
       }
-      const isIst2027 = isIstRam && !uName.includes('DEC 2026');
+      const isNatPack = p.cat === 'Packs Nationaux' || ['NRD','MRZ','DKH','IFR','AGA','RAK','TNG','ERR','OZZ','ESS','SAI'].includes(uDest);
+      const isIst2027 = !isNatPack && isIstRam && !uName.includes('DEC 2026');
       if (!p.departures || !p._driveDepsV1) {
         p._driveDepsV1 = true;
-        if (!p.departures || p.departures.length <= 3) {
+        if (!isNatPack && (!p.departures || p.departures.length === 0)) {
           p.departures = isIst2027 ? [
             { id: 1, depart: '10/01/2027', retour: '17/01/2027', airport: 'CMN', status: 'Ouvert', allotmentMode: 'limited', seatCap: 20, cutoff: 'J-10 RAM (31/12)', isHoliday: false, holidaySuppl: 0, customDouble: 8090, staySplit: 'Recommandé · Ideal + 4 fourn.' },
             { id: 2, depart: '16/01/2027', retour: '23/01/2027', airport: 'CMN', status: 'Ouvert', allotmentMode: 'limited', seatCap: 20, cutoff: 'J-10 RAM (06/01)', isHoliday: false, holidaySuppl: 0, customDouble: 8090, staySplit: 'Recommandé · Ideal / Vacancia' },
@@ -21058,7 +21085,7 @@ function doPost(e) {
           ];
         }
       }
-      if (!p.hotelGrid) {
+      if (!p.hotelGrid && !isNatPack) {
         p.hotelGrid = isIstRam ? [
           { mode: 'simple', hotelIds: [1], allowSimilar: false, name: 'GRAND ONS HOTEL 4*', stars: '4*', board: 'Petit-Déjeuner', single: 9950, double: 8050, triple: 7900, quad: 0, quint: 0, enf4_11: 6990, enf2_4: 5690, bebe: 1000, costHotel: 2150, unavailDates: [] },
           { mode: 'simple', hotelIds: [2], allowSimilar: false, name: 'GRAND ASIYAN HOTEL 4*', stars: '4*', board: 'Petit-Déjeuner', single: 10690, double: 8500, triple: 8350, quad: 0, quint: 0, enf4_11: 7250, enf2_4: 5790, bebe: 1000, costHotel: 2450, unavailDates: [] },
@@ -21089,8 +21116,8 @@ function doPost(e) {
         ];
       }
       if (!p.dateHotelMatrix) p.dateHotelMatrix = {};
-      if (!p.flights) {
-        const base = typeof getPackageBaseItinerary === 'function' ? getPackageBaseItinerary(p.name, p.departures[0]?.depart) : null;
+      if (!p.flights && !isNatPack) {
+        const base = typeof getPackageBaseItinerary === 'function' ? getPackageBaseItinerary(p.name, (p.departures && p.departures[0]?.depart) || '') : null;
         p.flights = isIst3O ? {
           aller: { flightNo: '3O437', airline: 'Air Arabia', from: 'RBA', to: 'IST', depTime: '08:40', arrTime: '15:35', baggage: '30 kg (Aller)' },
           retour: { flightNo: '3O438', airline: 'Air Arabia', from: 'IST', to: 'RBA', depTime: '16:30', arrTime: '20:10', baggage: '50 kg (Retour)' },
@@ -21114,7 +21141,13 @@ function doPost(e) {
         };
       }
       if (!p.included) {
-        p.included = [
+        p.included = isNatPack ? [
+          "Transport touristique en Autocar Grand Tourisme climatisé (A/R selon points de ramassage)",
+          "Hébergement {{NUITS}} à l'hôtel {{HOTEL}} (ou similaire) en {{CHAMBRES}}",
+          "Restauration selon régime hôtelier sélectionné (Demi-Pension / Petit-Déjeuner)",
+          "Accompagnement guide / animateur Travelino durant tout le circuit",
+          "Visites & arrêts panoramiques mentionnés au programme"
+        ] : [
           "BILLET d'avion A/R DÉPART {{VILLE_DEPART}} {{ROUTE_AR}} AVEC {{COMPAGNIE}}",
           "BAGAGE {{BAGAGES}}",
           "Hébergement {{NUITS}} à l'hôtel {{HOTEL}} (ou similaire) en {{CHAMBRES}}",
@@ -21123,6 +21156,9 @@ function doPost(e) {
           "Vol domestique Add-on : {{ADDON}}",
           "Excursions optionnelles réservées : {{EXCURSIONS}}"
         ];
+      }
+      if (isNatPack && typeof sanitizePackByCategory === 'function') {
+        sanitizePackByCategory(p);
       }
       if (!p.excluded) {
         p.excluded = ['Dépenses personnelles et pourboires', 'Excursions optionnelles', 'Assurance voyage (facultative)'];
@@ -24760,6 +24796,7 @@ function doPost(e) {
 
       return `
         ${renderModuleHeader('Packages', '/packs', `
+          <button onclick="openAllPacksLogicAuditModal()" class="btn-secondary inline-flex items-center gap-1.5 border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Audit Logique Packs</button>
           <button onclick="openReferentialsModal('hotels')" class="btn-secondary">Base DB</button>
           <button onclick="openNewPackModal(null)" class="btn-primary"><i data-lucide="plus" class="w-4 h-4"></i> Nouveau pack</button>
         `)}
@@ -27626,8 +27663,9 @@ function doPost(e) {
             const nGroups = ensureNationalDepartureGroups(activePackObj);
             if (!d.nationalGroupId && nGroups[0]) d.nationalGroupId = nGroups[0].id;
             const curGrp = nGroups.find(g => String(g.id) === String(d.nationalGroupId)) || nGroups[0];
+            const gCapInfo = computeNationalFleetCapacity(curGrp, activePackObj, (activePackObj.departures || []).find(dx => dx.depart === d.depart));
             const gStats = curGrp ? getNationalGroupStats(d.pack, curGrp.id, d.depart) : { total: 0, b2c: 0, b2b: 0 };
-            const gCap = Math.max(1, Number(curGrp?.capacity) || 51);
+            const gCap = Math.max(0, gCapInfo.sellableCapacity);
             const gRem = Math.max(0, gCap - gStats.total);
             const tMode = d.nationalTransportMode || (curGrp && /vol/i.test(curGrp.vehicleType || curGrp.mode || '') ? 'vol' : (/sans transport/i.test(curGrp?.vehicleType || curGrp?.mode || '') ? 'sans_transport' : 'terrestre'));
             if (!d.nationalTransportMode) d.nationalTransportMode = tMode;
@@ -27637,7 +27675,7 @@ function doPost(e) {
             <div class="p-3.5 rounded-xl border border-teal-200 bg-teal-50/50 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="font-extrabold text-teal-950">Transport National (${escapeHtml(getAgencyHomeCountry())})</div>
-                <span class="badge bg-white text-teal-900 border border-teal-300 font-bold text-[10.5px]">B2C: ${gStats.b2c} · B2B: ${gStats.b2b} · Reste: ${gRem}/${gCap} pl.</span>
+                <span class="badge bg-white text-teal-900 border border-teal-300 font-bold text-[10.5px]">Places Clients : Reste ${gRem}/${gCap} vendables (Flotte ${gCapInfo.grossCapacity} pl. - ${gCapInfo.guidesCount} Guide${gCapInfo.guidesCount>1?'s':''}) · B2C: ${gStats.b2c} · B2B: ${gStats.b2b}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 ${[
@@ -27948,10 +27986,14 @@ function doPost(e) {
                                           ${vehsT.length > 1 ? `<select onchange="editResUpdateTraveler('${t.id}', 'vehicleId', this.value); editResUpdateTraveler('${t.id}', 'seatNumber', '');" class="crm-input w-14 py-1 text-[10px] bg-white font-bold">${vehsT.map(v => `<option value="${escapeHtml(v.id)}" ${selVid===v.id?'selected':''}>${escapeHtml(v.id)}</option>`).join('')}</select>` : ''}
                                           <select onchange="editResUpdateTraveler('${t.id}', 'seatNumber', this.value ? Number(this.value) : '')" class="crm-input flex-1 py-1 text-[10.5px] bg-white font-mono font-bold">
                                             <option value="">Libre</option>
-                                            ${Array.from({ length: maxSeat }, (_, si) => si + 1).map(sn => {
-                                              const occ = taken[sn];
-                                              return `<option value="${sn}" ${Number(t.seatNumber)===sn?'selected':''} ${occ && Number(t.seatNumber)!==sn?'disabled':''}>#${sn}${occ ? ' (' + escapeHtml(occ.split(' ')[0]) + ')' : ''}</option>`;
-                                            }).join('')}
+                                            ${(() => {
+                                              const guideSlots = Math.max(0, Number(computeNationalFleetCapacity(curG, activePackObj, depObjT).guidesCount) || 0);
+                                              return Array.from({ length: maxSeat }, (_, si) => si + 1).map(sn => {
+                                                const isGuideSeat = (selVid === (vehsT[0]?.id || 'V1')) && sn <= guideSlots;
+                                                const occ = taken[sn];
+                                                return `<option value="${sn}" ${Number(t.seatNumber)===sn?'selected':''} ${(isGuideSeat || (occ && Number(t.seatNumber)!==sn))?'disabled':''}>#${sn}${isGuideSeat ? ' (Réservé Guide / Staff)' : (occ ? ' (' + escapeHtml(occ.split(' ')[0]) + ')' : '')}</option>`;
+                                              }).join('');
+                                            })()}
                                           </select>
                                         </div>
                                       </div>`;
@@ -30182,7 +30224,8 @@ function doPost(e) {
         const pk = findPackByName(r.pack);
         const grp = pk ? ensureNationalDepartureGroups(pk).find(g => String(g.id) === String(r.nationalGroupId)) : null;
         const gKey = `${r.pack}__${grp ? grp.name : 'Départ principal'}__${r.depart}`;
-        if (!byGroup[gKey]) byGroup[gKey] = { pack: r.pack, depart: r.depart, groupName: grp?.name || 'Départ principal', mode: grp?.mode || 'Autocar', capacity: Number(grp?.capacity) || 51, byPoint: {} };
+        const gCapInfo = grp && pk ? computeNationalFleetCapacity(grp, pk, (pk.departures || []).find(dx => dx.depart === r.depart)) : { grossCapacity: 51, guidesCount: 1, sellableCapacity: 50 };
+        if (!byGroup[gKey]) byGroup[gKey] = { pack: r.pack, depart: r.depart, groupName: grp?.name || 'Départ principal', mode: grp?.mode || 'Autocar', capacity: gCapInfo.sellableCapacity, grossCapacity: gCapInfo.grossCapacity, guidesCount: gCapInfo.guidesCount, byPoint: {} };
         const f = computeResFinances(r);
         (r.travelers || [{ name: r.client }]).forEach((t, ti) => {
           const cl = state.clients.find(c => c.name === t.name);
@@ -30214,7 +30257,7 @@ function doPost(e) {
                       <div class="font-extrabold text-sm">${escapeHtml(g.pack)}</div>
                       <div class="text-[11px] text-teal-100">${escapeHtml(g.groupName)} · ${escapeHtml(g.mode)} · Départ <b>${escapeHtml(g.depart)}</b></div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full bg-white text-teal-900 font-extrabold text-[11px]">${totalPax} / ${g.capacity} places</span>
+                    <span class="px-2.5 py-1 rounded-full bg-white text-teal-900 font-extrabold text-[11px]">${totalPax} / ${g.capacity} places clients (+ ${g.guidesCount || 0} Guide${(g.guidesCount||0)>1?'s':''} · Véhicule ${g.grossCapacity || g.capacity} pl.)</span>
                   </div>
                   ${Object.entries(g.byPoint).map(([pt, paxArr]) => `
                     <div class="p-2.5 border-t border-slate-200">
@@ -33132,28 +33175,65 @@ function doPost(e) {
 
     function buildQrSvg(size, dataText) {
       const payload = String(dataText || 'https://travelino.site');
+      const sz = Math.max(48, Number(size) || 96);
       if (typeof window.qrcode === 'function') {
         try {
           const qr = window.qrcode(0, 'M');
           qr.addData(payload);
           qr.make();
           const count = qr.getModuleCount();
-          const quiet = 2;
+          const quiet = 4;
           const total = count + quiet * 2;
-          const cell = size / total;
+          const cell = sz / total;
           const rects = [];
           for (let r = 0; r < count; r++) {
             for (let c = 0; c < count; c++) {
               if (qr.isDark(r, c)) {
-                rects.push(`<rect x="${((c + quiet) * cell).toFixed(2)}" y="${((r + quiet) * cell).toFixed(2)}" width="${(cell + 0.08).toFixed(2)}" height="${(cell + 0.08).toFixed(2)}" fill="#16325C"/>`);
+                rects.push(`<rect x="${((c + quiet) * cell).toFixed(2)}" y="${((r + quiet) * cell).toFixed(2)}" width="${(cell + 0.12).toFixed(2)}" height="${(cell + 0.12).toFixed(2)}" fill="#0F172A"/>`);
               }
             }
           }
-          return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" style="display:block;background:#FFFFFF;">${rects.join('')}</svg>`;
+          return `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" shape-rendering="crispEdges" style="display:block;background:#FFFFFF;border-radius:6px;padding:4px;box-sizing:content-box;">${rects.join('')}</svg>`;
         } catch (e) {}
       }
       const enc = encodeURIComponent(payload);
-      return `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size*2}x${size*2}&margin=4&color=16325C&data=${enc}" alt="QR Google Maps" width="${size}" height="${size}" style="display:block;background:#FFFFFF;" />`;
+      return `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${sz * 2}x${sz * 2}&margin=10&color=0F172A&data=${enc}" alt="QR Google Maps" width="${sz}" height="${sz}" style="display:block;background:#FFFFFF;border-radius:6px;padding:4px;box-sizing:content-box;" />`;
+    }
+
+    function resolveVoucherHotelMapsList(hotelRaw, packName = '', fallbackCity = '') {
+      const raw = String(hotelRaw || '').trim();
+      const parts = raw
+        ? raw.split(/\s*\+\s*|\s*\/\s*/).map(s => s.replace(/^[A-ZÉÈÊÀÂÎÏÔÙÛÇ\s\-]+:\s*/i, '').replace(/\(ou similaire\)/gi, '').trim()).filter(Boolean)
+        : [];
+      const cat = state.hotelsCatalog || [];
+      const pk = packName && typeof findPackByName === 'function' ? findPackByName(packName) : null;
+      const results = [];
+      const seen = new Set();
+      (parts.length ? parts : [raw || 'HÔTEL CONFIRMÉ']).forEach(part => {
+        const up = part.toUpperCase();
+        const found = cat.find(h => h && h.name && (up.includes(h.name.toUpperCase()) || h.name.toUpperCase().includes(up.replace(/\s+\d\*$/, '').trim())));
+        const name = found ? `${found.name.toUpperCase()} ${found.stars || ''}`.trim() : up;
+        if (seen.has(name)) return;
+        seen.add(name);
+        const city = found?.city || fallbackCity || '';
+        const country = found?.country || (pk?.cat === 'Packs Nationaux' ? 'MAROC' : '');
+        const address = found?.address || [city, country].filter(Boolean).join(', ') || 'Destination séjour';
+        const phone = found?.phone || '—';
+        const rawUrl = (found?.mapsUrl && /^https?:\/\//i.test(String(found.mapsUrl).trim())) ? String(found.mapsUrl).trim() : '';
+        const mapsUrl = rawUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([found?.name || part, address].filter(Boolean).join(', '))}`;
+        const starsNum = parseInt(String(found?.stars || name).replace(/[^0-9]/g, ''), 10) || 4;
+        results.push({
+          name,
+          city,
+          country,
+          starsText: '★'.repeat(Math.min(5, Math.max(3, starsNum))),
+          address,
+          phone,
+          mapsUrl,
+          verified: Boolean(rawUrl)
+        });
+      });
+      return results;
     }
 
     function getFrenchWeekday(dateStr) {
@@ -33337,8 +33417,11 @@ function doPost(e) {
         });
       };
 
-      const qrTopSvg = buildQrSvg(64, mapsUrl);
-      const qrMapSvg = buildQrSvg(76, mapsUrl);
+      const voucherHotels = resolveVoucherHotelMapsList(hotelTitle, r.pack, dstLabel);
+      const showMapsQr = activeMode !== 'ntr' || Boolean(ntrQr);
+      const qrTopSvg = buildQrSvg(84, voucherHotels[0]?.mapsUrl || mapsUrl);
+      const qrSection2Svg = buildQrSvg(96, voucherHotels[0]?.mapsUrl || mapsUrl);
+      const qrMapSvg = buildQrSvg(voucherHotels.length > 1 ? 104 : 120, voucherHotels[0]?.mapsUrl || mapsUrl);
 
       const renderTopBrand = () => {
         if (activeMode === 'ntr') {
@@ -33379,36 +33462,56 @@ function doPost(e) {
         </div>`;
       };
 
-      // Clean stylized vector Google Maps visual block (exact look of official VCH PDFs, zero broken images)
-      const mapVisualHtml = `
-        <div style="position:relative;border:1px solid #CBD5E1;border-radius:3px;overflow:hidden;background:#EEF2F6;height:210px;">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 220" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
-            <rect width="700" height="220" fill="#ECEFF4"/>
-            <path d="M0 45 L700 28 M0 112 L700 98 M0 175 L700 162" stroke="#FFFFFF" stroke-width="11" fill="none"/>
-            <path d="M120 0 L95 220 M245 0 L265 220 M430 0 L410 220 M575 0 L595 220" stroke="#FFFFFF" stroke-width="9" fill="none"/>
-            <path d="M0 78 L700 135 M180 0 L320 220 M495 0 L370 220" stroke="#FFFFFF" stroke-width="5" fill="none"/>
-            <rect x="25" y="18" width="70" height="20" rx="3" fill="#DDE5EE"/>
-            <rect x="135" y="55" width="90" height="42" rx="3" fill="#E2E8F0"/>
-            <rect x="445" y="42" width="110" height="45" rx="3" fill="#DDE7E0"/>
-            <rect x="285" y="122" width="105" height="40" rx="3" fill="#E2E8F0"/>
-            <rect x="595" y="112" width="85" height="44" rx="3" fill="#DDE5EE"/>
-            <circle cx="350" cy="140" r="14" fill="rgba(220,38,38,0.16)"/>
-            <path d="M350 112 C341 112 334 119 334 128 C334 140 350 156 350 156 C350 156 366 140 366 128 C366 119 359 112 350 112 Z" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>
-            <circle cx="350" cy="127" r="5" fill="#FFFFFF"/>
-          </svg>
-          <div style="position:absolute;top:8px;left:8px;background:rgba(255,255,255,0.94);border:1px solid #CBD5E1;border-radius:3px;padding:3px 8px;font-size:8.5px;font-weight:700;color:#16325C;">
-            Google Maps • ${dstLabel}${hotelMapsRaw ? ' (Lien direct vérifié)' : ''}
-          </div>
-          <div style="position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#FFFFFF;border:1.5px solid #16325C;border-radius:4px;padding:6px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(15,23,42,0.12);max-width:340px;">
-            <div style="width:26px;height:26px;border-radius:3px;background:#16325C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;flex-shrink:0;">H</div>
-            <div>
-              <div style="font-size:10.5px;font-weight:900;color:#16325C;white-space:nowrap;">${hotelTitle.replace(/\s*\d\*$/, '')} <span style="color:#F59E0B;">${starsText}</span></div>
-              <div style="font-size:8.5px;color:#475569;line-height:1.25;">${hotelAddress.slice(0, 62)}${hotelAddress.length > 62 ? '...' : ''}</div>
+      // High-readability 2-column GPS & Scannable Google Maps QR card (supports single or combo hotels)
+      const mapVisualHtml = !showMapsQr ? `
+        <div style="border:1px solid #CBD5E1;border-radius:6px;padding:12px 14px;background:#F8FAFC;font-size:9.5px;color:#334155;">
+          <strong style="color:#16325C;">${hotelTitle}</strong> — ${hotelAddress}${hotelPhone && hotelPhone !== '—' ? ' · Tél : ' + hotelPhone : ''}
+        </div>` : voucherHotels.length > 1 ? `
+        <div style="display:grid;grid-template-columns:repeat(${Math.min(2, voucherHotels.length)},1fr);gap:10px;">
+          ${voucherHotels.slice(0, 2).map(vh => `
+            <div style="border:1.5px solid #16325C;border-radius:8px;background:#F8FAFC;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div style="min-width:0;flex:1;">
+                <div style="display:inline-block;background:#16325C;color:#FFFFFF;font-size:7.5px;font-weight:800;padding:2px 6px;border-radius:999px;letter-spacing:0.03em;margin-bottom:4px;">GOOGLE MAPS · SCAN DIRECT</div>
+                <div style="font-size:10.5px;font-weight:900;color:#16325C;line-height:1.2;">${vh.name.replace(/\s*\d\*$/, '')} <span style="color:#D97706;">${vh.starsText}</span></div>
+                <div style="font-size:8.5px;color:#334155;margin-top:3px;line-height:1.3;">${vh.address.slice(0, 72)}${vh.address.length > 72 ? '...' : ''}</div>
+                ${vh.phone && vh.phone !== '—' ? `<div style="font-size:8px;color:#475569;margin-top:2px;">Tél : ${vh.phone}</div>` : ''}
+                <a href="${vh.mapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:8px;font-weight:800;color:#0284C7;text-decoration:underline;">Ouvrir GPS Google Maps →</a>
+              </div>
+              <a href="${vh.mapsUrl}" target="_blank" rel="noopener noreferrer" style="background:#FFFFFF;border:2px solid #16325C;border-radius:8px;padding:6px;text-align:center;text-decoration:none;flex-shrink:0;">
+                <div style="display:flex;justify-content:center;">${buildQrSvg(104, vh.mapsUrl)}</div>
+                <div style="font-size:7.5px;font-weight:900;color:#16325C;margin-top:3px;letter-spacing:0.02em;">SCANNER GPS</div>
+              </a>
             </div>
+          `).join('')}
+        </div>` : `
+        <div style="border:1.5px solid #16325C;border-radius:8px;overflow:hidden;background:#F8FAFC;display:grid;grid-template-columns:1fr auto;gap:0;align-items:stretch;">
+          <div style="padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span style="background:#16325C;color:#FFFFFF;font-size:8px;font-weight:900;padding:2.5px 8px;border-radius:999px;letter-spacing:0.04em;">GOOGLE MAPS · SCAN DIRECT</span>
+                <span style="font-size:8px;font-weight:700;color:#0F69B4;">${dstLabel}${voucherHotels[0]?.verified ? ' · Position GPS vérifiée' : ''}</span>
+              </div>
+              <div style="font-size:12px;font-weight:900;color:#16325C;line-height:1.2;">${hotelTitle.replace(/\s*\d\*$/, '')} <span style="color:#D97706;">${starsText}</span></div>
+              <div style="font-size:9px;color:#334155;margin-top:4px;line-height:1.35;"><strong>Adresse :</strong> ${hotelAddress}</div>
+              <div style="font-size:9px;color:#334155;margin-top:2px;"><strong>Réception :</strong> ${hotelPhone}</div>
+            </div>
+            <div style="position:relative;border:1px solid #CBD5E1;border-radius:5px;overflow:hidden;background:#EEF2F6;height:68px;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 90" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+                <rect width="500" height="90" fill="#ECEFF4"/>
+                <path d="M0 24 L500 18 M0 58 L500 62" stroke="#FFFFFF" stroke-width="8" fill="none"/>
+                <path d="M90 0 L70 90 M220 0 L240 90 M375 0 L355 90" stroke="#FFFFFF" stroke-width="6" fill="none"/>
+                <rect x="20" y="10" width="44" height="12" rx="2" fill="#DDE5EE"/>
+                <rect x="305" y="24" width="60" height="22" rx="2" fill="#DDE7E0"/>
+                <circle cx="240" cy="48" r="10" fill="rgba(220,38,38,0.18)"/>
+                <path d="M240 28 C233 28 228 33 228 40 C228 49 240 60 240 60 C240 60 252 49 252 40 C252 33 247 28 240 28 Z" fill="#DC2626" stroke="#FFFFFF" stroke-width="1.5"/>
+                <circle cx="240" cy="39" r="3.5" fill="#FFFFFF"/>
+              </svg>
+            </div>
+            <div style="font-size:8.2px;color:#334155;line-height:1.3;">Présentez ou scannez ce QR Code à l’arrivée / en taxi pour lancer l’itinéraire Google Maps exact. <a href="${voucherHotels[0]?.mapsUrl || mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:#0F69B4;text-decoration:underline;">Ouvrir le lien →</a></div>
           </div>
-          <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="position:absolute;bottom:8px;right:8px;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:4px;padding:5px;text-align:center;text-decoration:none;box-shadow:0 3px 10px rgba(15,23,42,0.1);">
-            <div style="display:flex;justify-content:center;">${qrMapSvg}</div>
-            <div style="font-size:7.5px;font-weight:700;color:#16325C;margin-top:3px;line-height:1.15;">Scanner pour ouvrir<br>dans Google Maps</div>
+          <a href="${voucherHotels[0]?.mapsUrl || mapsUrl}" target="_blank" rel="noopener noreferrer" style="background:#FFFFFF;border-left:2px solid #16325C;padding:12px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;min-width:154px;">
+            <div style="border:1.5px solid #CBD5E1;border-radius:8px;padding:4px;background:#FFFFFF;display:flex;justify-content:center;">${qrMapSvg}</div>
+            <div style="font-size:8.5px;font-weight:900;color:#16325C;margin-top:6px;text-align:center;line-height:1.2;letter-spacing:0.02em;">SCANNER GPS HÔTEL<br><span style="font-weight:600;color:#475569;font-size:7.5px;">Ouvrir dans Google Maps</span></div>
           </a>
         </div>`;
 
@@ -33462,9 +33565,17 @@ function doPost(e) {
               <tbody>
                 <tr style="border-bottom:1px solid #E2E8F0;">
                   <td style="padding:9px 10px 9px 0;vertical-align:top;">
-                    <div style="font-size:14px;font-weight:900;color:#16325C;line-height:1.2;">${hotelTitle}</div>
-                    <div style="font-size:9.5px;color:#334155;margin-top:4px;line-height:1.35;"><strong>Adresse :</strong> ${hotelAddress}</div>
-                    <div style="font-size:9.5px;color:#334155;margin-top:2px;"><strong>Tél :</strong> ${hotelPhone}</div>
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-size:13.5px;font-weight:900;color:#16325C;line-height:1.2;">${hotelTitle}</div>
+                        <div style="font-size:9px;color:#334155;margin-top:4px;line-height:1.35;"><strong>Adresse :</strong> ${hotelAddress}</div>
+                        <div style="font-size:9px;color:#334155;margin-top:2px;"><strong>Tél :</strong> ${hotelPhone}</div>
+                      </div>
+                      ${showMapsQr ? `<a href="${voucherHotels[0]?.mapsUrl || mapsUrl}" target="_blank" rel="noopener noreferrer" style="background:#FFFFFF;border:1.5px solid #16325C;border-radius:6px;padding:4px;text-align:center;text-decoration:none;flex-shrink:0;" title="Scanner pour ouvrir Google Maps">
+                        <div style="display:flex;justify-content:center;">${qrSection2Svg}</div>
+                        <div style="font-size:6.8px;font-weight:900;color:#16325C;margin-top:2px;letter-spacing:0.02em;line-height:1.1;">SCANNER<br>GPS HÔTEL</div>
+                      </a>` : ''}
+                    </div>
                   </td>
                   <td style="padding:9px 6px;text-align:center;vertical-align:middle;">
                     <div style="font-size:11px;font-weight:900;color:#16325C;">${checkinDate}</div>
@@ -33510,7 +33621,7 @@ function doPost(e) {
           </div>
 
           <div style="margin-bottom:10px;">
-            <div style="font-size:10.5px;font-weight:900;color:#16325C;letter-spacing:0.03em;margin-bottom:6px;">3. LOCALISATION DE L'HÔTEL SUR GOOGLE MAPS</div>
+            <div style="font-size:10.5px;font-weight:900;color:#16325C;letter-spacing:0.03em;margin-bottom:6px;">3. LOCALISATION GPS &amp; ITINÉRAIRE GOOGLE MAPS</div>
             ${mapVisualHtml}
           </div>
 
@@ -34209,6 +34320,32 @@ function doPost(e) {
             </tbody>
             ${docCode !== 'VCH' ? `<tfoot><tr class="bg-[#16325C] text-white font-extrabold"><td colspan="2" class="p-2 text-right">TOTAL FIT (RESTE : ${fmtMad(reste)}) :</td><td class="p-2 text-right font-mono">${fmtMad(totSale)}</td></tr></tfoot>` : ''}
           </table>
+          ${docCode === 'VCH' ? (() => {
+            const fitHotels = (f.services || []).filter(s => /h[oô]tel|h[eé]berg|riad|resort/i.test(String(s.kind || '') + ' ' + String(s.label || '')));
+            const resolvedList = fitHotels.length
+              ? fitHotels.flatMap(hs => resolveVoucherHotelMapsList(hs.label, '', f.dest || ''))
+              : resolveVoucherHotelMapsList(f.dest || 'Hôtel confirmé', '', f.dest || '');
+            return `
+            <div class="space-y-2 pt-2 border-t border-slate-200">
+              <div class="text-[10.5px] font-black text-[#16325C] uppercase tracking-wide">Localisation Google Maps — Scanner pour ouvrir l’itinéraire</div>
+              <div class="grid grid-cols-1 ${resolvedList.length > 1 ? 'sm:grid-cols-2' : ''} gap-2.5">
+                ${resolvedList.map(vh => `
+                  <div class="flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-[#16325C] bg-slate-50">
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <span class="inline-block px-2 py-0.5 rounded-full bg-[#16325C] text-white text-[9px] font-extrabold">GOOGLE MAPS · SCAN DIRECT</span>
+                      <div class="font-extrabold text-[#16325C] text-xs">${escapeHtml(vh.name)}</div>
+                      <div class="text-[10px] text-slate-600">${escapeHtml(vh.address)}</div>
+                      <a href="${escapeHtml(vh.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[10px] font-bold text-sky-700 underline">Ouvrir Google Maps →</a>
+                    </div>
+                    <a href="${escapeHtml(vh.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="bg-white border-2 border-[#16325C] rounded-lg p-1.5 text-center shrink-0">
+                      <div class="flex justify-center">${buildQrSvg(112, vh.mapsUrl)}</div>
+                      <div class="text-[8px] font-black text-[#16325C] mt-1">SCANNER GPS HÔTEL</div>
+                    </a>
+                  </div>
+                `).join('')}
+              </div>
+            </div>`;
+          })() : ''}
         </div>
       `, `<button onclick="closeModal()" class="btn-secondary">Fermer</button><button onclick="window.print()" class="btn-secondary">Imprimer PDF</button><button onclick="state.documents.unshift({id:'DOC-'+(state.documents.length+101),code:'${docCode}',type:'FIT ${docCode}',file:'${file}',client:'${f.client.replace(/'/g,"\\'")}',cltFolder:'02_DST / FIT / CLT - ${f.id}',date:getTodayFr(),status:'Archivé Drive'}); closeModal(); showToast('${file} archivé dans 02_DST / FIT !','success'); renderApp()" class="btn-primary">Archiver dans 02_DST / FIT</button>`);
     }
@@ -39740,7 +39877,22 @@ function doPost(e) {
         });
       });
       const hObj = pk && Array.isArray(pk.hotelGrid) ? (pk.hotelGrid.find(h => String(r.hotel || '').toUpperCase().includes(String(h.name || '').toUpperCase())) || pk.hotelGrid[0]) : null;
-      const hotelCost = hObj && Number(hObj.costHotel) > 0 ? Number(hObj.costHotel) * paxPaying : 0;
+      let hotelCost = 0;
+      if (hObj) {
+        const rbm = hObj.roomBuyPaxMad || null;
+        if (rbm && Object.values(rbm).some(v => Number(v) > 0)) {
+          activeTravs.forEach(t => {
+            if (t.ageCat === 'bebe' || t.role === 'Bébé (INF)') {
+              hotelCost += Math.max(0, Number(rbm.bebe) || 0);
+            } else {
+              const k = t.ageCat || 'double';
+              hotelCost += Math.max(0, Number(rbm[k]) || Number(rbm.double) || Number(hObj.costHotel) || 0);
+            }
+          });
+        } else if (Number(hObj.costHotel) > 0) {
+          hotelCost = Number(hObj.costHotel) * paxPaying;
+        }
+      }
       const b2bCommGiven = (fin && fin.isB2BRev && fin.mode !== 'net_agence') ? Math.max(0, Number(fin.commission) || 0) : 0;
       const commLbl = b2bCommGiven > 0 ? ' + Comm. B2B' : '';
       if (hasTicketReal && hotelCost > 0) {
@@ -43968,20 +44120,28 @@ function doPost(e) {
         }
 
         if (activePages.includes('VCH')) {
+          const bdlHotels = typeof resolveVoucherHotelMapsList === 'function' ? resolveVoucherHotelMapsList(p.hotel, p.pack, hMeta?.city || '') : [];
+          const bdlFirst = bdlHotels[0] || { mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.hotel || '')}`, address: hMeta?.address || '' };
           pages.push(`
             <div class="page">
               ${headerBar('CONFIRMATION / VOUCHER HÔTEL (VCH) — PAGE 3/6', 'Justificatif d’Hébergement pour Transfert Bancaire / Office des Changes', p.resId)}
               <div class="box" style="padding:16px;">
                 <div style="font-weight:900;color:#16325C;font-size:11pt;margin-bottom:10px;border-bottom:2px solid #16325C;padding-bottom:4px;">${escapeHtml(p.hotel)} ${hMeta?.category ? `<span style="color:#D97706;">${escapeHtml(hMeta.category)}</span>` : ''}</div>
-                <div class="grid2" style="line-height:1.8;">
-                  <div><strong>Ville / Pays :</strong> ${escapeHtml([hMeta?.city, hMeta?.country].filter(Boolean).join(', ') || 'Destination séjour')}</div>
-                  <div><strong>Statut Réservation :</strong> <strong style="color:#047857;">CONFIRMÉE</strong></div>
-                  <div><strong>Check-in :</strong> <span class="mono">${escapeHtml(p.depart)}</span></div>
-                  <div><strong>Check-out :</strong> <span class="mono">${escapeHtml(p.retour)}</span></div>
-                  <div><strong>Type de chambre :</strong> ${escapeHtml(p.roomType)}</div>
-                  <div><strong>Régime :</strong> ${escapeHtml(resObj?.board || resObj?.regime || hMeta?.board || 'Selon programme')}</div>
-                  <div><strong>Voyageur :</strong> ${escapeHtml(p.name)}</div>
-                  <div><strong>N° Passeport :</strong> <span class="mono">${escapeHtml(clObj?.passport || p.pst)}</span></div>
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;">
+                  <div class="grid2" style="line-height:1.8;flex:1;">
+                    <div><strong>Ville / Pays :</strong> ${escapeHtml([hMeta?.city, hMeta?.country].filter(Boolean).join(', ') || 'Destination séjour')}</div>
+                    <div><strong>Statut Réservation :</strong> <strong style="color:#047857;">CONFIRMÉE</strong></div>
+                    <div><strong>Check-in :</strong> <span class="mono">${escapeHtml(p.depart)}</span></div>
+                    <div><strong>Check-out :</strong> <span class="mono">${escapeHtml(p.retour)}</span></div>
+                    <div><strong>Type de chambre :</strong> ${escapeHtml(p.roomType)}</div>
+                    <div><strong>Régime :</strong> ${escapeHtml(resObj?.board || resObj?.regime || hMeta?.board || 'Selon programme')}</div>
+                    <div><strong>Voyageur :</strong> ${escapeHtml(p.name)}</div>
+                    <div><strong>N° Passeport :</strong> <span class="mono">${escapeHtml(clObj?.passport || p.pst)}</span></div>
+                  </div>
+                  <a href="${escapeHtml(bdlFirst.mapsUrl)}" target="_blank" rel="noopener noreferrer" style="background:#FFFFFF;border:1.5px solid #16325C;border-radius:8px;padding:6px;text-align:center;text-decoration:none;flex-shrink:0;">
+                    <div style="display:flex;justify-content:center;">${typeof buildQrSvg === 'function' ? buildQrSvg(104, bdlFirst.mapsUrl) : ''}</div>
+                    <div style="font-size:7pt;font-weight:900;color:#16325C;margin-top:3px;">SCANNER GPS HÔTEL</div>
+                  </a>
                 </div>
                 ${hMeta?.address ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E2E8F0;font-size:8.5pt;color:#475569;"><strong>Adresse hôtel :</strong> ${escapeHtml(hMeta.address)}</div>` : ''}
               </div>
@@ -46285,23 +46445,25 @@ function doPost(e) {
         <div class="space-y-1.5">
           ${warnings.map(w => `
             <div class="px-3 py-2 rounded-xl border text-[11px] font-semibold flex items-start gap-2 ${w.type === 'overlap' ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-sky-50 border-sky-200 text-sky-900'}">
-              <span>${w.type === 'overlap' ? '⚠️' : 'ℹ️'}</span>
+              <span class="font-extrabold">${w.type === 'overlap' ? '[!]' : '[i]'}</span>
               <span>${escapeHtml(w.message)}</span>
             </div>
           `).join('')}
         </div>
       `;
     }
-    const DMC_CURRENCIES = ['MAD', 'EUR', 'USD', 'SAR', 'TRY'];
+    const DMC_CURRENCIES = ['MAD', 'EUR', 'USD', 'SAR', 'AED', 'TRY'];
     const DMC_ROOM_FIELDS = [
-      { key: 'single', label: 'Single' },
-      { key: 'double', label: 'Double' },
-      { key: 'triple', label: 'Triple' },
-      { key: 'quad', label: 'Quad' },
-      { key: 'enf4_11', label: 'Enf 4–11' },
-      { key: 'enf2_4', label: 'Enf 2–4' },
-      { key: 'bebe', label: 'Bébé' }
+      { key: 'single', label: 'Single', occ: 1 },
+      { key: 'double', label: 'Double', occ: 2 },
+      { key: 'triple', label: 'Triple', occ: 3 },
+      { key: 'quad', label: 'Quad', occ: 4 },
+      { key: 'quint', label: 'Quint', occ: 5 },
+      { key: 'enf4_11', label: 'Enf 4-11', occ: 1 },
+      { key: 'enf2_4', label: 'Enf 2-4', occ: 1 },
+      { key: 'bebe', label: 'Bébé', occ: 1 }
     ];
+    const DMC_ROOM_OCC = { single: 1, double: 2, triple: 3, quad: 4, quint: 5, enf4_11: 1, enf2_4: 1, bebe: 1 };
 
     function normalizeDmcSupplierName(name) {
       const raw = String(name || '').trim();
@@ -46665,11 +46827,12 @@ function doPost(e) {
       return Array.from(out).filter(Boolean);
     }
 
-    function getEligibleDmcSuppliers(destCodeOrCountries) {
+    function getEligibleDmcSuppliers(destCodeOrCountries, packCat = '') {
       const agences = state.agences || [];
-      const destCos = getDestCountriesFromCode(destCodeOrCountries);
+      const isNational = packCat === 'Packs Nationaux';
+      const destCos = isNational ? ['MAROC'] : getDestCountriesFromCode(destCodeOrCountries);
       const onlinePlatforms = agences.filter(a => isAgencyOnlinePlatform(a));
-      const destDmcs = destCos.length
+      const destDmcs = (!isNational && destCos.length)
         ? agences.filter(a => {
             if (isAgencyOnlinePlatform(a)) return false;
             const co = normalizeCountryAlias(a.country || '');
@@ -46680,13 +46843,13 @@ function doPost(e) {
         if (isAgencyOnlinePlatform(a)) return false;
         const co = normalizeCountryAlias(a.country || '');
         if (co !== 'MAROC') return false;
-        return Boolean(a.isFournisseur || !destCos.length);
+        return Boolean(a.isFournisseur || isNational || !destCos.length);
       }).sort((a, b) => Number(Boolean(b.isFournisseur)) - Number(Boolean(a.isFournisseur)));
-      const allAllowed = [...destDmcs, ...onlinePlatforms, ...localMorocco];
+      const allAllowed = isNational ? [...localMorocco, ...onlinePlatforms] : [...destDmcs, ...onlinePlatforms, ...localMorocco];
       return { destCos, destDmcs, onlinePlatforms, localMorocco, allAllowed };
     }
 
-    function dmcSupplierOptionsHtml(selectedVal = '', destCode = null) {
+    function dmcSupplierOptionsHtml(selectedVal = '', destCode = null, packCat = '') {
       const sel = normalizeDmcSupplierName(selectedVal);
       const agences = state.agences || [];
       if (!agences.length) {
@@ -46696,7 +46859,7 @@ function doPost(e) {
       }
       // Strict 3-bucket DMC mode when destCode is provided (even empty string '')
       if (destCode !== null) {
-        const { destCos, destDmcs, onlinePlatforms, localMorocco, allAllowed } = getEligibleDmcSuppliers(destCode);
+        const { destCos, destDmcs, onlinePlatforms, localMorocco, allAllowed } = getEligibleDmcSuppliers(destCode, packCat);
         const inAllowed = sel && allAllowed.some(a => a.name === sel);
         let html = '';
         if (!sel) html += '<option value="">— Choisir un DMC / Plateforme —</option>';
@@ -46945,6 +47108,57 @@ function doPost(e) {
       return out;
     }
 
+    function getPackOvernightCities(p) {
+      const out = [];
+      const seen = new Set();
+      (p?.cities || []).forEach(c => {
+        if (typeof c === 'object' && c) {
+          if (c.stayType === 'passage' || Number(c.nights) === 0) return;
+        }
+        const raw = typeof c === 'string' ? c : (c?.city || '');
+        const clean = String(typeof canonicalCityName === 'function' ? canonicalCityName(raw) : raw).trim();
+        if (!clean) return;
+        const key = clean.toUpperCase();
+        if (!seen.has(key)) { seen.add(key); out.push(clean); }
+      });
+      return out;
+    }
+
+    function getPackScopeNights(p, scope) {
+      const sc = String(scope || 'ALL').trim().toUpperCase();
+      if (!sc || sc === 'ALL') {
+        const sumN = (p?.cities || []).filter(c => !(c && c.stayType === 'passage')).reduce((a, c) => a + Math.max(0, Number(c?.nights) || 0), 0);
+        return Math.max(1, sumN || Number(p?.durationNights) || 1);
+      }
+      const n = (p?.cities || [])
+        .filter(c => c && c.stayType !== 'passage' && String(canonicalCityName(c.city || '')).toUpperCase() === String(canonicalCityName(sc)).toUpperCase())
+        .reduce((a, c) => a + Math.max(0, Number(c?.nights) || 0), 0);
+      return Math.max(1, n || Number(p?.durationNights) || 1);
+    }
+
+    function getPackDirectHotelCandidates(p, scope = 'ALL') {
+      const homeCo = String(typeof getAgencyHomeCountry === 'function' ? getAgencyHomeCountry() : 'MAROC').toUpperCase();
+      const cat = state.hotelsCatalog || [];
+      let pool = [];
+      if (scope && scope !== 'ALL') {
+        pool = typeof getHotelsForPackCity === 'function' ? getHotelsForPackCity(p, scope) : getHotelsForCityStrict(scope);
+      }
+      if (!pool.length) {
+        const ovCities = getPackOvernightCities(p);
+        const ids = new Set();
+        ovCities.forEach(ct => {
+          (p?.cityHotels?.[ct] || []).forEach(hid => ids.add(Number(hid)));
+          (typeof getHotelsForPackCity === 'function' ? getHotelsForPackCity(p, ct) : []).forEach(h => ids.add(Number(h.id)));
+        });
+        (p?.hotelGrid || []).forEach(row => (row.hotelIds || []).forEach(hid => ids.add(Number(hid))));
+        pool = cat.filter(h => ids.has(Number(h.id)));
+      }
+      if (p?.cat === 'Packs Nationaux') {
+        pool = (pool.length ? pool : cat).filter(h => String(h.country || (typeof getCountryForCity === 'function' ? getCountryForCity(h.city) : '') || '').toUpperCase() === homeCo || (typeof isHomeCountryCity === 'function' && isHomeCountryCity(h.city, homeCo)));
+      }
+      return pool.length ? pool : (p?.cat === 'Packs Nationaux' ? [] : cat.slice(0, 30));
+    }
+
     function makeEmptyDmcRoomCosts(src = null) {
       const obj = {};
       DMC_ROOM_FIELDS.forEach(rf => {
@@ -46968,6 +47182,9 @@ function doPost(e) {
           scope: 'ALL',
           service: 'ALL',
           services: ['HOTEL', 'TRANSFER', 'ACTIVITY', 'GUIDE'],
+          contractChannel: 'dmc',
+          directHotelId: '',
+          durationBasis: 'per_stay',
           supplier: p.dmc.supplier || defSup,
           currency: 'MAD',
           pricingMode: 'per_pax',
@@ -46989,14 +47206,20 @@ function doPost(e) {
       } else {
         p.dmcItems = p.dmcItems.map((it, idx) => {
           const svcs = normalizeDmcItemServices(it);
+          const ch = it?.contractChannel === 'hotel_direct' ? 'hotel_direct' : 'dmc';
+          const dhId = it?.directHotelId ? (Number(it.directHotelId) || String(it.directHotelId)) : '';
+          const dhObj = ch === 'hotel_direct' && dhId ? (state.hotelsCatalog || []).find(h => String(h.id) === String(dhId)) : null;
           return {
             id: it?.id || ('DMC-' + (p.id || 'P') + '-' + (idx + 1)),
             scope: String(it?.scope || 'ALL').trim() || 'ALL',
+            contractChannel: ch,
+            directHotelId: dhId,
+            durationBasis: it?.durationBasis === 'per_night' ? 'per_night' : 'per_stay',
             service: svcs.length === 1 ? svcs[0] : 'ALL',
-            services: svcs,
-            supplier: normalizeDmcSupplierName(it?.supplier) || defSup,
+            services: ch === 'hotel_direct' && !svcs.includes('HOTEL') ? ['HOTEL', ...svcs] : svcs,
+            supplier: ch === 'hotel_direct' ? (dhObj ? `HÔTEL DIRECT — ${dhObj.name}` : (String(it?.supplier || '').startsWith('HÔTEL DIRECT') ? it.supplier : 'HÔTEL DIRECT')) : (normalizeDmcSupplierName(it?.supplier) || defSup),
             currency: DMC_CURRENCIES.includes(String(it?.currency || 'MAD').toUpperCase()) ? String(it.currency || 'MAD').toUpperCase() : 'MAD',
-            pricingMode: ['per_pax', 'per_room_type', 'group_flat'].includes(it?.pricingMode) ? it.pricingMode : 'per_pax',
+            pricingMode: ['per_pax', 'per_room_type', 'per_room_by_type', 'group_flat'].includes(it?.pricingMode) ? it.pricingMode : 'per_pax',
             unitCost: Math.max(0, Number(it?.unitCost) || 0),
             groupCost: Math.max(0, Number(it?.groupCost) || 0),
             roomCosts: makeEmptyDmcRoomCosts(it?.roomCosts),
@@ -47032,26 +47255,37 @@ function doPost(e) {
 
       const enriched = activeItems.map(it => {
         const rate = getDmcRateToMad(it.currency);
-        const unitMad = Math.round((Number(it.unitCost) || 0) * rate);
-        const groupMad = Math.round((Number(it.groupCost) || 0) * rate);
+        const scopeNights = getPackScopeNights(p, it.scope);
+        const nightMult = it.durationBasis === 'per_night' ? scopeNights : 1;
+        const unitMad = Math.round((Number(it.unitCost) || 0) * rate * nightMult);
+        const groupMad = Math.round((Number(it.groupCost) || 0) * rate * nightMult);
         const roomMad = makeEmptyDmcRoomCosts();
+        const stayRoomPriceMad = makeEmptyDmcRoomCosts();
         if (it.supplier) supplierSet.add(it.supplier);
         if (it.scope && it.scope !== 'ALL') citySet.add(it.scope.toUpperCase());
 
         if (it.pricingMode === 'per_pax') {
           totalPerPaxDouble += unitMad;
           DMC_ROOM_FIELDS.forEach(rf => {
+            const occ = rf.occ || DMC_ROOM_OCC[rf.key] || 1;
             roomMad[rf.key] = unitMad;
+            stayRoomPriceMad[rf.key] = unitMad * occ;
             byRoomMad[rf.key] += unitMad;
           });
-        } else if (it.pricingMode === 'per_room_type') {
+        } else if (it.pricingMode === 'per_room_type' || it.pricingMode === 'per_room_by_type') {
           hasRoomPricing = true;
+          const isByRoom = it.pricingMode === 'per_room_by_type';
           let fallback = 0;
           DMC_ROOM_FIELDS.forEach(rf => {
-            const valMad = Math.round((Number(it.roomCosts?.[rf.key]) || 0) * rate);
-            roomMad[rf.key] = valMad;
-            byRoomMad[rf.key] += valMad;
-            if (!fallback && valMad > 0) fallback = valMad;
+            const occ = rf.occ || DMC_ROOM_OCC[rf.key] || 1;
+            const rawEntered = Math.max(0, Number(it.roomCosts?.[rf.key]) || 0);
+            const rawStayMad = Math.round(rawEntered * rate * nightMult);
+            const perPaxVal = isByRoom ? Math.round(rawStayMad / occ) : rawStayMad;
+            const perRoomVal = isByRoom ? rawStayMad : (rawStayMad * occ);
+            roomMad[rf.key] = perPaxVal;
+            stayRoomPriceMad[rf.key] = perRoomVal;
+            byRoomMad[rf.key] += perPaxVal;
+            if (!fallback && perPaxVal > 0) fallback = perPaxVal;
           });
           totalPerPaxDouble += roomMad.double > 0 ? roomMad.double : fallback;
         } else if (it.pricingMode === 'group_flat') {
@@ -47062,7 +47296,7 @@ function doPost(e) {
         const svcs = normalizeDmcItemServices(it);
         const shorts = svcs.map(k => (catalog.find(s => s.key === k)?.short || k));
         const svcText = shorts.length ? shorts.join(' · ') : 'Aucun service';
-        return { ...it, services: svcs, rate, unitMad, groupMad, roomMad, serviceLabel: svcText, serviceShort: svcText };
+        return { ...it, services: svcs, rate, scopeNights, nightMult, unitMad, groupMad, roomMad, stayRoomPriceMad, serviceLabel: svcText, serviceShort: svcText };
       });
 
       return {
@@ -47131,6 +47365,9 @@ function doPost(e) {
         scope: nextCity,
         service: nextService,
         services: [nextService],
+        contractChannel: 'dmc',
+        directHotelId: '',
+        durationBasis: 'per_stay',
         supplier: getDefaultDmcSupplier(_packDraft.dest),
         currency: 'MAD',
         pricingMode: 'per_pax',
@@ -47172,6 +47409,23 @@ function doPost(e) {
       if (!it) return;
       if (field === 'unitCost' || field === 'groupCost') {
         it[field] = Math.max(0, Number(val) || 0);
+      } else if (field === 'contractChannel') {
+        it.contractChannel = val === 'hotel_direct' ? 'hotel_direct' : 'dmc';
+        if (it.contractChannel === 'hotel_direct') {
+          if (!Array.isArray(it.services)) it.services = ['HOTEL'];
+          if (!it.services.includes('HOTEL')) it.services.push('HOTEL');
+          if (it.pricingMode === 'per_pax') it.pricingMode = 'per_room_by_type';
+          const cands = getPackDirectHotelCandidates(_packDraft, it.scope);
+          const pick = cands.find(h => String(h.id) === String(it.directHotelId)) || cands[0];
+          if (pick) { it.directHotelId = pick.id; it.supplier = `HÔTEL DIRECT — ${pick.name}`; }
+          else { it.supplier = 'HÔTEL DIRECT'; }
+        } else {
+          it.supplier = getDefaultDmcSupplier(_packDraft.dest);
+        }
+      } else if (field === 'directHotelId') {
+        it.directHotelId = val ? (Number(val) || val) : '';
+        const hObj = (state.hotelsCatalog || []).find(h => String(h.id) === String(val));
+        it.supplier = hObj ? `HÔTEL DIRECT — ${hObj.name}` : 'HÔTEL DIRECT';
       } else {
         it[field] = val;
       }
@@ -47222,7 +47476,7 @@ function doPost(e) {
     }
 
     function evaluatePackDmcItemVerification(it, packObj) {
-      if (!it) return { status: 'unverified', maxDiffPct: 0, diffs: [], isExpired: false, label: '○ Non vérifié', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      if (!it) return { status: 'unverified', maxDiffPct: 0, diffs: [], isExpired: false, label: 'Non vérifié', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
       const tol = Math.max(0, Number(it.contractTolerancePct ?? 2));
       const toIso = (dt) => {
         const str = String(dt || '').trim();
@@ -47246,7 +47500,7 @@ function doPost(e) {
         const st = c <= 0 ? 'missing_contract' : (diffPct <= tol ? 'ok' : 'mismatch');
         diffs.push({ key, label, entered: e, contract: c, diff, diffPct, status: st });
       };
-      if (it.pricingMode === 'per_room_type') {
+      if (it.pricingMode === 'per_room_type' || it.pricingMode === 'per_room_by_type') {
         DMC_ROOM_FIELDS.forEach(rf => compareVal(rf.key, rf.label, it.roomCosts?.[rf.key], it.contractRoomCosts?.[rf.key]));
       } else if (it.pricingMode === 'group_flat') {
         compareVal('group', 'Forfait groupe', it.groupCost, it.contractGroupCost);
@@ -47254,11 +47508,11 @@ function doPost(e) {
         compareVal('unit', 'Coût / personne', it.unitCost, it.contractUnitCost);
       }
       const hasMismatch = diffs.some(x => x.status === 'mismatch');
-      if (isExpired) return { status: 'expired', maxDiffPct, diffs, isExpired: true, label: '⛔ Contrat expiré', cls: 'bg-rose-100 text-rose-800 border-rose-300' };
-      if (!hasAnyContractPrice) return { status: 'unverified', maxDiffPct: 0, diffs, isExpired: false, label: '○ Contrat à saisir', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
-      if (hasMismatch) return { status: 'mismatch', maxDiffPct, diffs, isExpired: false, label: `⚠ Écart ${maxDiffPct.toFixed(1)}%`, cls: 'bg-amber-100 text-amber-900 border-amber-300' };
-      if (it.contractVerified) return { status: 'ok', maxDiffPct, diffs, isExpired: false, label: '✓ Vérifié conforme', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' };
-      return { status: 'ok', maxDiffPct, diffs, isExpired: false, label: '✓ Conforme (à valider)', cls: 'bg-sky-50 text-sky-800 border-sky-200' };
+      if (isExpired) return { status: 'expired', maxDiffPct, diffs, isExpired: true, label: 'Contrat expiré', cls: 'bg-rose-100 text-rose-800 border-rose-300' };
+      if (!hasAnyContractPrice) return { status: 'unverified', maxDiffPct: 0, diffs, isExpired: false, label: 'Contrat à saisir', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      if (hasMismatch) return { status: 'mismatch', maxDiffPct, diffs, isExpired: false, label: `Écart ${maxDiffPct.toFixed(1)}%`, cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+      if (it.contractVerified) return { status: 'ok', maxDiffPct, diffs, isExpired: false, label: 'Vérifié conforme', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' };
+      return { status: 'ok', maxDiffPct, diffs, isExpired: false, label: 'Conforme (à valider)', cls: 'bg-sky-50 text-sky-800 border-sky-200' };
     }
 
     function getPackDmcVerificationSummary(p) {
@@ -47273,7 +47527,7 @@ function doPost(e) {
     function copyDmcEnteredToContract(idx) {
       if (!_packDraft?.dmcItems?.[idx]) return;
       const it = _packDraft.dmcItems[idx];
-      if (it.pricingMode === 'per_room_type') {
+      if (it.pricingMode === 'per_room_type' || it.pricingMode === 'per_room_by_type') {
         it.contractRoomCosts = makeEmptyDmcRoomCosts(it.roomCosts);
       } else if (it.pricingMode === 'group_flat') {
         it.contractGroupCost = Number(it.groupCost) || 0;
@@ -47349,12 +47603,12 @@ function doPost(e) {
             <table class="crm-table text-[10.5px]">
               <thead><tr><th>TYPE / CHAMBRE</th><th class="text-right">COÛT SAISI (${cur})</th><th class="text-right">PRIX CONTRAT (${cur})</th><th class="text-right">ÉCART</th><th class="text-center">STATUT</th></tr></thead>
               <tbody>
-                ${(it.pricingMode === 'per_room_type' ? DMC_ROOM_FIELDS.map(rf => ({ key: rf.key, label: rf.label, entered: Number(it.roomCosts?.[rf.key])||0, contract: Number(it.contractRoomCosts?.[rf.key])||0 })) : [{ key: it.pricingMode==='group_flat'?'group':'unit', label: it.pricingMode==='group_flat'?'Forfait groupe':'Coût / personne', entered: Number(it.pricingMode==='group_flat'?it.groupCost:it.unitCost)||0, contract: Number(it.pricingMode==='group_flat'?it.contractGroupCost:it.contractUnitCost)||0 }]).map(row => {
+                ${((it.pricingMode === 'per_room_type' || it.pricingMode === 'per_room_by_type') ? DMC_ROOM_FIELDS.map(rf => ({ key: rf.key, label: `${rf.label} (${it.pricingMode==='per_room_by_type'?'Chambre':'Pax'}${it.durationBasis==='per_night'?'/nuit':'/séj.'})`, entered: Number(it.roomCosts?.[rf.key])||0, contract: Number(it.contractRoomCosts?.[rf.key])||0 })) : [{ key: it.pricingMode==='group_flat'?'group':'unit', label: it.pricingMode==='group_flat'?'Forfait groupe':'Coût / personne', entered: Number(it.pricingMode==='group_flat'?it.groupCost:it.unitCost)||0, contract: Number(it.pricingMode==='group_flat'?it.contractGroupCost:it.contractUnitCost)||0 }]).map(row => {
                   const diff = row.entered - row.contract;
                   const pct = row.contract > 0 ? (diff / row.contract) * 100 : 0;
                   const tol = Math.max(0, Number(it.contractTolerancePct ?? 2));
                   const st = row.contract <= 0 && row.entered <= 0 ? 'empty' : (row.contract <= 0 ? 'missing' : (Math.abs(pct) <= tol ? 'ok' : 'mismatch'));
-                  const badge = st === 'ok' ? '<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">✓ OK</span>' : (st === 'mismatch' ? '<span class="badge bg-amber-100 text-amber-900 border border-amber-300">⚠ Écart</span>' : (st === 'missing' ? '<span class="badge bg-slate-100 text-slate-500">À saisir</span>' : '<span class="text-slate-300">—</span>'));
+                  const badge = st === 'ok' ? '<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">OK</span>' : (st === 'mismatch' ? '<span class="badge bg-amber-100 text-amber-900 border-amber-300">Écart</span>' : (st === 'missing' ? '<span class="badge bg-slate-100 text-slate-500">À saisir</span>' : '<span class="text-slate-300">—</span>'));
                   return `<tr>
                     <td class="font-bold text-slate-700">${escapeHtml(row.label)}</td>
                     <td class="text-right font-mono">${row.entered.toLocaleString('fr-FR')}</td>
@@ -47380,19 +47634,27 @@ function doPost(e) {
       const rowsHtml = itemsToRender.map((it, idx) => {
         const rate = getDmcRateToMad(it.currency);
         const rateNote = it.currency !== 'MAD' ? `1 ${it.currency} = ${rate.toFixed(2)} MAD` : 'Devise locale (MAD)';
-        const pricingFieldsHtml = it.pricingMode === 'per_room_type' ? `
+        const scopeNightsItem = getPackScopeNights(p, it.scope);
+        const nightMultItem = it.durationBasis === 'per_night' ? scopeNightsItem : 1;
+        const pricingFieldsHtml = (it.pricingMode === 'per_room_type' || it.pricingMode === 'per_room_by_type') ? `
           <div class="sm:col-span-12 pt-1.5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[10px] font-bold text-indigo-800">Tarif DMC par personne selon type de chambre (${escapeHtml(it.currency)})</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <span class="text-[10px] font-bold text-indigo-800">${it.pricingMode === 'per_room_by_type' ? `Tarif PAR CHAMBRE selon type de chambre (${escapeHtml(it.currency)}${it.durationBasis==='per_night' ? ' / nuit × ' + scopeNightsItem + ' n.' : ' / séjour'})` : `Tarif PAR PAX (personne) selon type de chambre (${escapeHtml(it.currency)}${it.durationBasis==='per_night' ? ' / nuit × ' + scopeNightsItem + ' n.' : ' / séjour'})`}</span>
               <span class="text-[10px] text-slate-400 font-semibold">${rateNote}</span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
-              ${DMC_ROOM_FIELDS.map(rf => `
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5">
+              ${DMC_ROOM_FIELDS.map(rf => {
+                const rawV = Number(it.roomCosts?.[rf.key]) || 0;
+                const occ = rf.occ || DMC_ROOM_OCC[rf.key] || 1;
+                const stayMad = Math.round(rawV * rate * nightMultItem);
+                const eqTxt = rawV > 0 ? (it.pricingMode === 'per_room_by_type' ? `= ${Math.round(stayMad / occ).toLocaleString('fr-FR')} DH/pax` : `= ${(stayMad * occ).toLocaleString('fr-FR')} DH/ch.`) : '—';
+                return `
                 <div>
-                  <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">${rf.label}</label>
-                  <input type="number" min="0" step="any" value="${it.roomCosts?.[rf.key] || 0}" oninput="updatePackDmcRoomCost(${idx}, '${rf.key}', this.value)" class="crm-input w-full bg-white font-mono text-[11px] py-1 px-2 text-right tabular-nums" placeholder="0" />
-                </div>
-              `).join('')}
+                  <label class="text-[9.5px] font-bold text-slate-500 block mb-0.5">${rf.label}${occ > 1 ? ` (${occ}p)` : ''}</label>
+                  <input type="number" min="0" step="any" value="${rawV}" oninput="updatePackDmcRoomCost(${idx}, '${rf.key}', this.value)" onchange="renderPackEditorModal()" class="crm-input w-full bg-white font-mono text-[11px] py-1 px-1.5 text-right tabular-nums" placeholder="0" />
+                  <div class="text-[9px] text-slate-500 font-mono text-right mt-0.5 truncate">${eqTxt}</div>
+                </div>`;
+              }).join('')}
             </div>
           </div>
         ` : it.pricingMode === 'group_flat' ? `
@@ -47433,8 +47695,15 @@ function doPost(e) {
               </div>
             ` : ''}
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div class="sm:col-span-3">
+                <label class="text-[10px] font-bold text-slate-500 block mb-1">Canal d'achat</label>
+                <select onchange="updatePackDmcItem(${idx}, 'contractChannel', this.value, true)" class="crm-input w-full bg-white font-bold ${it.contractChannel==='hotel_direct'?'border-emerald-300 text-emerald-900 bg-emerald-50/40':''}">
+                  <option value="dmc" ${it.contractChannel!=='hotel_direct'?'selected':''}>Via DMC / Plateforme</option>
+                  <option value="hotel_direct" ${it.contractChannel==='hotel_direct'?'selected':''}>Hôtel Direct (Sans interméd.)</option>
+                </select>
+              </div>
               ${isMulti ? `
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-2">
                   <label class="text-[10px] font-bold text-slate-500 block mb-1">Ville / Partie</label>
                   <select onchange="updatePackDmcItem(${idx}, 'scope', this.value, true)" class="crm-input w-full bg-white font-semibold">
                     <option value="ALL" ${it.scope === 'ALL' ? 'selected' : ''}>Tout le voyage</option>
@@ -47442,31 +47711,40 @@ function doPost(e) {
                     ${it.scope !== 'ALL' && !cityOpts.some(ct => ct.toUpperCase() === String(it.scope).toUpperCase()) ? `<option value="${escapeHtml(it.scope)}" selected>${escapeHtml(it.scope)}</option>` : ''}
                   </select>
                 </div>
-                <div class="sm:col-span-4">
-                  <label class="text-[10px] font-bold text-slate-500 block mb-1">Fournisseur / DMC (DB)</label>
-                  <select onchange="updatePackDmcItem(${idx}, 'supplier', this.value, true)" class="crm-input w-full bg-white font-semibold">${dmcSupplierOptionsHtml(it.supplier, p.dest || '')}</select>
-                  ${!p.dest ? `<div class="text-[9.5px] text-amber-700 mt-0.5">Choisissez une destination pour filtrer les DMC locaux du pays.</div>` : ''}
-                </div>
-              ` : `
-                <div class="sm:col-span-7">
+              ` : ''}
+              <div class="${isMulti ? 'sm:col-span-3' : 'sm:col-span-5'}">
+                ${it.contractChannel === 'hotel_direct' ? `
+                  <label class="text-[10px] font-bold text-emerald-800 block mb-1">Hôtel Direct (DB — sans intermédiaire)</label>
+                  <select onchange="updatePackDmcItem(${idx}, 'directHotelId', this.value, true)" class="crm-input w-full bg-white font-semibold border-emerald-300">
+                    <option value="">— Choisir l'hôtel en direct —</option>
+                    ${getPackDirectHotelCandidates(p, it.scope).map(h => `<option value="${h.id}" ${String(it.directHotelId)===String(h.id)?'selected':''}>${escapeHtml(h.name)} (${escapeHtml(h.city)} · ${escapeHtml(h.stars)})</option>`).join('')}
+                  </select>
+                ` : `
                   <label class="text-[10px] font-bold text-slate-500 block mb-1">Fournisseur Réceptif / DMC (DB)</label>
-                  <select onchange="updatePackDmcItem(${idx}, 'supplier', this.value, true)" class="crm-input w-full bg-white font-semibold">${dmcSupplierOptionsHtml(it.supplier, p.dest || '')}</select>
+                  <select onchange="updatePackDmcItem(${idx}, 'supplier', this.value, true)" class="crm-input w-full bg-white font-semibold">${dmcSupplierOptionsHtml(it.supplier, p.dest || '', p.cat)}</select>
                   ${!p.dest ? `<div class="text-[9.5px] text-amber-700 mt-0.5">Choisissez une destination pour filtrer les DMC locaux du pays.</div>` : ''}
-                </div>
-              `}
-              <div class="sm:col-span-2">
-                <label class="text-[10px] font-bold text-slate-500 block mb-1">Devise</label>
-                <select onchange="updatePackDmcItem(${idx}, 'currency', this.value, true)" class="crm-input w-full bg-white font-bold font-mono px-1.5">
+                `}
+              </div>
+              <div class="sm:col-span-1">
+                <label class="text-[10px] font-bold text-slate-500 block mb-1">Dev.</label>
+                <select onchange="updatePackDmcItem(${idx}, 'currency', this.value, true)" class="crm-input w-full bg-white font-bold font-mono px-1">
                   ${DMC_CURRENCIES.map(cur => `<option value="${cur}" ${it.currency === cur ? 'selected' : ''}>${cur}</option>`).join('')}
                 </select>
               </div>
               <div class="sm:col-span-3">
-                <label class="text-[10px] font-bold text-slate-500 block mb-1">Mode de tarification</label>
-                <select onchange="updatePackDmcItem(${idx}, 'pricingMode', this.value, true)" class="crm-input w-full bg-white font-semibold">
-                  <option value="per_pax" ${it.pricingMode === 'per_pax' ? 'selected' : ''}>Par personne (forfait)</option>
-                  <option value="per_room_type" ${it.pricingMode === 'per_room_type' ? 'selected' : ''}>Selon type de chambre</option>
-                  <option value="group_flat" ${it.pricingMode === 'group_flat' ? 'selected' : ''}>Forfait groupe</option>
-                </select>
+                <label class="text-[10px] font-bold text-slate-500 block mb-1">Base &amp; Type de tarif</label>
+                <div class="flex gap-1">
+                  <select onchange="updatePackDmcItem(${idx}, 'pricingMode', this.value, true)" class="crm-input flex-1 bg-white font-semibold text-[10.5px] px-1">
+                    <option value="per_room_by_type" ${it.pricingMode === 'per_room_by_type' ? 'selected' : ''}>Par Chambre (Type)</option>
+                    <option value="per_room_type" ${it.pricingMode === 'per_room_type' ? 'selected' : ''}>Par Pax (Type ch.)</option>
+                    <option value="per_pax" ${it.pricingMode === 'per_pax' ? 'selected' : ''}>Forfait / pax</option>
+                    <option value="group_flat" ${it.pricingMode === 'group_flat' ? 'selected' : ''}>Forfait groupe</option>
+                  </select>
+                  <select onchange="updatePackDmcItem(${idx}, 'durationBasis', this.value, true)" class="crm-input w-[72px] bg-white font-semibold text-[10px] px-1" title="Tarif par nuit ou total séjour">
+                    <option value="per_stay" ${it.durationBasis!=='per_night'?'selected':''}>Séjour</option>
+                    <option value="per_night" ${it.durationBasis==='per_night'?'selected':''}>/ Nuit</option>
+                  </select>
+                </div>
               </div>
 
               <!-- Services à cocher + ajout libre dans la Base DB -->
@@ -47492,7 +47770,7 @@ function doPost(e) {
                 </div>
               </div>
               ${pricingFieldsHtml}
-              ${it.pricingMode === 'per_room_type' ? `
+              ${(it.pricingMode === 'per_room_type' || it.pricingMode === 'per_room_by_type') ? `
                 <div class="sm:col-span-4">
                   <label class="text-[10px] font-bold text-slate-500 block mb-1">Réf. Devis (optionnel)</label>
                   <input type="text" value="${escapeHtml(it.quoteRef || '')}" oninput="updatePackDmcItem(${idx}, 'quoteRef', this.value, false)" class="crm-input w-full bg-white" placeholder="Ex: DEV-2026-041" />
@@ -47594,11 +47872,11 @@ function doPost(e) {
                     modeTxt = 'Forfait groupe';
                     devisTxt = `${fmtRaw(it.groupCost)} ${it.currency}`;
                     madTxt = fmtMad(it.groupMad);
-                  } else if (it.pricingMode === 'per_room_type') {
-                    modeTxt = 'Selon chambre';
+                  } else if (it.pricingMode === 'per_room_type' || it.pricingMode === 'per_room_by_type') {
+                    modeTxt = (it.pricingMode === 'per_room_by_type' ? 'Par Chambre' : 'Par Pax (ch.)') + (it.durationBasis === 'per_night' ? ' / nuit' : ' / séj.');
                     const parts = DMC_ROOM_FIELDS.filter(rf => (it.roomCosts?.[rf.key] || 0) > 0).map(rf => `${rf.label}: ${fmtRaw(it.roomCosts[rf.key])}`);
                     devisTxt = parts.length ? `${parts.join(' · ')} ${it.currency}` : `0 ${it.currency}`;
-                    madTxt = `${fmtMad(it.roomMad.double || 0)} (DBL)`;
+                    madTxt = `${fmtMad(it.roomMad.double || 0)} / pax (DBL)`;
                   }
                   return `
                     <tr>
@@ -47666,12 +47944,14 @@ function doPost(e) {
         : ((Array.isArray(p?.cities) && p.cities.length) ? p.cities : [{ city: p?.dest || 'Ville', nights: Number(p?.durationNights) || 7 }]);
       let cursor = startIso;
       return baseCities.map(c => {
-        const nights = Math.max(1, Number(c.nights) || 1);
+        const isPassage = c.stayType === 'passage' || Number(c.nights) === 0;
+        const nights = isPassage ? 0 : Math.max(1, Number(c.nights) || 1);
         const checkInIso = cursor;
-        const checkOutIso = addDaysIso(checkInIso, nights) || checkInIso;
-        cursor = checkOutIso;
+        const checkOutIso = isPassage ? checkInIso : (addDaysIso(checkInIso, nights) || checkInIso);
+        if (!isPassage) cursor = checkOutIso;
         return {
           city: String(c.city || p?.dest || 'Ville'),
+          stayType: isPassage ? 'passage' : 'nuitee',
           nights,
           checkIn: isoToFrDate(checkInIso),
           checkOut: isoToFrDate(checkOutIso)
@@ -47683,7 +47963,7 @@ function doPost(e) {
       if (!d || !stays.length) return;
       d.depart = stays[0].checkIn;
       d.retour = stays[stays.length - 1].checkOut;
-      d.nights = stays.reduce((s, x) => s + (Math.max(1, Number(x.nights) || 1)), 0);
+      d.nights = stays.reduce((s, x) => s + (x.stayType === 'passage' ? 0 : Math.max(0, Number(x.nights) || 0)), 0);
     }
 
     function setPackDepStartDate(idx, isoVal) {
@@ -48321,18 +48601,20 @@ function doPost(e) {
 
     function renderPackFlightFieldsGrid(fl, fnCallPrefix, isDepOverride = false) {
       const airOpts = (sel) => {
-        const list = state.refAirlines || [];
+        let list = state.refAirlines || [];
+        if (_packDraft && _packDraft.cat === 'Packs Nationaux') {
+          const domAir = list.filter(a => /^(AT|3O)$/i.test(String(a.code || '')) || /royal air maroc|air arabia maroc/i.test(String(a.name || '')));
+          if (domAir.length) list = domAir;
+        }
         const has = sel && list.some(a => a.name === sel);
-        return (sel && !has ? `<option value="${escapeHtml(sel)}" selected>${escapeHtml(sel)}</option>` : '') +
+        return (sel && !has && !(_packDraft && _packDraft.cat === 'Packs Nationaux') ? `<option value="${escapeHtml(sel)}" selected>${escapeHtml(sel)}</option>` : '') +
           list.map(a => `<option value="${escapeHtml(a.name)}" ${sel===a.name?'selected':''}>${escapeHtml(a.code)} — ${escapeHtml(a.name)}</option>`).join('');
       };
       const apOpts = (sel) => {
         const all = state.refAirports || [];
         if (_packDraft && _packDraft.cat === 'Packs Nationaux') {
           const dom = all.filter(ap => String(ap.country || '').toUpperCase() === 'MAROC' || isHomeCountryCity(ap.city));
-          const oth = all.filter(ap => !dom.includes(ap));
-          return `<optgroup label="Aéroports Domestiques (MAROC)">${dom.map(ap => `<option value="${escapeHtml(ap.code)}" ${sel===ap.code?'selected':''}>${escapeHtml(ap.code)} (${escapeHtml(ap.city)})</option>`).join('')}</optgroup>` +
-            (oth.length ? `<optgroup label="Autres aéroports">${oth.map(ap => `<option value="${escapeHtml(ap.code)}" ${sel===ap.code?'selected':''}>${escapeHtml(ap.code)} (${escapeHtml(ap.city)})</option>`).join('')}</optgroup>` : '');
+          return `<optgroup label="Aéroports Domestiques (MAROC)">${dom.map(ap => `<option value="${escapeHtml(ap.code)}" ${sel===ap.code?'selected':''}>${escapeHtml(ap.code)} (${escapeHtml(ap.city)})</option>`).join('')}</optgroup>`;
         }
         return all.map(ap => `<option value="${escapeHtml(ap.code)}" ${sel===ap.code?'selected':''}>${escapeHtml(ap.code)} (${escapeHtml(ap.city)})</option>`).join('');
       };
@@ -48451,15 +48733,47 @@ function doPost(e) {
       _packDraft.departures.push(newDep);
       renderPackEditorModal();
     }
-    function syncPackHotelRowFromDb(h) {
-      if (!h.hotelIds || !h.hotelIds.length) {
-        const match = state.hotelsCatalog.find(x => (h.name || '').toUpperCase().includes(x.name.toUpperCase()));
-        h.hotelIds = [match ? match.id : (state.hotelsCatalog[0]?.id || 1)];
+    function getScopedHotelsPoolForPack(p) {
+      const cat = state.hotelsCatalog || [];
+      if (!p) return cat;
+      const homeCo = String(typeof getAgencyHomeCountry === 'function' ? getAgencyHomeCountry() : 'MAROC').toUpperCase();
+      const ovCities = typeof getPackOvernightCities === 'function' ? getPackOvernightCities(p) : [];
+      if (ovCities.length) {
+        const byCity = [];
+        const seen = new Set();
+        ovCities.forEach(ct => {
+          (typeof getHotelsForPackCity === 'function' ? getHotelsForPackCity(p, ct) : []).forEach(h => {
+            if (!seen.has(h.id)) { seen.add(h.id); byCity.push(h); }
+          });
+        });
+        if (byCity.length) return byCity;
       }
-      const selected = h.hotelIds.map(id => state.hotelsCatalog.find(x => x.id === Number(id))).filter(Boolean);
-      if (!selected.length && state.hotelsCatalog.length) {
-        h.hotelIds = [state.hotelsCatalog[0].id];
-        selected.push(state.hotelsCatalog[0]);
+      if (p.cat === 'Packs Nationaux') {
+        return cat.filter(h => String(h.country || getCountryForCity(h.city) || '').toUpperCase() === homeCo || isHomeCountryCity(h.city, homeCo));
+      }
+      if (p.dest && typeof getHotelsForDestinations === 'function') {
+        const byDest = getHotelsForDestinations([p.dest], true);
+        if (byDest.length) return byDest;
+      }
+      return [];
+    }
+    function syncPackHotelRowFromDb(h, packCtx = null) {
+      const ctx = packCtx || _packDraft;
+      const pool = ctx ? getScopedHotelsPoolForPack(ctx) : (state.hotelsCatalog || []);
+      const allowedIds = new Set(pool.map(x => Number(x.id)));
+      if (!h.hotelIds || !h.hotelIds.length) {
+        const match = pool.find(x => (h.name || '').toUpperCase().includes(String(x.name || '').toUpperCase()));
+        if (match) h.hotelIds = [match.id];
+        else if (pool.length) h.hotelIds = [pool[0].id];
+        else h.hotelIds = [];
+      } else if (ctx && ctx.cat === 'Packs Nationaux' && pool.length) {
+        h.hotelIds = h.hotelIds.filter(id => allowedIds.has(Number(id)));
+        if (!h.hotelIds.length) h.hotelIds = [pool[0].id];
+      }
+      const selected = (h.hotelIds || []).map(id => (state.hotelsCatalog || []).find(x => x.id === Number(id))).filter(Boolean);
+      if (!selected.length && pool.length) {
+        h.hotelIds = [pool[0].id];
+        selected.push(pool[0]);
       }
       if (selected.length === 1) {
         h.mode = h.mode === 'combo' ? 'combo' : 'simple';
@@ -48474,15 +48788,16 @@ function doPost(e) {
     }
     function setPackHotelMode(idx, mode) {
       const h = _packDraft.hotelGrid[idx];
+      const pool = getScopedHotelsPoolForPack(_packDraft);
       h.mode = mode;
       if (mode === 'combo' && (!h.hotelIds || h.hotelIds.length < 2)) {
-        const firstId = h.hotelIds?.[0] || state.hotelsCatalog[0]?.id || 1;
-        const second = state.hotelsCatalog.find(x => x.id !== firstId) || state.hotelsCatalog[0];
-        h.hotelIds = [firstId, second.id];
+        const firstId = h.hotelIds?.[0] || pool[0]?.id;
+        const second = pool.find(x => x.id !== firstId) || pool[0];
+        if (firstId && second) h.hotelIds = [firstId, second.id];
       } else if (mode === 'simple' && h.hotelIds?.length > 1) {
         h.hotelIds = [h.hotelIds[0]];
       }
-      syncPackHotelRowFromDb(h);
+      syncPackHotelRowFromDb(h, _packDraft);
       renderPackEditorModal();
     }
     function setPackHotelDbId(idx, slot, val) {
@@ -48494,11 +48809,13 @@ function doPost(e) {
     }
     function addComboHotelSlot(idx) {
       const h = _packDraft.hotelGrid[idx];
-      if (!h.hotelIds) h.hotelIds = [state.hotelsCatalog[0]?.id || 1];
+      const pool = getScopedHotelsPoolForPack(_packDraft);
+      if (!pool.length) { showToast('Aucun hôtel en DB pour cette destination.', 'warn'); return; }
+      if (!h.hotelIds) h.hotelIds = [pool[0].id];
       if (h.hotelIds.length >= 3) return;
-      const next = state.hotelsCatalog.find(x => !h.hotelIds.includes(x.id)) || state.hotelsCatalog[0];
+      const next = pool.find(x => !h.hotelIds.includes(x.id)) || pool[0];
       h.hotelIds.push(next.id);
-      syncPackHotelRowFromDb(h);
+      syncPackHotelRowFromDb(h, _packDraft);
       renderPackEditorModal();
     }
     function removeComboHotelSlot(idx, slot) {
@@ -48726,14 +49043,71 @@ function doPost(e) {
     function removePackItineraryRow(idx) { _packDraft.itinerary.splice(idx, 1); renderPackEditorModal(); }
     function removePackDepartureRow(idx) { if (_packDraft.departures.length <= 1) return; _packDraft.departures.splice(idx, 1); renderPackEditorModal(); }
     function addPackHotelRow() {
-      const defH = state.hotelsCatalog[0] || { id: 1, name: 'GRAND ONS HOTEL', stars: '3*' };
-      _packDraft.hotelGrid.push({ mode: 'simple', hotelIds: [defH.id], allowSimilar: false, name: defH.name, stars: defH.stars, board: 'Petit-Déjeuner', single: 10500, double: 8500, triple: 8300, quad: 0, quint: 0, enf4_11: 7100, enf2_4: 5800, bebe: 1000, costHotel: 2500, unavailDates: [] });
+      if (!_packDraft) return;
+      const ovCities = getPackOvernightCities(_packDraft);
+      if (_packDraft.cat === 'Packs Nationaux' && !ovCities.length) {
+        showToast('Aucune étape nuitée : passez au moins une ville en « Nuitée » avant d\'ajouter un hôtel.', 'warn');
+        return;
+      }
+      const isNat = _packDraft.cat === 'Packs Nationaux';
+      const cityHotelMap = {};
+      const selectedHotels = [];
+      if (ovCities.length > 1) {
+        ovCities.forEach(ct => {
+          const chosenIds = Array.isArray(_packDraft.cityHotels?.[ct]) ? _packDraft.cityHotels[ct].map(Number) : [];
+          const strict = getHotelsForPackCity(_packDraft, ct);
+          const pick = (chosenIds.length ? strict.find(h => chosenIds.includes(h.id)) : null) || strict[0];
+          if (pick) { cityHotelMap[ct] = pick.id; selectedHotels.push(pick); }
+        });
+      } else {
+        const pool = getScopedHotelsPoolForPack(_packDraft);
+        if (!pool.length) {
+          _showQuickAddHotel = true;
+          showToast('Aucun hôtel en DB pour ' + (ovCities[0] || _packDraft.dest || 'cette ville') + '. Créez-le ici.', 'warn');
+          renderPackEditorModal();
+          return;
+        }
+        const firstCt = ovCities[0] || canonicalCityName(pool[0].city || '');
+        const chosenIds = Array.isArray(_packDraft.cityHotels?.[firstCt]) ? _packDraft.cityHotels[firstCt].map(Number) : [];
+        const pick = (chosenIds.length ? pool.find(h => chosenIds.includes(h.id)) : null) || pool[0];
+        if (pick) { if (firstCt) cityHotelMap[firstCt] = pick.id; selectedHotels.push(pick); }
+      }
+      if (!selectedHotels.length) {
+        _showQuickAddHotel = true;
+        showToast('Aucun hôtel en DB pour les villes nuitées sélectionnées. Créez-le dans la DB.', 'warn');
+        renderPackEditorModal();
+        return;
+      }
+      const isCombo = selectedHotels.length > 1;
+      const baseDouble = isNat ? 1700 : 8500;
+      const newRow = {
+        mode: isCombo ? 'combo' : 'simple',
+        hotelIds: selectedHotels.map(x => x.id),
+        cityHotelMap,
+        allowSimilar: false,
+        name: isCombo ? selectedHotels.map(s => `${s.city} : ${s.name}`).join(' + ') : selectedHotels[0].name,
+        stars: (Math.max(...selectedHotels.map(s => parseInt(s.stars) || 4)) || 4) + '*',
+        board: isNat ? 'Demi-Pension' : 'Petit-Déjeuner',
+        meals: isNat ? ['PDJ', 'DIN'] : ['PDJ'],
+        single: isNat ? 2200 : 10500, double: baseDouble, triple: isNat ? 1550 : 8300, quad: 0, quint: 0,
+        enf4_11: isNat ? 1200 : 7100, enf2_4: isNat ? 600 : 5800, bebe: isNat ? 200 : 1000,
+        costChannel: 'direct_hotel', costBasis: 'room_night', costHotel: isNat ? 0 : 2500,
+        roomBuyCosts: {},
+        unavailDates: []
+      };
+      _packDraft.hotelGrid.push(newRow);
+      _packActiveHotelIdx = _packDraft.hotelGrid.length - 1;
       renderPackEditorModal();
     }
     function removePackHotelRow(idx) { if (_packDraft.hotelGrid.length <= 1) return; _packDraft.hotelGrid.splice(idx, 1); renderPackEditorModal(); }
     function addPackExcursionRow() {
-      const defEx = state.refExcursions.find(x => x.dest === _packDraft.dest) || state.refExcursions[0];
-      _packDraft.excursions.push({ name: defEx ? defEx.name : 'Excursion Sapanca & Masukiye (Journée)', buyPrice: defEx ? defEx.buyPrice : 200, salePrice: defEx ? defEx.salePrice : 300 });
+      const scoped = typeof getPackCityScopedExcursions === 'function' ? getPackCityScopedExcursions(_packDraft) : [];
+      const defEx = scoped[0] || (state.refExcursions || []).find(x => String(x.dest || '').toUpperCase() === String(_packDraft.dest || '').toUpperCase());
+      if (!defEx) {
+        showToast('Aucune excursion en DB pour cette destination. Ajoutez-la dans Base DB -> Activités.', 'warn');
+        return;
+      }
+      _packDraft.excursions.push({ name: defEx.name, buyPrice: Number(defEx.buyPrice) || 0, salePrice: Number(defEx.salePrice) || 0 });
       renderPackEditorModal();
     }
     function setPackExcursionFromDb(idx, exName) {
@@ -49009,10 +49383,12 @@ function doPost(e) {
         if (!Array.isArray(p.visaConfigs)) p.visaConfigs = [];
         return;
       }
+      // Sanitize pack strictly by category & destination before editing
+      if (typeof sanitizePackByCategory === 'function') sanitizePackByCategory(p);
       // Migrate existing packs smoothly
       if (p.hotelGrid.length) {
         p.hotelGrid.forEach(h => {
-          syncPackHotelRowFromDb(h);
+          syncPackHotelRowFromDb(h, p);
           if (!Array.isArray(h.meals)) h.meals = normalizeMealArray(h.board);
           (h.hotelIds || []).forEach(hid => {
             const hDb = (state.hotelsCatalog || []).find(x => x.id === Number(hid));
@@ -49144,6 +49520,62 @@ function doPost(e) {
         prices: { double: 22000, triple: 18500, quad: 16500, quint: 15000, bebe: 3500 },
         comms: { double: 700, triple: 600, quad: 500, quint: 500, bebe: 0 }
       });
+      renderPackEditorModal();
+    }
+
+    function recalcPackHotelRoomCosts(p, hIdx) {
+      const h = p?.hotelGrid?.[hIdx];
+      if (!h) return;
+      if (!h.roomBuyCosts || typeof h.roomBuyCosts !== 'object') h.roomBuyCosts = {};
+      if (!h.roomBuyPaxMad || typeof h.roomBuyPaxMad !== 'object') h.roomBuyPaxMad = {};
+      const basis = h.costBasis || 'pax_stay';
+      const cur = h.costCurrency || 'MAD';
+      const rate = getDmcRateToMad(cur);
+      const isRoom = basis.startsWith('room_');
+      const isNight = basis.endsWith('_night');
+      const nights = Math.max(1, Number(p.durationNights) || 1);
+      ['single', 'double', 'triple', 'quad', 'quint', 'enf4_11', 'enf2_4', 'bebe'].forEach(k => {
+        if (h.roomBuyCosts[k] === undefined && k === 'double' && Number(h.costHotel) > 0) {
+          h.roomBuyCosts[k] = Number(h.costHotel);
+        }
+        const raw = Math.max(0, Number(h.roomBuyCosts[k]) || 0);
+        const stayMad = raw * rate * (isNight ? nights : 1);
+        const occ = DMC_ROOM_OCC[k] || 1;
+        h.roomBuyPaxMad[k] = raw > 0 ? Math.round(isRoom ? (stayMad / occ) : stayMad) : 0;
+      });
+      if (h.roomBuyPaxMad.double > 0) h.costHotel = h.roomBuyPaxMad.double;
+    }
+
+    function setPackHotelRoomBuyCost(hIdx, catKey, val) {
+      const h = _packDraft?.hotelGrid?.[hIdx];
+      if (!h) return;
+      if (!h.roomBuyCosts || typeof h.roomBuyCosts !== 'object') h.roomBuyCosts = {};
+      h.roomBuyCosts[catKey] = Math.max(0, Number(val) || 0);
+      recalcPackHotelRoomCosts(_packDraft, hIdx);
+      renderPackEditorModal();
+    }
+
+    function syncPackHotelBuyCostsFromDmc(hIdx) {
+      const h = _packDraft?.hotelGrid?.[hIdx];
+      if (!h) return;
+      const sum = computePackDmcSummary(_packDraft);
+      const hotelItems = sum.items.filter(it => (it.services || []).includes('HOTEL'));
+      if (!hotelItems.length) {
+        showToast('Aucune ligne DMC / Hôtel Direct avec service Hôtel cochée.', 'warn');
+        return;
+      }
+      const matched = hotelItems.find(it => it.contractChannel === 'hotel_direct' && (h.hotelIds || []).some(hid => String(hid) === String(it.directHotelId)))
+        || hotelItems.find(it => (h.hotelIds || []).length === 1 && it.scope !== 'ALL' && canonicalCityName(it.scope).toUpperCase() === canonicalCityName((state.hotelsCatalog.find(x => x.id === Number(h.hotelIds[0])) || {}).city || '').toUpperCase())
+        || hotelItems[0];
+      h.costChannel = matched.contractChannel === 'hotel_direct' ? 'direct_hotel' : 'via_dmc';
+      h.costBasis = 'pax_stay';
+      h.costCurrency = 'MAD';
+      h.roomBuyCosts = {};
+      DMC_ROOM_FIELDS.forEach(rf => {
+        h.roomBuyCosts[rf.key] = Number(matched.roomMad?.[rf.key]) || 0;
+      });
+      recalcPackHotelRoomCosts(_packDraft, hIdx);
+      showToast(`Coûts hôtel importés depuis ${matched.supplier || 'DMC'} (${fmtMad(h.costHotel)}/pax DBL).`, 'success');
       renderPackEditorModal();
     }
 
@@ -49752,7 +50184,7 @@ function doPost(e) {
       if (!_packDraft.cityHotels || typeof _packDraft.cityHotels !== 'object') _packDraft.cityHotels = {};
       if (!Array.isArray(_packDraft.cityHotels[city])) _packDraft.cityHotels[city] = [];
       if (!_packDraft.cityHotels[city].includes(hid)) _packDraft.cityHotels[city].push(hid);
-      const distinctCities = getPackDmcCityOptions(_packDraft);
+      const distinctCities = getPackOvernightCities(_packDraft);
       // For single-city packs, auto-add a tariff row for convenience
       if (distinctCities.length <= 1) {
         if (!Array.isArray(_packDraft.hotelGrid)) _packDraft.hotelGrid = [];
@@ -49834,7 +50266,7 @@ function doPost(e) {
       if (!hid) return;
       if (!h.cityHotelMap || typeof h.cityHotelMap !== 'object') h.cityHotelMap = {};
       h.cityHotelMap[city] = hid;
-      const distinctCities = getPackDmcCityOptions(_packDraft);
+      const distinctCities = getPackOvernightCities(_packDraft);
       h.mode = distinctCities.length > 1 ? 'combo' : 'simple';
       const rebuilt = distinctCities.map((ct, si) => {
         const chosen = h.cityHotelMap[ct] || h.hotelIds?.[si];
@@ -49955,7 +50387,7 @@ function doPost(e) {
       if (!state.refCountries.includes('MAROC')) state.refCountries.push('MAROC');
       if (!Array.isArray(state.refCities)) state.refCities = [];
       if (!state.refCityCountryMap || typeof state.refCityCountryMap !== 'object') state.refCityCountryMap = {};
-      const maCities = ['AGADIR', 'MARRAKECH', 'CASABLANCA', 'RABAT', 'TANGER', 'TÉTOUAN', 'CHEFCHAOUEN', 'IFRANE', 'FÈS', 'MEKNÈS', 'MERZOUGA', 'ERRACHIDIA', 'OUARZAZATE', 'DAKHLA', 'LAÂYOUNE', 'ESSAOUIRA', 'AL HOCEIMA', 'SAÏDIA', 'OUZOUD', 'TAGHAZOUT', 'M’DIQ', 'FNIDEQ', 'ASSILAH'];
+      const maCities = ['AGADIR', 'MARRAKECH', 'CASABLANCA', 'RABAT', 'TANGER', 'TÉTOUAN', 'CHEFCHAOUEN', 'IFRANE', 'FÈS', 'MEKNÈS', 'MERZOUGA', 'ERFOUD', 'RISSANI', 'MIDELT', 'TINGHIR', 'ZAGORA', 'TAROUDANT', 'OUJDA', 'NADOR', 'ERRACHIDIA', 'OUARZAZATE', 'DAKHLA', 'LAÂYOUNE', 'ESSAOUIRA', 'AL HOCEIMA', 'SAÏDIA', 'OUZOUD', 'TAGHAZOUT', 'M’DIQ', 'FNIDEQ', 'ASSILAH'];
       maCities.forEach(ct => {
         if (!state.refCities.some(x => canonicalCityName(x) === canonicalCityName(ct))) state.refCities.push(ct);
         state.refCityCountryMap[ct] = 'MAROC';
@@ -49988,25 +50420,56 @@ function doPost(e) {
       });
       if (!Array.isArray(state.hotelsCatalog)) state.hotelsCatalog = [];
       const maHotels = [
-        { name: 'HÔTEL SOLAZUR TANGER 4*', city: 'TANGER', stars: '4*' },
-        { name: 'HÔTEL PARADOR CHEFCHAOUEN 4*', city: 'CHEFCHAOUEN', stars: '4*' },
-        { name: 'MICHIFEN RESORT & GOLF IFRANE 5*', city: 'IFRANE', stars: '5*' },
-        { name: 'ZALAGH PARC PALACE FÈS 4*', city: 'FÈS', stars: '4*' },
-        { name: 'KASBAH TOMBOUCTOU MERZOUGA 4*', city: 'MERZOUGA', stars: '4*' },
-        { name: 'DAKHLA CLUB HOTEL & SPA 4*', city: 'DAKHLA', stars: '4*' },
-        { name: 'KENZI EUROPA AGADIR 4*', city: 'AGADIR', stars: '4*' },
-        { name: 'OPERA PLAZA MARRAKECH 4*', city: 'MARRAKECH', stars: '4*' }
+        { name: 'HÔTEL SOLAZUR TANGER 4*', city: 'TANGER', stars: '4*', address: 'Av. Mohammed VI, Corniche, Tanger, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hotel+Solazur+Business+Spa+Tanger+Maroc' },
+        { name: 'HILTON GARDEN INN TANGER 4*', city: 'TANGER', stars: '4*', address: 'Place du Maghreb Arabe, Tanger, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hilton+Garden+Inn+Tanger+City+Center+Maroc' },
+        { name: 'HOTEL LA PALOMA 4*', city: 'TÉTOUAN', stars: '4*', address: 'Route de Ceuta, Martil / Tétouan, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hotel+La+Paloma+Tetouan+Maroc' },
+        { name: 'MARINA SMIR HOTEL & SPA 5*', city: 'M’DIQ', stars: '5*', address: 'Route de Ceuta, M’diq, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Marina+Smir+Hotel+Spa+Mdiq+Maroc' },
+        { name: 'HOTEL AMIR PLAGE 4*', city: 'AL HOCEIMA', stars: '4*', address: 'Plage Quemado, Al Hoceïma, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hotel+Amir+Plage+Al+Hoceima+Maroc' },
+        { name: 'MERCURE QUEMADO RESORT 4*', city: 'AL HOCEIMA', stars: '4*', address: 'Plage Quemado, BP 396, Al Hoceïma, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Mercure+Quemado+Resort+Al+Hoceima+Maroc' },
+        { name: 'HÔTEL PARADOR CHEFCHAOUEN 4*', city: 'CHEFCHAOUEN', stars: '4*', address: 'Place Outa El Hammam, Chefchaouen, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hotel+Parador+Chefchaouen+Maroc' },
+        { name: 'MICHIFEN RESORT & GOLF IFRANE 5*', city: 'IFRANE', stars: '5*', address: 'Av. Hassan II, Ifrane, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Michlifen+Resort+Golf+Ifrane+Maroc' },
+        { name: 'ZALAGH PARC PALACE FÈS 4*', city: 'FÈS', stars: '4*', address: 'Rue Mohammed Diouri, Fès, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Zalagh+Parc+Palace+Fes+Maroc' },
+        { name: 'KASBAH TOMBOUCTOU MERZOUGA 4*', city: 'MERZOUGA', stars: '4*', address: 'Erg Chebbi, Merzouga, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kasbah+Tombouctou+Merzouga+Maroc' },
+        { name: 'HOTEL BELERE ERFOUD 4*', city: 'ERFOUD', stars: '4*', address: 'Route de Rissani, Erfoud, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hotel+Belere+Erfoud+Maroc' },
+        { name: 'RIAD SALAM OUARZAZATE 4*', city: 'OUARZAZATE', stars: '4*', address: 'Av. Mohammed V, Ouarzazate, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Riad+Salam+Ouarzazate+Maroc' },
+        { name: 'DAKHLA CLUB HOTEL & SPA 4*', city: 'DAKHLA', stars: '4*', address: 'PK 28 Route de la Lagune, Dakhla, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dakhla+Club+Hotel+Spa+Maroc' },
+        { name: 'KENZI EUROPA AGADIR 4*', city: 'AGADIR', stars: '4*', address: 'Bd du 20 Août, Agadir, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kenzi+Europa+Agadir+Maroc' },
+        { name: 'OPERA PLAZA MARRAKECH 4*', city: 'MARRAKECH', stars: '4*', address: 'Av. Mohammed VI, Guéliz, Marrakech, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Opera+Plaza+Hotel+Marrakech+Maroc' },
+        { name: 'ATLAS ESSAOUIRA & SPA 5*', city: 'ESSAOUIRA', stars: '5*', address: 'Bd Mohamed V, Essaouira, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Atlas+Essaouira+Spa+Maroc' },
+        { name: 'HOTEL BE LIVE SAIDIA 5*', city: 'SAÏDIA', stars: '5*', address: 'Station Balnéaire Mediterrania, Saïdia, Maroc', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Be+Live+Collection+Saidia+Maroc' }
       ];
       maHotels.forEach(mh => {
-        if (!state.hotelsCatalog.some(x => String(x.name || '').trim().toUpperCase() === mh.name)) {
-          state.hotelsCatalog.push({ id: Math.max(0, ...state.hotelsCatalog.map(x => Number(x.id) || 0)) + 1, name: mh.name, stars: mh.stars, city: mh.city, country: 'MAROC', phone: '—', email: '—', address: mh.city + ', Maroc', mapsUrl: '' });
+        const ex = state.hotelsCatalog.find(x => String(x.name || '').trim().toUpperCase() === mh.name);
+        if (!ex) {
+          state.hotelsCatalog.push({ id: Math.max(0, ...state.hotelsCatalog.map(x => Number(x.id) || 0)) + 1, name: mh.name, stars: mh.stars, city: mh.city, country: 'MAROC', phone: '—', email: '—', address: mh.address || (mh.city + ', Maroc'), mapsUrl: mh.mapsUrl || '' });
+        } else {
+          ex.country = 'MAROC';
+          if (!ex.mapsUrl) ex.mapsUrl = mh.mapsUrl || '';
+          if (!ex.address || ex.address === mh.city + ', Maroc') ex.address = mh.address || ex.address;
+        }
+      });
+      if (!Array.isArray(state.refExcursions)) state.refExcursions = [];
+      const maExcs = [
+        { dest: 'NRD', city: 'TANGER', duration: 'Demi-journée', name: 'GROTTES D\'HERCULE & CAP SPARTEL', details: 'Visite guidée Cap Spartel, Grottes d\'Hercule et balade corniche Tanger.', buyPrice: 120, salePrice: 200 },
+        { dest: 'NRD', city: 'CHEFCHAOUEN', duration: 'Journée', name: 'VISITE MÉDINA BLEUE & RAS EL MAA', details: 'Découverte de la médina de Chefchaouen, Outa El Hammam et source Ras El Maa.', buyPrice: 100, salePrice: 180 },
+        { dest: 'NRD', city: 'TÉTOUAN', duration: 'Demi-journée', name: 'SORTIE MARINA SMIR & M\'DIQ', details: 'Temps libre et excursion maritime sur la côte de Tamuda Bay.', buyPrice: 150, salePrice: 250 },
+        { dest: 'MRZ', city: 'MERZOUGA', duration: 'Soirée', name: 'BALADE DROMADAIRES & BIVOUAC ERG CHEBBI', details: 'Coucher de soleil dans les dunes en dromadaire, dîner et soirée Gnaoua.', buyPrice: 220, salePrice: 350 },
+        { dest: 'MRZ', city: 'MERZOUGA', duration: 'Demi-journée', name: 'EXCURSION 4×4 PISTES DU DÉSERT & KHAMLIA', details: 'Circuit 4×4 vers nomades, village Khamlia et oasis de Merzouga.', buyPrice: 250, salePrice: 400 },
+        { dest: 'DKH', city: 'DAKHLA', duration: 'Journée', name: 'ÎLE DU DRAGON & DUNE BLANCHE (4×4 / BATEAU)', details: 'Excursion phare du lagon de Dakhla avec baignade source thermale Asnaa.', buyPrice: 350, salePrice: 500 },
+        { dest: 'RAK', city: 'MARRAKECH', duration: 'Journée', name: 'CASCADES D\'OUZOUD GUIDÉE', details: 'Transfert A/R et randonnée jusqu\'au pied des cascades d\'Ouzoud.', buyPrice: 180, salePrice: 300 },
+        { dest: 'AGA', city: 'AGADIR', duration: 'Demi-journée', name: 'VALLÉE DU PARADIS & IMOUZZER', details: 'Excursion nature dans les gorges d\'Aourir et piscines naturelles.', buyPrice: 150, salePrice: 260 },
+        { dest: 'IFR', city: 'IFRANE', duration: 'Demi-journée', name: 'FORÊT DE CÈDRES & LAC DAYET AOUA', details: 'Sortie nature Moyen Atlas : cèdre Gouraud, singes magots et lac.', buyPrice: 90, salePrice: 150 }
+      ];
+      maExcs.forEach(me => {
+        if (!state.refExcursions.some(x => String(x.name || '').toUpperCase() === me.name.toUpperCase())) {
+          state.refExcursions.push({ id: Math.max(0, ...state.refExcursions.map(x => Number(x.id) || 0)) + 1, ...me, country: 'MAROC' });
         }
       });
       if (!Array.isArray(state.refDestinations)) state.refDestinations = [];
       const maDests = [
-        { code: 'NRD', name: 'Nord & Rif (Tanger, Chefchaouen, Tétouan)', cities: ['TANGER', 'CHEFCHAOUEN', 'TÉTOUAN', 'M’DIQ', 'ASSILAH'], airports: ['TNG', 'TTU'] },
+        { code: 'NRD', name: 'Nord & Rif (Tanger, Chefchaouen, Tétouan, Al Hoceïma)', cities: ['TANGER', 'CHEFCHAOUEN', 'TÉTOUAN', 'M’DIQ', 'AL HOCEIMA', 'ASSILAH'], airports: ['TNG', 'TTU', 'AHU'] },
         { code: 'IFR', name: 'Ifrane, Fès & Meknès', cities: ['IFRANE', 'FÈS', 'MEKNÈS'], airports: ['FEZ'] },
-        { code: 'MRZ', name: 'Merzouga & Vallée du Ziz', cities: ['MERZOUGA', 'ERRACHIDIA', 'OUARZAZATE'], airports: ['ERH', 'OZZ'] },
+        { code: 'MRZ', name: 'Merzouga, Erfoud & Vallée du Ziz', cities: ['MERZOUGA', 'ERFOUD', 'RISSANI', 'ERRACHIDIA', 'OUARZAZATE', 'TINGHIR'], airports: ['ERH', 'OZZ'] },
         { code: 'DKH', name: 'Dakhla & Lagon', cities: ['DAKHLA'], airports: ['VIL'] },
         { code: 'AGA', name: 'Agadir & Taghazout', cities: ['AGADIR', 'TAGHAZOUT'], airports: ['AGA'] },
         { code: 'RAK', name: 'Marrakech & Ouzoud', cities: ['MARRAKECH', 'OUZOUD'], airports: ['RAK'] }
@@ -50086,13 +50549,50 @@ function doPost(e) {
         }
       });
       grp.vehicles = flat.length ? flat : [{ id: 'V1', type: 'Autocar Grand Tourisme', capacity: 48, label: '' }];
-      grp.capacity = grp.vehicles.reduce((sum, v) => sum + (Number(v.capacity) || 0), 0);
+      const grossCap = grp.vehicles.reduce((sum, v) => sum + (Number(v.capacity) || 0), 0);
+      if (grp.guidesCount === undefined || grp.guidesCount === null || grp.guidesCount === '') {
+        grp.guidesCount = /sans transport/i.test(String(grp.vehicleType || grp.mode || '')) ? 0 : 1;
+      }
+      const gCnt = Math.max(0, Math.min(grossCap, Number(grp.guidesCount) || 0));
+      grp.guidesCount = gCnt;
+      grp.grossCapacity = grossCap;
+      grp.capacity = Math.max(0, grossCap - gCnt); // Places vendables clients = Flotte brute - Guides
       grp.vehicleType = grp.vehicles[0].type;
       grp.mode = grp.vehicleLines.map(ln => {
         const eff = ln.type === 'Autre (personnalisé)' ? (String(ln.customType || '').trim() || 'Véhicule') : ln.type;
         return `${ln.qty > 1 ? ln.qty + '× ' : ''}${eff} (${ln.seats} pl.)`;
       }).join(' + ');
       return grp.vehicles;
+    }
+
+    function computeNationalFleetCapacity(grp, packObj = null, depObj = null) {
+      if (depObj && depObj.fleetOverride && depObj.fleetOverride.enabled) {
+        const ov = depObj.fleetOverride;
+        const vehLines = Array.isArray(ov.vehicleLines) && ov.vehicleLines.length ? ov.vehicleLines : (grp?.vehicleLines || [{ type: 'Autocar Grand Tourisme', qty: 1, seats: 51 }]);
+        const gross = vehLines.reduce((s, ln) => s + (Math.max(1, Number(ln.qty)||1) * Math.max(1, Number(ln.seats)||1)), 0);
+        const guides = Math.max(0, Math.min(gross, Number(ov.guidesCount ?? grp?.guidesCount ?? 1) || 0));
+        return { grossCapacity: gross, guidesCount: guides, sellableCapacity: Math.max(0, gross - guides), isOverride: true };
+      }
+      if (!grp) return { grossCapacity: 0, guidesCount: 0, sellableCapacity: 0, isOverride: false };
+      syncGroupVehicleLines(grp);
+      const gross = Number(grp.grossCapacity) || 0;
+      const guides = Math.max(0, Math.min(gross, Number(grp.guidesCount) || 0));
+      return { grossCapacity: gross, guidesCount: guides, sellableCapacity: Math.max(0, gross - guides), isOverride: false };
+    }
+
+    function syncNationalDeparturesCapacity(p) {
+      if (!p || p.cat !== 'Packs Nationaux') return;
+      const nt = ensureNationalTransportDefaults(p);
+      if (nt.transportType === 'vol_domestique' || nt.transportType === 'sans_transport') return;
+      const grps = nt.departureGroups || [];
+      const activeGrps = nt.multiAxisMode ? grps : grps.slice(0, 1);
+      (p.departures || []).forEach(d => {
+        const totalSellable = activeGrps.reduce((s, g) => s + computeNationalFleetCapacity(g, p, d).sellableCapacity, 0);
+        d.allotmentMode = 'limited';
+        d.seatCap = Math.max(0, totalSellable);
+      });
+      p.seatCap = Math.max(0, activeGrps.reduce((s, g) => s + computeNationalFleetCapacity(g, p).sellableCapacity, 0));
+      p.allotmentMode = 'limited';
     }
 
     function addNationalVehicleLine(gIdx) {
@@ -50102,6 +50602,7 @@ function doPost(e) {
       syncGroupVehicleLines(g);
       g.vehicleLines.push({ type: 'Minibus Touristique', customType: '', qty: 1, seats: 17 });
       syncGroupVehicleLines(g);
+      syncNationalDeparturesCapacity(_packDraft);
       renderPackEditorModal();
     }
 
@@ -50114,6 +50615,7 @@ function doPost(e) {
       if (!ln) return;
       ln[field] = (field === 'qty' || field === 'seats') ? Math.max(1, Number(value) || 1) : value;
       syncGroupVehicleLines(g);
+      syncNationalDeparturesCapacity(_packDraft);
       if (reRender) renderPackEditorModal();
     }
 
@@ -50125,6 +50627,7 @@ function doPost(e) {
       if (g.vehicleLines.length <= 1) return;
       g.vehicleLines.splice(lIdx, 1);
       syncGroupVehicleLines(g);
+      syncNationalDeparturesCapacity(_packDraft);
       renderPackEditorModal();
     }
 
@@ -50203,15 +50706,18 @@ function doPost(e) {
         priceChild: Number(_packDraft.hotelGrid?.[0]?.enf4_11) || 0,
         b2bMode: 'own_bus',
         b2bQuota: 0,
+        guidesCount: 1,
         collabAgencies: [],
         notes: ''
       });
+      syncNationalDeparturesCapacity(_packDraft);
       renderPackEditorModal();
     }
     function removeNationalDepartureGroup(gIdx) {
       const nt = ensureNationalTransportDefaults(_packDraft);
       if (!nt || nt.departureGroups.length <= 1) return;
       nt.departureGroups.splice(gIdx, 1);
+      syncNationalDeparturesCapacity(_packDraft);
       renderPackEditorModal();
     }
     function addNationalGroupPickup(gIdx, val) {
@@ -50231,16 +50737,384 @@ function doPost(e) {
       grp.pickupCities.splice(pIdx, 1);
       renderPackEditorModal();
     }
+    function sanitizePackByCategory(p) {
+      if (!p) return p;
+      const homeCo = String(typeof getAgencyHomeCountry === 'function' ? getAgencyHomeCountry() : 'MAROC').toUpperCase();
+      if (p.cat === 'Packs Nationaux') {
+        ensureMoroccoNationalDbSeed();
+        const nt = ensureNationalTransportDefaults(p);
+        if (nt.multiAxisMode === undefined) {
+          nt.multiAxisMode = (Array.isArray(nt.departureGroups) && nt.departureGroups.length > 1);
+        }
+        if (!p.nationalHotelMode) p.nationalHotelMode = 'multi_step';
+        // Normalize cities to Morocco only
+        if (Array.isArray(p.cities)) {
+          p.cities = p.cities.filter(c => {
+            const cn = canonicalCityName(typeof c === 'string' ? c : (c?.city || ''));
+            return !cn || isHomeCountryCity(cn, homeCo);
+          });
+        }
+        const isDomesticHotel = (hid) => {
+          const h = (state.hotelsCatalog || []).find(x => x.id === Number(hid));
+          if (!h) return false;
+          return String(h.country || getCountryForCity(h.city) || '').toUpperCase() === homeCo || isHomeCountryCity(h.city, homeCo);
+        };
+        // Purge non-Moroccan hotels from cityHotels
+        const ovCities = getPackOvernightCities(p);
+        const ovSet = new Set(ovCities.map(x => canonicalCityName(x).toUpperCase()));
+        const cleanCityHotels = {};
+        Object.entries(p.cityHotels || {}).forEach(([ct, ids]) => {
+          const canon = canonicalCityName(ct);
+          if (isHomeCountryCity(canon, homeCo) && (!ovSet.size || ovSet.has(canon.toUpperCase()))) {
+            const kept = (ids || []).map(Number).filter(isDomesticHotel);
+            if (kept.length) cleanCityHotels[canon] = kept;
+          }
+        });
+        p.cityHotels = cleanCityHotels;
+        // Purge non-Moroccan hotelGrid rows (fixes GRAND ONS / WESCOTT contamination)
+        if (Array.isArray(p.hotelGrid)) {
+          p.hotelGrid = p.hotelGrid.filter(h => {
+            const ids = Array.isArray(h.hotelIds) ? h.hotelIds.filter(Boolean) : [];
+            if (ids.length) return ids.every(isDomesticHotel);
+            const nm = String(h.name || '').toUpperCase();
+            return !/GRAND ONS|GRAND ASIYAN|TAKSIM|WESCOTT|SIGNATURE 1|GRAND MILLENNIUM|EMAAR|MARABOUT|AZAL PYRAMIDS/.test(nm);
+          });
+        } else {
+          p.hotelGrid = [];
+        }
+        // Seed clean Moroccan default hotelGrid when empty on known National packs or when overnight cities exist
+        if (!p.hotelGrid.length && ovCities.length) {
+          const selected = [];
+          const cityHotelMap = {};
+          ovCities.forEach(ct => {
+            const cKey = canonicalCityName(ct).toUpperCase();
+            const strict = getHotelsForPackCity(p, ct);
+            let pick = null;
+            if (cKey === 'TANGER') pick = strict.find(h => /SOLAZUR/i.test(h.name)) || strict[0];
+            else if (cKey === 'TETOUAN' || cKey === 'TÉTOUAN') pick = strict.find(h => /LA PALOMA/i.test(h.name)) || strict[0];
+            else if (cKey === 'MERZOUGA') pick = strict.find(h => /TOMBOUCTOU/i.test(h.name)) || strict[0];
+            else pick = strict[0];
+            if (pick) {
+              cityHotelMap[ct] = pick.id;
+              if (!p.cityHotels[ct]) p.cityHotels[ct] = [pick.id];
+              selected.push(pick);
+            }
+          });
+          if (selected.length) {
+            const basePrice = Number(String(p.price || '').replace(/[^0-9]/g, '')) || (p.id === 902 ? 1150 : 1700);
+            const isCombo = selected.length > 1;
+            p.hotelGrid.push({
+              mode: isCombo ? 'combo' : 'simple',
+              hotelIds: selected.map(x => x.id),
+              cityHotelMap,
+              allowSimilar: false,
+              name: isCombo ? selected.map(s => `${s.city} : ${s.name}`).join(' + ') : selected[0].name,
+              stars: (Math.max(...selected.map(s => parseInt(s.stars) || 4)) || 4) + '*',
+              board: 'Demi-Pension',
+              meals: ['PDJ', 'DIN'],
+              single: basePrice + 450, double: basePrice, triple: Math.max(500, basePrice - 150), quad: 0, quint: 0,
+              enf4_11: Math.round(basePrice * 0.72), enf2_4: Math.round(basePrice * 0.35), bebe: 200,
+              costChannel: 'direct_hotel', costBasis: 'room_night', costHotel: 0, roomBuyCosts: {},
+              unavailDates: []
+            });
+          }
+        }
+        // Purge non-Moroccan excursions
+        if (Array.isArray(p.excursions)) {
+          p.excursions = p.excursions.filter(ex => !/sapanca|bursa|bosphore|princes|miracle garden|burj|safari|pyramids|hurghada|kairouan/i.test(String(ex.name || '')));
+        }
+        // Clean foreign flights from terrestre/sans_transport National packs
+        if (nt.transportType === 'terrestre' || nt.transportType === 'sans_transport') {
+          if (p.flights && p.flights.aller && /IST|DXB|JED|MED|CAI|TUN|AYT|KUL|DPS/i.test(String(p.flights.aller.to || ''))) {
+            delete p.flights;
+          }
+          if (Array.isArray(p.included) && p.included.some(x => /BILLET d'avion/i.test(String(x)))) {
+            p.included = [
+              "Transport touristique en Autocar Grand Tourisme climatisé (A/R selon points de ramassage)",
+              "Hébergement {{NUITS}} à l'hôtel {{HOTEL}} (ou similaire) en {{CHAMBRES}}",
+              "Restauration selon régime hôtelier sélectionné (Demi-Pension / Petit-Déjeuner)",
+              "Accompagnement guide / animateur Travelino durant tout le circuit",
+              "Visites & arrêts panoramiques mentionnés au programme"
+            ];
+          }
+        }
+        // Clean visas & DMCs strictly to Morocco / Online platforms
+        p.visaConfigs = [];
+        p.visaConfig = { required: false, included: true, extraPrice: 0, type: '', dest: p.dest || '' };
+        if (Array.isArray(p.dmcItems) && typeof getEligibleDmcSuppliers === 'function') {
+          const { allAllowed } = getEligibleDmcSuppliers(p.dest || 'NRD');
+          const allowedNames = new Set(allAllowed.map(a => a.name));
+          p.dmcItems.forEach(it => {
+            if (it.contractChannel !== 'hotel_direct' && it.supplier && !allowedNames.has(it.supplier)) {
+              it.supplier = allAllowed[0]?.name || '';
+            }
+          });
+        }
+        syncNationalDeparturesCapacity(p);
+      }
+      return p;
+    }
+
+    function setNationalMultiAxisMode(on) {
+      if (!_packDraft) return;
+      const nt = ensureNationalTransportDefaults(_packDraft);
+      nt.multiAxisMode = Boolean(on);
+      syncNationalDeparturesCapacity(_packDraft);
+      renderPackEditorModal();
+    }
+
+    function setNationalGroupGuidesCount(gIdx, val) {
+      if (!_packDraft) return;
+      const grp = ensureNationalDepartureGroups(_packDraft)[gIdx];
+      if (!grp) return;
+      syncGroupVehicleLines(grp);
+      grp.guidesCount = Math.max(0, Math.min(grp.grossCapacity || 90, Number(val) || 0));
+      syncGroupVehicleLines(grp);
+      syncNationalDeparturesCapacity(_packDraft);
+      renderPackEditorModal();
+    }
+
+    function toggleNationalDepFleetOverride(depIdx, enabled) {
+      const d = _packDraft?.departures?.[depIdx];
+      if (!d || !_packDraft) return;
+      if (enabled) {
+        const grp0 = ensureNationalDepartureGroups(_packDraft)[0];
+        syncGroupVehicleLines(grp0);
+        d.fleetOverride = {
+          enabled: true,
+          guidesCount: Number(grp0.guidesCount) || 1,
+          vehicleLines: JSON.parse(JSON.stringify(grp0.vehicleLines || [{ type: 'Autocar Grand Tourisme', qty: 1, seats: 51 }]))
+        };
+      } else {
+        delete d.fleetOverride;
+      }
+      syncNationalDeparturesCapacity(_packDraft);
+      renderPackEditorModal();
+    }
+
+    function updateNationalDepFleetOverride(depIdx, field, val, lIdx = null) {
+      const d = _packDraft?.departures?.[depIdx];
+      if (!d || !d.fleetOverride) return;
+      if (field === 'guidesCount') {
+        d.fleetOverride.guidesCount = Math.max(0, Number(val) || 0);
+      } else if (lIdx !== null && d.fleetOverride.vehicleLines?.[lIdx]) {
+        d.fleetOverride.vehicleLines[lIdx][field] = (field === 'qty' || field === 'seats') ? Math.max(1, Number(val) || 1) : val;
+      }
+      syncNationalDeparturesCapacity(_packDraft);
+      renderPackEditorModal();
+    }
+
+    function alignPackCityNightsToDuration() {
+      if (!_packDraft || !Array.isArray(_packDraft.cities) || !_packDraft.cities.length) return;
+      const target = Math.max(1, Number(_packDraft.durationNights) || 1);
+      const ov = _packDraft.cities.filter(c => c.stayType !== 'passage');
+      if (!ov.length) {
+        _packDraft.cities[0].stayType = 'nuitee';
+        _packDraft.cities[0].nights = target;
+      } else {
+        const base = Math.floor(target / ov.length);
+        let rem = target - base * ov.length;
+        ov.forEach(c => {
+          const alloc = base + (rem > 0 ? 1 : 0);
+          if (rem > 0) rem--;
+          if (alloc <= 0) { c.stayType = 'passage'; c.nights = 0; }
+          else { c.stayType = 'nuitee'; c.nights = alloc; }
+        });
+      }
+      (_packDraft.departures || []).forEach(d => {
+        if (!Array.isArray(d.cityStaysOverride) || !d.cityStaysOverride.length) {
+          const stays = computeDepartureCityStays(_packDraft, d);
+          syncDepartureDatesFromStays(d, stays);
+        }
+      });
+      renderPackEditorModal();
+    }
+
+    function auditPackCoherence(p) {
+      const issues = [];
+      if (!p) return { issues, criticalCount: 0, warnCount: 0 };
+      const add = (severity, code, msg) => issues.push({ severity, code, msg });
+      const homeCo = String(typeof getAgencyHomeCountry === 'function' ? getAgencyHomeCountry() : 'MAROC').toUpperCase();
+      const isNat = p.cat === 'Packs Nationaux';
+      const isOmra = p.cat === 'Packs Omra / Hajj';
+      if (!p.dest) add('critical', 'NO_DEST', 'Aucune destination DB sélectionnée.');
+      const cityList = Array.isArray(p.cities) ? p.cities : [];
+      const sumNights = cityList.reduce((s, c) => s + (c?.stayType === 'passage' ? 0 : Math.max(0, Number(c?.nights) || 0)), 0);
+      const durN = Math.max(0, Number(p.durationNights) || 0);
+      if (cityList.length && durN > 0 && sumNights !== durN) {
+        add('warn', 'NIGHTS_MISMATCH', `Somme des nuitées étapes (${sumNights} N) != durée du pack (${durN} N).`);
+      }
+      const ovCities = typeof getPackOvernightCities === 'function' ? getPackOvernightCities(p) : [];
+      const ovSet = new Set(ovCities.map(x => canonicalCityName(x).toUpperCase()));
+      // Check National 100% Morocco exclusivity
+      if (isNat) {
+        (p.cities || []).forEach(c => {
+          const cn = canonicalCityName(c?.city || '');
+          if (cn && !isHomeCountryCity(cn, homeCo)) add('critical', 'FOREIGN_CITY', `Étape hors ${homeCo} dans pack National : ${cn}`);
+        });
+        (p.hotelGrid || []).forEach(h => {
+          (h.hotelIds || []).forEach(hid => {
+            const hDb = (state.hotelsCatalog || []).find(x => x.id === Number(hid));
+            if (hDb && String(hDb.country || getCountryForCity(hDb.city) || '').toUpperCase() !== homeCo && !isHomeCountryCity(hDb.city, homeCo)) {
+              add('critical', 'FOREIGN_HOTEL', `Hôtel étranger (${hDb.name} — ${hDb.city}) dans pack National.`);
+            }
+          });
+        });
+        const nt = p.nationalTransport;
+        if (!nt || nt.transportType !== 'sans_transport') {
+          if (nt?.transportType !== 'vol_domestique') {
+            const grps = Array.isArray(nt?.departureGroups) ? nt.departureGroups : [];
+            const activeGrps = nt?.multiAxisMode ? grps : grps.slice(0, 1);
+            const totalSell = activeGrps.reduce((s, g) => s + computeNationalFleetCapacity(g, p).sellableCapacity, 0);
+            if (totalSell <= 0) add('critical', 'ZERO_CAPACITY', 'Places vendables (Flotte - Guides) <= 0.');
+            if (!activeGrps.some(g => Array.isArray(g.pickupCities) && g.pickupCities.length)) {
+              add('warn', 'NO_PICKUP', 'Aucun point de ramassage défini.');
+            }
+          }
+        }
+        (p.excursions || []).forEach(ex => {
+          if (/sapanca|bursa|bosphore|princes|miracle garden|burj|safari|pyramids|hurghada|kairouan/i.test(String(ex.name || ''))) {
+            add('critical', 'FOREIGN_EXC', `Excursion étrangère dans pack National : ${ex.name}`);
+          }
+        });
+      }
+      // Check hotels strictly in overnight cities (when hotels required)
+      if (p.pricingMode !== 'Sans hôtel') {
+        Object.entries(p.cityHotels || {}).forEach(([ct, ids]) => {
+          if ((ids || []).length && ovSet.size && !ovSet.has(canonicalCityName(ct).toUpperCase())) {
+            add('warn', 'PASSAGE_HOTEL', `Hôtel lié à une ville de passage (0 nuit) : ${ct}`);
+          }
+        });
+      }
+      // Check departures date coherence
+      (p.departures || []).forEach((d, di) => {
+        const sIso = frToIsoDate(d.depart), eIso = frToIsoDate(d.retour);
+        if (sIso && eIso) {
+          const diff = diffDaysIso(sIso, eIso);
+          if (diff < 0) add('critical', 'BAD_DATES', `Départ #${di + 1} (${d.depart} -> ${d.retour}) : retour avant départ.`);
+          else if (durN > 0 && diff !== durN && !Array.isArray(d.cityStaysOverride)) {
+            add('warn', 'DEP_SPAN', `Départ #${di + 1} (${d.depart} -> ${d.retour}) = ${diff} nuits vs ${durN} N${isNat ? ' (ex: trajet de nuit)' : ''}.`);
+          }
+        }
+      });
+      // Check flights IATA codes when flight pack
+      const usesFlight = (p.pricingMode !== 'Sans vol') && (!isNat || p.nationalTransport?.transportType === 'vol_domestique' || p.nationalTransport?.transportType === 'combine');
+      if (usesFlight && p.flights?.aller) {
+        const fr = String(p.flights.aller.from || '').trim(), to = String(p.flights.aller.to || '').trim();
+        if (!/^[A-Z]{3}$/i.test(fr) || !/^[A-Z]{3}$/i.test(to)) {
+          add('warn', 'BAD_IATA', `Codes IATA vol invalides : ${fr || '?'} -> ${to || '?'}`);
+        }
+        if (isNat && [fr, to].some(code => code && !['CMN','AGA','RAK','TNG','RBA','FEZ','OUD','NDR','VIL','EUN','OZZ','ERH','ESU','AHU','TTU'].includes(code.toUpperCase()))) {
+          add('critical', 'FOREIGN_FLIGHT', `Aéroport hors Maroc dans pack National : ${fr}->${to}`);
+        }
+      }
+      // Check tariffs, Single >= Double, B2B commission < Double, and Margin vs Cost
+      const grid = Array.isArray(p.hotelGrid) ? p.hotelGrid : [];
+      if (!grid.length && !isOmra && p.pricingMode !== 'Sans hôtel') {
+        add('warn', 'NO_HOTELS', 'Aucune ligne tarifaire / hôtel configurée.');
+      }
+      let minDouble = Infinity;
+      grid.forEach((h, hi) => {
+        const dbl = Number(h.double) || 0, sgl = Number(h.single) || 0;
+        if (dbl <= 0) add('warn', 'ZERO_DOUBLE', `Hôtel #${hi + 1} (${h.name || '—'}) : tarif Double manquant ou nul.`);
+        else if (dbl < minDouble) minDouble = dbl;
+        if (p.roomCols?.single !== false && sgl > 0 && dbl > 0 && sgl < dbl) {
+          add('warn', 'SGL_LT_DBL', `Hôtel #${hi + 1} (${h.name || '—'}) : Single (${sgl}) < Double (${dbl}).`);
+        }
+        let costPax = Number(h.costHotel) || 0;
+        if (typeof recalcPackHotelRoomCosts === 'function' && h.roomBuyCosts && Object.keys(h.roomBuyCosts).length) {
+          const tmpH = JSON.parse(JSON.stringify(h));
+          const tmpP = { durationNights: durN || 1, hotelGrid: [tmpH] };
+          recalcPackHotelRoomCosts(tmpP, 0);
+          costPax = Number(tmpH.roomBuyPaxMad?.double) || costPax;
+        }
+        if (dbl > 0 && costPax > dbl) {
+          add('critical', 'NEGATIVE_MARGIN', `Hôtel #${hi + 1} (${h.name || '—'}) : coût hôtel (${Math.round(costPax)} MAD) > prix vente Double (${dbl} MAD).`);
+        }
+      });
+      if (minDouble < Infinity && p.openToB2B !== false) {
+        const commMad = p.b2bCommMode === 'percent' ? Math.round((minDouble * (Number(p.b2bCommValue) || 0)) / 100) : (Number(p.b2bCommValue) || 0);
+        if (commMad >= minDouble) add('critical', 'COMM_GT_PRICE', `Commission B2B (${commMad} MAD) >= prix public (${minDouble} MAD).`);
+      }
+      return {
+        issues,
+        criticalCount: issues.filter(x => x.severity === 'critical').length,
+        warnCount: issues.filter(x => x.severity === 'warn').length
+      };
+    }
+
+    function auditAllCrmPacks() {
+      const rows = (state.packs || []).map(p => ({ id: p.id, name: p.name, cat: p.cat, dest: p.dest, ...auditPackCoherence(p) }));
+      return {
+        totalPacks: rows.length,
+        totalCritical: rows.reduce((s, r) => s + r.criticalCount, 0),
+        totalWarn: rows.reduce((s, r) => s + r.warnCount, 0),
+        rows
+      };
+    }
+
+    function openAllPacksLogicAuditModal() {
+      const rep = auditAllCrmPacks();
+      const body = `
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-[10px] font-bold text-slate-500 uppercase">Packages audités</div>
+              <div class="text-xl font-extrabold text-[#16325C]">${rep.totalPacks}</div>
+            </div>
+            <div class="p-3 rounded-xl ${rep.totalCritical ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'} border text-center">
+              <div class="text-[10px] font-bold uppercase ${rep.totalCritical ? 'text-rose-700' : 'text-emerald-700'}">Erreurs critiques</div>
+              <div class="text-xl font-extrabold ${rep.totalCritical ? 'text-rose-800' : 'text-emerald-800'}">${rep.totalCritical}</div>
+            </div>
+            <div class="p-3 rounded-xl ${rep.totalWarn ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'} border text-center">
+              <div class="text-[10px] font-bold uppercase ${rep.totalWarn ? 'text-amber-700' : 'text-emerald-700'}">Avertissements</div>
+              <div class="text-xl font-extrabold ${rep.totalWarn ? 'text-amber-800' : 'text-emerald-800'}">${rep.totalWarn}</div>
+            </div>
+          </div>
+          <div class="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+            ${rep.rows.map(r => `
+              <div class="p-3 rounded-xl border ${r.criticalCount ? 'border-rose-300 bg-rose-50/40' : (r.warnCount ? 'border-amber-200 bg-amber-50/30' : 'border-emerald-200 bg-emerald-50/30')}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="font-extrabold text-slate-900">${escapeHtml(r.name)}</div>
+                    <div class="text-[10px] text-slate-500">${escapeHtml(r.cat || '')} · Destination: <b>${escapeHtml(r.dest || '—')}</b></div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${r.criticalCount ? `<span class="badge bg-rose-100 text-rose-800 border border-rose-300 text-[10px]">${r.criticalCount} critique(s)</span>` : ''}
+                    ${r.warnCount ? `<span class="badge bg-amber-100 text-amber-800 border border-amber-300 text-[10px]">${r.warnCount} alerte(s)</span>` : ''}
+                    ${!r.criticalCount && !r.warnCount ? `<span class="badge bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px]">Conforme</span>` : ''}
+                    <button type="button" onclick="closeModal(); openNewPackModal(${r.id})" class="btn-secondary py-1 px-2 text-[10px]">Corriger</button>
+                  </div>
+                </div>
+                ${r.issues.length ? `<ul class="mt-2 space-y-1 text-[10.5px] text-slate-700">${r.issues.map(it => `<li class="${it.severity==='critical'?'text-rose-800 font-bold':'text-amber-900'}">[${it.severity==='critical'?'CRITIQUE':'INFO'}] ${escapeHtml(it.msg)}</li>`).join('')}</ul>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+      openModal('Audit Logique Global des Packages (Expert CRM)', body, `<button type="button" onclick="closeModal()" class="btn-primary">Fermer</button>`, 'modal-xl');
+    }
+
     function setPackCategory(cat) {
       if (!_packDraft) return;
+      const prevCat = _packDraft.cat;
       _packDraft.cat = cat;
       const allowed = getDestinationsForPackCategory(cat);
-      if (_packDraft.dest && !allowed.some(d => String(d.code || '') === String(_packDraft.dest))) {
-        _packDraft.dest = '';
-        _packDraft.cities = [];
+      if (prevCat !== cat || (_packDraft.dest && !allowed.some(d => String(d.code || '') === String(_packDraft.dest)))) {
+        if (!_packDraft.dest || !allowed.some(d => String(d.code || '') === String(_packDraft.dest))) {
+          _packDraft.dest = '';
+          _packDraft.cities = [];
+          _packDraft.cityHotels = {};
+          _packDraft.hotelGrid = [];
+          _packDraft.excursions = [];
+          _packDraft.visaConfigs = [];
+          _packDraft.dmcItems = [];
+          delete _packDraft.flights;
+        }
       }
       if (cat === 'Packs Nationaux') {
+        ensureMoroccoNationalDbSeed();
         ensureNationalTransportDefaults(_packDraft);
+        sanitizePackByCategory(_packDraft);
       }
       renderPackEditorModal();
     }
@@ -50277,8 +51151,17 @@ function doPost(e) {
       _packDraft.destList = [c];
       const allowedCities = getAllowedCitiesForPackDest(c);
       if (allowedCities.length) {
-        const nTotal = Number(_packDraft.durationNights) || 7;
-        _packDraft.cities = allowedCities.map(ci => ({ city: canonicalCityName(ci), nights: Math.max(1, Math.round(nTotal / allowedCities.length)) }));
+        const nTotal = Math.max(1, Number(_packDraft.durationNights) || (_packDraft.cat === 'Packs Nationaux' ? 2 : 7));
+        _packDraft.durationNights = nTotal;
+        const maxOv = Math.min(allowedCities.length, nTotal);
+        const base = maxOv > 0 ? Math.floor(nTotal / maxOv) : 0;
+        let rem = nTotal - base * maxOv;
+        _packDraft.cities = allowedCities.map((ci, idx) => {
+          if (idx >= maxOv) return { city: canonicalCityName(ci), stayType: 'passage', nights: 0 };
+          const alloc = base + (rem > 0 ? 1 : 0);
+          if (rem > 0) rem--;
+          return { city: canonicalCityName(ci), stayType: 'nuitee', nights: alloc };
+        });
       } else {
         _packDraft.cities = [];
       }
@@ -50523,8 +51406,10 @@ function doPost(e) {
       const _homeCo = getAgencyHomeCountry();
       const _ntState = p.cat === 'Packs Nationaux' ? ensureNationalTransportDefaults(p) : null;
       const _natType = _ntState ? _ntState.transportType : 'vol_domestique';
-      const packHasFlights = p.cat !== 'Packs Nationaux' || _natType === 'vol_domestique' || _natType === 'combine';
+      const packHasFlights = (p.pricingMode !== 'Sans vol') && (p.cat !== 'Packs Nationaux' || _natType === 'vol_domestique' || _natType === 'combine');
+      const packHasHotels = (p.pricingMode !== 'Sans hôtel');
       const packHasTerrestre = p.cat === 'Packs Nationaux' && (_natType === 'terrestre' || _natType === 'combine');
+      const _packAudit = typeof auditPackCoherence === 'function' ? auditPackCoherence(p) : { issues: [], criticalCount: 0, warnCount: 0 };
       const _rawAllowedHotels = p.dest ? getHotelsForDestinations([p.dest], true) : [];
       const packAllowedHotels = p.cat === 'Packs Nationaux'
         ? _rawAllowedHotels.filter(h => String(h.country || getCountryForCity(h.city) || '').toUpperCase() === _homeCo || isHomeCountryCity(h.city, _homeCo))
@@ -50541,6 +51426,15 @@ function doPost(e) {
               <span class="badge bg-emerald-50 text-emerald-700">${(p.departures||[]).length} départ(s)</span>
             </div>
           </div>
+          ${_packAudit.issues.length ? `
+            <div class="px-3 py-2 rounded-xl border ${_packAudit.criticalCount ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900'} text-[10.5px] space-y-1">
+              <div class="font-extrabold flex items-center justify-between gap-2">
+                <span>Contrôle Cohérence Pack (${_packAudit.criticalCount} critique(s) · ${_packAudit.warnCount} alerte(s))</span>
+                <button type="button" onclick="openAllPacksLogicAuditModal()" class="underline font-bold">Voir audit global</button>
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-0.5">${_packAudit.issues.slice(0, 4).map(it => `<span class="${it.severity==='critical'?'font-bold':''}">- ${escapeHtml(it.msg)}</span>`).join('')}${_packAudit.issues.length > 4 ? `<span>(+${_packAudit.issues.length - 4} autre(s))</span>` : ''}</div>
+            </div>
+          ` : ''}
           ${renderPackExploitationEditorCard(p)}
           <!-- 1. TYPE DE PACK -->
           <div class="space-y-1.5">
@@ -50705,9 +51599,24 @@ function doPost(e) {
 
               <!-- Villes / Étapes par ordre (toujours affiché dès qu'une destination est choisie, avec ou sans visa) -->
               ${p.dest ? `
+                ${(() => {
+                const _sumCityN = (p.cities || []).reduce((s, cx) => s + (cx.stayType === 'passage' ? 0 : Math.max(0, Number(cx.nights) || 0)), 0);
+                const _targetDurN = Math.max(1, Number(p.durationNights) || 1);
+                const _nMatch = _sumCityN === _targetDurN;
+                return `
                 <div class="sm:col-span-12">
-                  <div class="flex items-center justify-between gap-2 mb-1">
-                    <label class="text-[10px] font-bold text-slate-500">Villes / Étapes par ordre (uniquement les villes de ${escapeHtml(p.dest)} — Glisser-déposer pour réordonner · répétition autorisée)</label>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label class="text-[10px] font-bold text-slate-500">Villes / Étapes (${escapeHtml(p.dest)}) — Glisser-déposer</label>
+                      <span class="badge ${_nMatch ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-900 border border-amber-300'} text-[10px] font-bold">Total nuitées étapes : ${_sumCityN} / ${_targetDurN} nuits</span>
+                      ${!_nMatch ? `<button type="button" onclick="alignPackCityNightsToDuration()" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold">Aligner durée</button>` : ''}
+                      ${p.cat === 'Packs Nationaux' ? `
+                        <select onchange="_packDraft.nationalHotelMode=this.value; renderPackEditorModal()" class="crm-input py-0.5 px-2 text-[10px] font-bold bg-white border-teal-200 text-teal-900" title="Mode Hébergement Circuit">
+                          <option value="multi_step" ${p.nationalHotelMode!=='single_base'?'selected':''}>Multi-hôtels par étape</option>
+                          <option value="single_base" ${p.nationalHotelMode==='single_base'?'selected':''}>Hôtel de base unique</option>
+                        </select>
+                      ` : ''}
+                    </div>
                     <div class="flex items-center gap-1.5">
                       <button type="button" onclick="addPackCityRow()" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10.5px] font-bold">+ Ajouter une étape</button>
                       <button type="button" onclick="addCustomCityEtapePrompt()" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10.5px] font-bold">+ Étape hors dest.</button>
@@ -50760,10 +51669,11 @@ function doPost(e) {
                       }).join('');
                     })()}
                   </div>
-                </div>
+                </div>`;
+                })()}
 
                 <!-- Hôtels retenus par ville (1 ou plusieurs par ville — Filtre strict DB) -->
-                <div class="sm:col-span-12 space-y-2">
+                <div class="sm:col-span-12 space-y-2 ${packHasHotels ? '' : 'hidden'}">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <label class="text-[10.5px] font-extrabold text-slate-800">Hôtels retenus par ville (1 ou plusieurs par ville — Filtre strict DB)</label>
                     <button type="button" onclick="_showQuickAddHotel=!_showQuickAddHotel; renderPackEditorModal()" class="text-[10px] font-bold text-blue-700 hover:underline">+ Créer un hôtel (DB)</button>
@@ -51166,44 +52076,59 @@ function doPost(e) {
             ${packHasTerrestre ? (() => {
               const nt = ensureNationalTransportDefaults(p);
               const groups = nt.departureGroups || [];
+              const multiAxis = Boolean(nt.multiAxisMode);
+              const displayedGroups = multiAxis ? groups.map((g, i) => ({ g, i })) : groups.slice(0, 1).map((g, i) => ({ g, i }));
               const collabAgOpts = (state.agences || []).map(a => a.name).filter(Boolean);
               const pickupRegions = ensurePickupRegionsDb();
               return `
                 <div class="p-3.5 rounded-xl bg-teal-50/50 border border-teal-200 space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div class="space-y-1">
                       <div class="font-extrabold text-teal-950 flex items-center gap-2">
                         <span class="w-5 h-5 rounded-full bg-teal-700 text-white inline-flex items-center justify-center"><i data-lucide="bus" class="w-3 h-3"></i></span>
-                        <span>Groupes de Départ, Véhicules &amp; Ramassages (National — ${escapeHtml(getAgencyHomeCountry())})</span>
+                        <span>Flotte, Guides &amp; Ramassages (National — ${escapeHtml(getAgencyHomeCountry())})</span>
                       </div>
-                      <div class="text-[10.5px] text-teal-900/80">Une même destination peut avoir plusieurs groupes de départ (ex : Départ 1 Agadir+Marrakech, Départ 2 Casa+Rabat, Départ 3 Fès+Meknès), chacun avec son véhicule, son tarif et son quota B2B.</div>
+                      <div class="text-[10.5px] text-teal-900/80">${multiAxis ? 'Mode Multi-Axes actif : chaque région possède son bus, ses guides, ses ramassages et son ajustement tarifaire.' : 'Mode Standard : une flotte commune liée automatiquement au stock de chaque date ci-dessous.'}</div>
                     </div>
-                    <button type="button" onclick="addNationalDepartureGroup()" class="px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold whitespace-nowrap">+ Ajouter un groupe de départ</button>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <div class="inline-flex rounded-lg border border-teal-300 bg-white overflow-hidden text-[10.5px] font-bold">
+                        <button type="button" onclick="setNationalMultiAxisMode(false)" class="px-2.5 py-1 ${!multiAxis ? 'bg-teal-700 text-white' : 'text-teal-900 hover:bg-teal-50'}">Standard (1 flotte)</button>
+                        <button type="button" onclick="setNationalMultiAxisMode(true)" class="px-2.5 py-1 ${multiAxis ? 'bg-teal-700 text-white' : 'text-teal-900 hover:bg-teal-50'}">Multi-Axes</button>
+                      </div>
+                      ${multiAxis ? `<button type="button" onclick="addNationalDepartureGroup()" class="px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold whitespace-nowrap">+ Ajouter un axe</button>` : ''}
+                    </div>
                   </div>
                   <div class="space-y-2.5">
-                    ${groups.map((grp, gIdx) => {
+                    ${displayedGroups.map(({ g: grp, i: gIdx }) => {
+                      const fInfo = computeNationalFleetCapacity(grp, p);
                       const st = getNationalGroupStats(p.name, grp.id);
-                      const cap = Math.max(1, Number(grp.capacity) || 51);
+                      const cap = Math.max(0, fInfo.sellableCapacity);
                       const rem = Math.max(0, cap - st.total);
-                      const fillPct = Math.min(100, Math.round((st.total / cap) * 100));
+                      const fillPct = cap > 0 ? Math.min(100, Math.round((st.total / cap) * 100)) : 100;
                       return `
                         <div class="p-3 rounded-xl bg-white border border-teal-200 space-y-2">
                           <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
                             <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-                              <span class="px-1.5 py-0.5 rounded bg-teal-700 text-white text-[10px] font-extrabold">G${gIdx + 1}</span>
+                              <span class="px-1.5 py-0.5 rounded bg-teal-700 text-white text-[10px] font-extrabold">${multiAxis ? 'AXE ' + (gIdx + 1) : 'FLOTTE'}</span>
                               <input value="${escapeHtml(grp.name || '')}" oninput="ensureNationalDepartureGroups(_packDraft)[${gIdx}].name=this.value" placeholder="Ex: Départ Agadir + Marrakech" class="crm-input py-1 text-xs font-extrabold flex-1" />
                             </div>
                             <div class="flex items-center gap-2 text-[10.5px]">
-                              <span class="badge bg-teal-50 text-teal-900 border border-teal-200 font-bold">B2C: ${st.b2c} · B2B: ${st.b2b} · Reste: <b>${rem}/${cap}</b></span>
-                              ${groups.length > 1 ? `<button type="button" onclick="removeNationalDepartureGroup(${gIdx})" class="text-rose-600 font-bold hover:underline">Retirer</button>` : ''}
+                              <span class="badge bg-teal-50 text-teal-900 border border-teal-200 font-bold">B2C: ${st.b2c} · B2B: ${st.b2b} · Reste: <b>${rem}/${cap}</b> vendables</span>
+                              ${multiAxis && groups.length > 1 ? `<button type="button" onclick="removeNationalDepartureGroup(${gIdx})" class="text-rose-600 font-bold hover:underline">Retirer</button>` : ''}
                             </div>
                           </div>
                           <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${fillPct>=90?'bg-rose-500':(fillPct>=60?'bg-amber-500':'bg-teal-600')}" style="width:${fillPct}%"></div></div>
                           <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
                             <div class="sm:col-span-12 space-y-1.5">
-                              <div class="flex flex-wrap items-center justify-between gap-1.5">
-                                <span class="text-[10px] font-extrabold text-teal-900">Flotte modifiable (Type × Quantité × Places) — Total : ${ensureGroupVehicles(grp).length} véhicule(s) / ${cap} places</span>
-                                <button type="button" onclick="addNationalVehicleLine(${gIdx})" class="px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-[10px] font-bold">+ Ajouter un type de véhicule</button>
+                              <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[10px] font-extrabold text-teal-900">Flotte : ${ensureGroupVehicles(grp).length} véhicule(s) · <b>${fInfo.grossCapacity}</b> pl. brutes − <b>${fInfo.guidesCount}</b> guide(s) = <span class="px-1.5 py-0.5 rounded bg-teal-700 text-white">${fInfo.sellableCapacity} Places Vendables Clients</span></span>
+                                <div class="flex items-center gap-2">
+                                  <label class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                                    <span>Guides / Staff :</span>
+                                    <input type="number" min="0" max="${fInfo.grossCapacity || 90}" value="${fInfo.guidesCount}" onchange="setNationalGroupGuidesCount(${gIdx}, this.value)" class="w-12 py-0.5 px-1 text-center font-mono font-bold bg-white border border-amber-300 rounded text-[10.5px]" />
+                                  </label>
+                                  <button type="button" onclick="addNationalVehicleLine(${gIdx})" class="px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-[10px] font-bold">+ Ajouter véhicule</button>
+                                </div>
                               </div>
                               <div class="space-y-1">
                                 ${(grp.vehicleLines || []).map((ln, lIdx) => `
@@ -51249,7 +52174,7 @@ function doPost(e) {
                               <div class="flex flex-wrap gap-1">
                                 ${pickupRegions.map(reg => {
                                   const on = reg.points.every(pt => (grp.pickupCities || []).includes(pt));
-                                  return `<button type="button" onclick="toggleNationalRegionPoints(${gIdx}, '${reg.id}')" class="px-2 py-0.5 rounded border text-[9.5px] font-bold transition ${on ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-teal-900 border-teal-200 hover:bg-teal-50'}">${on ? '✓ ' : '+ '}${escapeHtml(reg.name)}</button>`;
+                                  return `<button type="button" onclick="toggleNationalRegionPoints(${gIdx}, '${reg.id}')" class="px-2 py-0.5 rounded border text-[9.5px] font-bold transition ${on ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-teal-900 border-teal-200 hover:bg-teal-50'}">${on ? '[OK] ' : '+ '}${escapeHtml(reg.name)}</button>`;
                                 }).join('')}
                               </div>
                               <div class="flex gap-1">
@@ -51349,11 +52274,23 @@ function doPost(e) {
                         <select onchange="_packDraft.departures[${idx}].status=this.value" class="crm-input w-24 py-1 text-[10px] font-bold bg-white">
                           ${['Ouvert','Sur demande','Complet','Fermé'].map(st => `<option value="${st}" ${(d.status||'Ouvert')===st?'selected':''}>${st}</option>`).join('')}
                         </select>
-                        <select onchange="_packDraft.departures[${idx}].allotmentMode=this.value; renderPackEditorModal()" class="crm-input w-20 py-1 text-[10px] bg-white" title="Stock">
-                          <option value="unlimited" ${d.allotmentMode==='unlimited'?'selected':''}>Illimité</option>
-                          <option value="limited" ${d.allotmentMode==='limited'?'selected':''}>Limité</option>
-                        </select>
-                        ${d.allotmentMode==='limited' ? `<input type="number" value="${d.seatCap||20}" oninput="_packDraft.departures[${idx}].seatCap=Number(this.value)||0" class="crm-input w-16 min-w-[60px] py-1 px-2 text-xs font-bold bg-white text-center" title="Places" />` : ''}
+                        ${packHasTerrestre ? (() => {
+                          const _ntD = ensureNationalTransportDefaults(p);
+                          const _actG = _ntD.multiAxisMode ? _ntD.departureGroups : _ntD.departureGroups.slice(0, 1);
+                          const _gSum = _actG.reduce((a, gx) => {
+                            const f = computeNationalFleetCapacity(gx, p, d);
+                            return { gross: a.gross + f.grossCapacity, guides: a.guides + f.guidesCount, sell: a.sell + f.sellableCapacity };
+                          }, { gross: 0, guides: 0, sell: 0 });
+                          const _ovOn = Boolean(d.fleetOverride && d.fleetOverride.enabled);
+                          return `<span class="badge ${_ovOn ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-teal-50 text-teal-900 border-teal-200'} border text-[10px] font-bold">${_gSum.sell} pl. vendables (${_gSum.gross} pl. - ${_gSum.guides} guide${_gSum.guides>1?'s':''})</span>
+                            <button type="button" onclick="toggleNationalDepFleetOverride(${idx}, ${!_ovOn})" class="px-2 py-0.5 rounded border text-[9.5px] font-bold ${_ovOn ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-teal-900 border-teal-200 hover:bg-teal-50'}">${_ovOn ? 'Retirer exception flotte' : 'Exception flotte / guides'}</button>`;
+                        })() : `
+                          <select onchange="_packDraft.departures[${idx}].allotmentMode=this.value; renderPackEditorModal()" class="crm-input w-20 py-1 text-[10px] bg-white" title="Stock">
+                            <option value="unlimited" ${d.allotmentMode==='unlimited'?'selected':''}>Illimité</option>
+                            <option value="limited" ${d.allotmentMode==='limited'?'selected':''}>Limité</option>
+                          </select>
+                          ${d.allotmentMode==='limited' ? `<input type="number" value="${d.seatCap||20}" oninput="_packDraft.departures[${idx}].seatCap=Number(this.value)||0" class="crm-input w-16 min-w-[60px] py-1 px-2 text-xs font-bold bg-white text-center" title="Places" />` : ''}
+                        `}
                         <div class="ml-auto flex items-center gap-1.5">
                           ${packHasFlights
                             ? `<span class="badge ${hasFlExc ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-sky-50 text-sky-800 border border-sky-200'} text-[9.5px] font-bold">${hasFlExc ? 'Exception' : 'Std.'} · ${escapeHtml(effFl.aller.from)}→${escapeHtml(effFl.aller.to)} · ${escapeHtml(bi.shortLabel)}</span>
@@ -51362,6 +52299,21 @@ function doPost(e) {
                           <button type="button" onclick="removePackDepartureRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5" title="Supprimer date">×</button>
                         </div>
                       </div>
+                      ${packHasTerrestre && d.fleetOverride && d.fleetOverride.enabled ? `
+                        <div class="p-2 rounded-lg bg-amber-50/70 border border-amber-200 flex flex-wrap items-center gap-2 text-[10px]">
+                          <span class="font-extrabold text-amber-950">Exception flotte (${escapeHtml(d.depart)}) :</span>
+                          ${(d.fleetOverride.vehicleLines || []).map((ln, li) => `
+                            <span class="inline-flex items-center gap-1 bg-white px-2 py-1 rounded border border-amber-200">
+                              <input value="${escapeHtml(ln.type || '')}" onchange="updateNationalDepFleetOverride(${idx}, 'type', this.value, ${li})" class="w-32 text-[10px] font-bold outline-none" />
+                              <input type="number" min="1" value="${ln.qty||1}" onchange="updateNationalDepFleetOverride(${idx}, 'qty', this.value, ${li})" class="w-10 text-center font-mono font-bold border border-slate-200 rounded" />×
+                              <input type="number" min="1" value="${ln.seats||17}" onchange="updateNationalDepFleetOverride(${idx}, 'seats', this.value, ${li})" class="w-12 text-center font-mono font-bold border border-slate-200 rounded" />pl.
+                            </span>
+                          `).join('')}
+                          <label class="inline-flex items-center gap-1 font-bold text-amber-900">Guides:
+                            <input type="number" min="0" value="${d.fleetOverride.guidesCount ?? 1}" onchange="updateNationalDepFleetOverride(${idx}, 'guidesCount', this.value)" class="w-12 text-center font-mono font-bold bg-white border border-amber-300 rounded px-1 py-0.5" />
+                          </label>
+                        </div>
+                      ` : ''}
 
                       <!-- Résumé compact des nuitées (villes de passage masquées ; détail sur clic Cas spécial) -->
                       ${(() => {
@@ -51419,8 +52371,8 @@ function doPost(e) {
             <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div class="font-extrabold text-slate-900">Tarifs de cette période</div>
-                  <div class="text-[11px] text-slate-500">Sélectionnez un hôtel ci-dessous pour renseigner ses tarifs (haut) et commissions B2B (bas) par date.</div>
+                  <div class="font-extrabold text-slate-900">${packHasHotels ? 'Tarifs de cette période' : 'Tarifs Prestation Terrestre (Sans hébergement)'}</div>
+                  <div class="text-[11px] text-slate-500">${packHasHotels ? 'Sélectionnez un hôtel ci-dessous pour renseigner ses tarifs (haut) et commissions B2B (bas) par date.' : 'Mode Sans hôtel actif : renseignez vos tarifs prestation terrestre par date.'}</div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <select onchange="_packDraft.rateMode=this.value; renderPackEditorModal()" class="crm-input py-1 text-[11px] font-semibold bg-slate-50">
@@ -51456,7 +52408,7 @@ function doPost(e) {
 
               <!-- Active Hotel DB Binding Bar (Simple or Multi-City Combo + Repas à cocher + Coût) -->
               ${activeH ? (() => {
-                const distinctCities = getPackDmcCityOptions(p);
+                const distinctCities = getPackOvernightCities(p);
                 const isMultiCityPack = distinctCities.length > 1;
                 const cityHotelOpts = (cityName, selId) => {
                   const chosenIds = Array.isArray(p.cityHotels?.[cityName]) && p.cityHotels[cityName].length ? p.cityHotels[cityName].map(Number) : null;
@@ -51464,10 +52416,7 @@ function doPost(e) {
                   const list = chosenIds ? strictList.filter(hc => chosenIds.includes(hc.id)) : strictList;
                   const pool = list.length ? list : strictList;
                   if (!pool.length) return `<option value="">Aucun hôtel DB (${escapeHtml(cityName)})</option>`;
-                  const selExists = pool.some(hc => hc.id === Number(selId));
-                  const extraSel = (!selExists && selId) ? state.hotelsCatalog.find(hc => hc.id === Number(selId)) : null;
-                  return (extraSel ? `<option value="${extraSel.id}" selected>${escapeHtml(extraSel.name)} (${escapeHtml(extraSel.city)} • ${escapeHtml(extraSel.stars)})</option>` : '') +
-                    pool.map(hc => `<option value="${hc.id}" ${Number(selId)===hc.id?'selected':''}>${escapeHtml(hc.name)} (${escapeHtml(hc.stars)})</option>`).join('');
+                  return pool.map(hc => `<option value="${hc.id}" ${Number(selId)===hc.id?'selected':''}>${escapeHtml(hc.name)} (${escapeHtml(hc.stars)})</option>`).join('');
                 };
                 return `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -51517,9 +52466,24 @@ function doPost(e) {
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-3 pt-1.5 border-t border-slate-200/70">
-                    <div class="flex items-center gap-1">
-                      <span class="text-[10px] font-bold text-amber-800">Coût Hôtel:</span>
-                      <input type="number" value="${activeH.costHotel||0}" oninput="_packDraft.hotelGrid[${_packActiveHotelIdx}].costHotel=Number(this.value)||0" class="crm-input w-20 py-1 bg-amber-50/40 border-amber-200 font-mono text-[11px] font-bold" />
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] font-bold text-amber-900">Achat Hôtel :</span>
+                      <select onchange="_packDraft.hotelGrid[${_packActiveHotelIdx}].costChannel=this.value; renderPackEditorModal()" class="crm-input py-1 px-1.5 bg-amber-50/50 border-amber-200 text-[10px] font-bold">
+                        <option value="via_dmc" ${(activeH.costChannel||'via_dmc')==='via_dmc'?'selected':''}>Via DMC</option>
+                        <option value="direct_hotel" ${activeH.costChannel==='direct_hotel'?'selected':''}>Direct Hôtel (Sans interméd.)</option>
+                        <option value="separate_dmc" ${activeH.costChannel==='separate_dmc'?'selected':''}>Fournisseur dédié</option>
+                      </select>
+                      <select onchange="_packDraft.hotelGrid[${_packActiveHotelIdx}].costBasis=this.value; recalcPackHotelRoomCosts(_packDraft, _packActiveHotelIdx); renderPackEditorModal()" class="crm-input py-1 px-1.5 bg-white border-amber-200 text-[10px] font-semibold">
+                        <option value="pax_stay" ${(activeH.costBasis||'pax_stay')==='pax_stay'?'selected':''}>Par Pax / Séjour</option>
+                        <option value="pax_night" ${activeH.costBasis==='pax_night'?'selected':''}>Par Pax / Nuit</option>
+                        <option value="room_stay" ${activeH.costBasis==='room_stay'?'selected':''}>Par Chambre / Séjour</option>
+                        <option value="room_night" ${activeH.costBasis==='room_night'?'selected':''}>Par Chambre / Nuit</option>
+                      </select>
+                      <select onchange="_packDraft.hotelGrid[${_packActiveHotelIdx}].costCurrency=this.value; recalcPackHotelRoomCosts(_packDraft, _packActiveHotelIdx); renderPackEditorModal()" class="crm-input py-1 px-1 bg-white border-amber-200 text-[10px] font-mono font-bold">
+                        ${DMC_CURRENCIES.map(c => `<option value="${c}" ${(activeH.costCurrency||'MAD')===c?'selected':''}>${c}</option>`).join('')}
+                      </select>
+                      <button type="button" onclick="syncPackHotelBuyCostsFromDmc(${_packActiveHotelIdx})" class="px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[9.5px] font-bold" title="Importer les coûts depuis le bloc DMC / Hôtel Direct">Sync DMC</button>
+                      <span class="badge bg-amber-100 text-amber-900 font-mono font-bold text-[10px]" title="Coût moyen par pax (Double / Séjour)">DBL: ${fmtMad(activeH.costHotel||0)}/pax</span>
                     </div>
                     <div class="flex items-center gap-1">
                       <span class="text-[10px] font-bold text-rose-800">Deadline :</span>
@@ -51546,6 +52510,30 @@ function doPost(e) {
                     </div>
                     <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer ml-auto"><input type="checkbox" ${activeH.allowSimilar?'checked':''} onchange="togglePackHotelSimilar(${_packActiveHotelIdx},this.checked)" /> ou sim.</label>
                   </div>
+                  ${(() => {
+                    const cb = activeH.costBasis || 'pax_stay';
+                    const cc = activeH.costCurrency || 'MAD';
+                    const rbc = activeH.roomBuyCosts || {};
+                    const rbm = activeH.roomBuyPaxMad || {};
+                    const nPack = Math.max(1, Number(p.durationNights) || 1);
+                    const isRoomB = cb.startsWith('room_');
+                    const isNightB = cb.endsWith('_night');
+                    return `
+                    <div class="pt-1.5 border-t border-amber-200/70">
+                      <div class="text-[9.5px] font-bold text-amber-900 mb-1">Coût d'achat par type de chambre (${isRoomB ? 'PAR CHAMBRE' : 'PAR PAX'} · ${isNightB ? `PAR NUIT × ${nPack} n.` : 'TOTAL SÉJOUR'} · ${escapeHtml(cc)})</div>
+                      <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-8 gap-1.5">
+                        ${p.roomCats.map(rc => {
+                          const val = rbc[rc.key] !== undefined ? rbc[rc.key] : (rc.key === 'double' ? (Number(activeH.costHotel)||0) : 0);
+                          const paxMad = rbm[rc.key] !== undefined ? rbm[rc.key] : (rc.key === 'double' ? (Number(activeH.costHotel)||0) : 0);
+                          return `<div class="bg-amber-50/40 border border-amber-200/80 rounded-lg p-1">
+                            <label class="text-[8.5px] font-extrabold text-amber-900 block truncate">${escapeHtml(rc.label)}</label>
+                            <input type="number" min="0" step="any" value="${val}" onchange="setPackHotelRoomBuyCost(${_packActiveHotelIdx}, '${rc.key}', this.value)" class="crm-input w-full py-0.5 px-1 bg-white font-mono text-[10.5px] font-bold text-right" />
+                            <div class="text-[8.5px] font-mono text-amber-800 text-right truncate">${paxMad > 0 ? paxMad.toLocaleString('fr-FR') + ' DH/p' : '—'}</div>
+                          </div>`;
+                        }).join('')}
+                      </div>
+                    </div>`;
+                  })()}
                 </div>`;
               })() + ((p.sources?.b2bReseller || p.sources?.b2bPartner) ? (() => {
                 const hasRev = Boolean(p.sources?.b2bReseller);
@@ -52327,6 +53315,58 @@ function doPost(e) {
         showToast("Mode Revente : veuillez sélectionner l'agence fournisseur partenaire.", 'warn');
         return;
       }
+      if (typeof sanitizePackByCategory === 'function') sanitizePackByCategory(_packDraft);
+      if (_packDraft.cat === 'Packs Omra / Hajj' && Array.isArray(_packDraft.omraDepartures) && _packDraft.omraDepartures.length) {
+        _packDraft.departures = _packDraft.omraDepartures.map((od, oi) => ({
+          id: od.id || (oi + 1),
+          depart: od.depart,
+          retour: od.retour,
+          airport: od.flights?.[0]?.from || 'CMN',
+          status: 'Ouvert',
+          allotmentMode: 'limited',
+          seatCap: 40,
+          staySplit: (od.cityStays || []).map(cs => `${cs.city} ${cs.nights}N`).join(' + ')
+        }));
+        if (!_packDraft.dateCellPrices || Array.isArray(_packDraft.dateCellPrices)) _packDraft.dateCellPrices = {};
+        const omraGrid = [];
+        const seenCombo = new Map();
+        _packDraft.omraDepartures.forEach(od => {
+          (od.packages || []).forEach(pk => {
+            const ids = Object.values(pk.hotels || {}).map(Number).filter(Boolean);
+            if (!ids.length) return;
+            const key = ids.join('-');
+            let hi = seenCombo.get(key);
+            if (hi === undefined) {
+              const hs = ids.map(id => (state.hotelsCatalog || []).find(x => x.id === id)).filter(Boolean);
+              hi = omraGrid.length;
+              seenCombo.set(key, hi);
+              omraGrid.push({
+                mode: hs.length > 1 ? 'combo' : 'simple',
+                hotelIds: ids,
+                allowSimilar: false,
+                name: hs.length ? hs.map(x => `${x.city} : ${x.name}`).join(' + ') : 'Combiné Omra',
+                stars: hs.length ? ((Math.max(...hs.map(x => parseInt(x.stars) || 4)) || 4) + '*') : '4*',
+                board: 'Petit-Déjeuner',
+                single: Number(pk.prices?.single) || 0,
+                double: Number(pk.prices?.double) || 0,
+                triple: Number(pk.prices?.triple) || 0,
+                quad: Number(pk.prices?.quad) || 0,
+                quint: Number(pk.prices?.quint) || 0,
+                enf4_11: Number(pk.prices?.enf4_11) || 0,
+                enf2_4: Number(pk.prices?.enf2_4) || 0,
+                bebe: Number(pk.prices?.bebe) || 0,
+                costHotel: 0,
+                unavailDates: []
+              });
+            }
+            ['single','double','triple','quad','quint','enf4_11','enf2_4','bebe'].forEach(ck => {
+              const pv = Number(pk.prices?.[ck]) || 0;
+              if (pv > 0 && od.depart) _packDraft.dateCellPrices[`${od.depart}__${hi}__${ck}`] = pv;
+            });
+          });
+        });
+        if (omraGrid.length) _packDraft.hotelGrid = omraGrid;
+      }
       if (typeof syncPackVisaConfigs === 'function') syncPackVisaConfigs(_packDraft);
       const gridDoubles = (_packDraft.hotelGrid || []).map(h => Number(h.double) || 999999);
       const omraDoubles = (_packDraft.cat === 'Packs Omra / Hajj' && Array.isArray(_packDraft.omraDepartures))
@@ -52370,7 +53410,7 @@ function doPost(e) {
       logAudit(`Package enregistré : ${_packDraft.name} (${_packDraft.dates} dates, ${_packDraft.hotels} hôtels)`);
       closeModal();
       if (dmcWarnings.length) {
-        showToast(`Package "${_packDraft.name}" enregistré (⚠ ${dmcWarnings.length} alerte(s) DMC : ${dmcWarnings[0].short})`, 'warn');
+        showToast(`Package "${_packDraft.name}" enregistré (Alerte: ${dmcWarnings.length} point(s) DMC — ${dmcWarnings[0].short})`, 'warn');
       } else {
         showToast(`Package "${_packDraft.name}" enregistré !`, 'success');
       }
