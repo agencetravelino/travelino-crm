@@ -9,13 +9,13 @@
 
 - **Statut actuel :** Prêt / Stable & synchronisé sur `main` (déployé sur GitHub Pages)
 - **Branche active :** `main`
-- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + CDP E-Ticket A4 PDF (`pages=1`, `8/8` checks OK, `ERRORS 0 []`)
+- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + unit test `ensureAcademyState()` (`19` vidéos OK)
 - **Commandes rapides Darija :**
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** Création de `CRM_GUIDE_GEMINI.md` (guide autonome complet d'architecture, 19 modules, flux métier bout-en-bout, dernières mises à jour `14ecf89` / `1a29982` / `098b39f`, état des 18 vidéos Academy `VID-01`..`VID-17` + écarts à mettre à jour/créer `VID-05 v2`, `VID-07 v2`, `VID-08 v2`, `VID-16 v2`, `VID-18 NEW` et brief voix-off Darija + FR pour Gemini).
-- **Prochaine étape exacte :** Attendre le retour de session Gemini (`HANDBACK GEMINI` ou nouveaux liens Drive de vidéos Academy) pour auditer, intégrer dans `getDefaultAcademyVideos()` et déployer (ou poursuivre un point de `## 3. Points en cours / TODO prioritaires`).
+- **Dernier travail effectué :** Mise à jour de **Travelino Academy V3** dans `index.html` : `getDefaultAcademyVideos()` mis à jour avec les **19 vidéos complètes v3 (Drive)** (`VID-01` à `VID-18`, incluant `VID-14A`, `VID-14B` et la nouvelle **`VID-18`** pour le module `website`) + `ensureAcademyState()` complété pour synchroniser `group`, `moduleId` et `lang` sur les entrées déjà présentes dans `localStorage` et ajouter `VID-18` si absente. Note mineure : le garde anti-suppression L42062 exclut encore `VID-01`..`VID-17` (`1[0-7]`) et pourra être élargi à `1[0-8]` sur demande.
+- **Prochaine étape exacte :** `main` est propre, vérifié et à jour. Attendre la prochaine demande de l'utilisateur (ex. élargir la garde de suppression `VID-18`, ou poursuivre un point de `## 3. Points en cours / TODO prioritaires`).
 
 ---
 
