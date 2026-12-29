@@ -1,12 +1,17 @@
 ---
 name: travelino-handoff
 description: >-
-  Saves clean checkpoints before Antigravity AI quota/solde runs out and resumes work seamlessly on another Antigravity account. Activate whenever the user says "وجد handoff", "سالي الصولد", "غادي نبدل الكونط", "كمل من handoff", "فين وصلنا", "كمل الخدمة", or asks to prepare/resume a multi-account handoff on travelino-crm.
+  Manages automatic post-task handoffs, proactive incremental wip/* checkpoints to prevent losing work when AI credits run out, and seamless multi-account resumes on travelino-crm. Activate automatically after every completed task, during multi-step/heavy tasks, or whenever the user says "وجد handoff", "PREPARE HANDOFF", "سالي الصولد", "غادي نبدل الكونط", "كمل من handoff", "فين وصلنا", "كمل الخدمة".
 ---
 
 # Travelino Multi-Account Antigravity Handoff
 
-Use this workflow whenever switching between Antigravity accounts on `/home/antigravity/agencetravelino/travelino-crm`.
+Use this workflow whenever working on or switching between Antigravity accounts on `/home/antigravity/agencetravelino/travelino-crm`.
+
+## Mode 0 — Automatic Post-Task & Anti-Quota-Cutoff Checkpoints (Always Active)
+
+- **After EVERY completed task (unprompted):** run `node /home/antigravity/agencetravelino/travelino-crm/scripts/verify.mjs` (add `--diff-emoji` if `index.html` was modified), update `PROJECT_STATUS.md` Section `0` (`Statut actuel`, `Branche active`, `Dernier travail effectué`, `Prochaine étape exacte`), commit, and push to `origin main`.
+- **During multi-step / heavy tasks (proactive low-credit protection):** because an agent cannot run tool calls after credits hit `0`, slice large tasks into small atomic phases (`Phase 1`, `Phase 2`...) and push an incremental checkpoint (`git checkout -B wip/<short-topic>` + `PROJECT_STATUS.md` Section `0` listing the exact remaining steps + `git push -u origin wip/<short-topic>`) after **each** phase — or immediately if quota/rate-limit friction appears or remaining work is large. Once all phases finish and pass `node scripts/verify.mjs --diff-emoji`, merge `wip/<short-topic>` into `main`, reset Section `0` to `Prêt / Stable sur main`, push `main`, and delete `origin/wip/<short-topic>`.
 
 ## Mode A — Prepare Handoff Before Switching Account (`وجد handoff` / low solde)
 

@@ -43,9 +43,10 @@ Guide auto-chargé par **Google Antigravity** à l'ouverture de chaque session (
   - Hébergé sur `https://agencetravelino.github.io/travelino-crm/` (build GitHub Pages `legacy` Jekyll — ne pas ajouter `.nojekyll` et éviter toute syntaxe Liquid dans les fichiers `.md`).
   - Ne jamais exposer ni commiter de vrais passeports/CIN/téléphones complets, de `buyPrice` dans le payload public, ni de clés/tokens API secrets.
 
-## 4. Handoff Multi-Comptes Antigravity
+## 4. Handoff Automatique & Checkpoints Anti-Coupure Solde (Obligatoire)
 
-- Activer le skill `.agents/skills/travelino-handoff/SKILL.md` dès que l'utilisateur dit :
-  - **`وجد handoff`** (ou équivalent : solde bas / changement de compte) → vérifie, met à jour `PROJECT_STATUS.md` Section `0`, commit & push (`main` si terminé, `wip/<sujet>` si en cours).
-  - **`كمّل من handoff`** (ou `فين وصلنا`) → `git fetch --all --prune`, récupère la branche la plus récente, lit `PROJECT_STATUS.md` `L1–65`, et reprend exactement à `Prochaine étape exacte`.
-- Toujours faire des `git commit` + `git push` incrémentaux à la fin de chaque étape vérifiée pour qu'aucun travail ne reste bloqué dans une VM isolée.
+1. **Handoff automatique après CHAQUE tâche terminée (sans attendre la demande de l'utilisateur)** : dès qu'une tâche est finie et vérifiée, exécuter `node scripts/verify.mjs` (ajouter `--diff-emoji` si `index.html` a été modifié), mettre à jour `PROJECT_STATUS.md` Section `0` (`Statut actuel`, `Branche active`, `Dernier travail effectué`, `Prochaine étape exacte`), puis `git commit` + `git push origin main`.
+2. **Protection anti-coupure solde / checkpoints incrémentaux automatiques** : sur toute tâche lourde ou multi-étapes (ou dès qu'un sous-agent/outil signale une limite de quota ou que la tâche risque de dépasser le solde restant), découper le travail en petites étapes atomiques et pousser un checkpoint **à la fin de chaque sous-étape** sur `wip/<sujet>` (avec `PROJECT_STATUS.md` Section `0` à jour sur la prochaine étape exacte) afin qu'une coupure soudaine de crédits IA ne perde jamais le travail dans la VM.
+3. **Commandes rapides utilisateur** (skill `.agents/skills/travelino-handoff/SKILL.md`) :
+   - **`وجد handoff`** (ou `PREPARE HANDOFF` / solde bas / changement de compte) → exécuter immédiatement le Mode A de `.agents/skills/travelino-handoff/SKILL.md`.
+   - **`كمّل من handoff`** (ou `فين وصلنا`) → exécuter le Mode B (`git fetch --all --prune`, branche la plus récente `origin/wip/*` ou `origin/main`, lecture `PROJECT_STATUS.md` `L1–65` uniquement, et reprise directe à `Prochaine étape exacte`).
