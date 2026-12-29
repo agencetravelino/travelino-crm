@@ -7,15 +7,15 @@
 
 ## 0. Handoff Multi-Comptes Antigravity (État en direct)
 
-- **Statut actuel :** Prêt / Stable & synchronisé sur `main` (aucun WIP en attente — déployé sur GitHub Pages)
+- **Statut actuel :** Prêt / Stable & synchronisé sur `main` (déployé sur GitHub Pages)
 - **Branche active :** `main`
-- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + Tests Chrome CDP E2E `23/23 PASS` (`ERRORS 0 []`)
+- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + Tests Chrome CDP E2E `16/16 PASS` (`ERRORS 0 []`)
 - **Commandes rapides Darija :**
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** Activation permanente de la règle **Auto-Handoff & checkpoints anti-coupure solde** (`GEMINI.md`, `.agents/skills/travelino-handoff/SKILL.md`), faisant suite à la livraison complète & vérifiée `14ecf89` sur `index.html`, `suivi.html` et `PROJECT_STATUS.md` : (1) QR Google Maps haute lisibilité (`quiet=4`) sur tous les Vouchers `VCH` (`buildQrSvg`, `resolveVoucherHotelMapsList`, `openVchPreviewModal`, FIT, Dossier Banque P3/6, `printTravelerDoc` dans `suivi.html`), (2) `Hôtel Direct (Sans intermédiaire)` & tarification `Par Chambre` / `Par Pax` par type de chambre + `AED` + `Quint` (`computePackDmcSummary`, `recalcPackHotelRoomCosts`), (3) Capacité Nationale vendable `= Véhicules − Guides` + blocage sièges `#1..#Guides` (`computeNationalFleetCapacity`, `syncNationalDeparturesCapacity`), (4) Refonte National 100 % Maroc + `Passage = 0 nuit` + bascule `Standard (1 flotte)` vs `Multi-Axes` (`sanitizePackByCategory`, `ensureMoroccoNationalDbSeed`, fix `auditAndRepairCrmRelations`), (5) Audit Logique Global des 21 Packs (`auditPackCoherence`, `auditAllCrmPacks`, `openAllPacksLogicAuditModal` — `0` erreur critique).
-- **Prochaine étape exacte :** Aucune tâche interrompue ni WIP en attente — `main` est 100 % propre et à jour. À l'ouverture du prochain compte (`كمّل من handoff`), attendre la nouvelle demande de l'utilisateur (ou poursuivre un point de `## 3. Points en cours / TODO prioritaires` : backend cloud Supabase/Firebase multi-agences, commission B2B % par tranche d'âge, traduction CRM AR/EN).
+- **Dernier travail effectué :** Raffinement **Packages & Billetterie** sur `index.html` : (1) **Packages** séparés en 2 tableaux (`International & Omra` inchangé + section dédiée `Packages Nationaux (Maroc)` avec Transport/Flotte, Étapes Nuitées/Passage, Ramassages), éditeur International/Omra restauré proprement (barre hôtel actif 1 ligne `Coût Hôtel`, bandeau `Contrôle Cohérence Pack` masqué quand `0` erreur critique, préservation `hotelGrid` Omra), (2) **Billetterie** sans répétition (`RES-...` sous `CLIENT` et retiré de `TYPE / PACK`, `DÉTAILS VOL` date en gras au-dessus de l'itinéraire sans nom de compagnie, `(Direct)` dédupliqué dans `FOURNISSEUR`, `Achat` et `Bénéf.` sous `Vente` dans `ADD-ON`, `Inclus pack` retiré de `PRIX`), (3) **Add-on structuré** (case `Identique au billet principal` + dates `<input type="date">` + bagages numériques `Cabine kg / Pièces / Kg`, zéro texte libre, sync billet/réservation/détail/édition + bagages numériques par segment GDS), (4) **Logos Compagnies DB** (`openReferentialsModal('air')` : upload/aperçu/suppression PNG/SVG, **vide si absent** — zéro SVG factice), (5) **E-Ticket A4 strict unifié** (`buildBrandedBltSheetHtml`, `@page A4 portrait; margin: 10mm;`, réutilisé dans `openTicketDocsHubModal` et `openBrandedBLTPreview`).
+- **Prochaine étape exacte :** Attendre la maquette image/PDF E-Ticket de l'utilisateur pour l'aligner au pixel près dans `buildBrandedBltSheetHtml()` (et/ou poursuivre un point de `## 3. Points en cours / TODO prioritaires` : backend cloud Supabase/Firebase multi-agences, commission B2B % par tranche d'âge, traduction CRM AR/EN).
 
 ---
 
@@ -51,6 +51,25 @@
 ---
 
 ## 2. Journal des fonctionnalités implémentées
+
+### 2026-12-29 — Isolation tableau National, Éditeur Intl/Omra épuré, Add-on structuré, Logos Compagnies DB & E-Ticket A4 zéro-répétition
+- **Packages (`renderPackages`, `renderPackEditorModal`, `saveFullPack`)** :
+  - Séparation de la vue liste en 2 tableaux distincts : **`International & Omra`** (colonnes d'origine strictement inchangées) et **`Packages Nationaux (Maroc) — Section dédiée`** (`TRANSPORT & FLOTTE`, `ÉTAPES (NUITÉES)`, `RAMASSAGES`, `DÉPARTS`, `PRIX DÈS`, `STATUT / SITE`, `ACTIONS`).
+  - Bandeau `Contrôle Cohérence Pack` masqué dès que `criticalCount === 0`.
+  - Barre hôtel actif dans l'éditeur restaurée sur 1 ligne épurée (`Coût Hôtel` unique, `Deadline`, `City Tax`, `ou sim.`), sans grille 8 cases ni sélecteur d'achat dupliqué.
+  - `saveFullPack()` préserve les personnalisations `hotelGrid` existantes sur les packs `Omra`.
+- **Billetterie (`renderBilletterie`, `formatTicketItineraryOnly`, `openTicketDetailModal`)** :
+  - `CLIENT` : `RES-...` affiché en petit sous le nom client (retiré de `TYPE / PACK`).
+  - `DÉTAILS VOL` : Date en gras au-dessus de l'itinéraire sans nom de compagnie (déjà affiché dans `COMPAGNIE`).
+  - `FOURNISSEUR` : suffixe `(Direct)` dédupliqué automatiquement.
+  - `ADD-ON` : `Vente` en gras + `Achat : ...` et `Bénéf. : ...` en petit dessous.
+  - `PRIX / BÉNÉFICE` : badge redondant `Inclus pack` / `FIT` retiré.
+- **Add-on structuré & bagages numériques (`getMainTicketAddonDefaults`, `resolveTicketAddonDetails`, `openTicketAddonQuickModal`, `saveTicketAddonQuick`, `openEditTicketModal`, `saveTicketEdit`, `renderTicketSegmentsEditor`)** :
+  - Option **`Identique au billet principal (mêmes dates & bagages)`** (`addonSameAsMain`), dates `<input type="date">` (`addonDateAller`, `addonDateRetour`) et bagages numériques calculables (`addonBagCabineKg`, `addonBagSoutePieces`, `addonBagSouteKg` — zéro texte libre) avec `flushCrmStateNow()` et synchronisation réservation + fiche détail + segments GDS (`bagCabineKg`, `bagSoutePieces`, `bagSouteKg`).
+- **Logos Compagnies DB & E-Ticket A4 strict unifié (`openReferentialsModal('air')`, `uploadRefAirlineLogo`, `removeRefAirlineLogo`, `findRefAirline`, `renderAirlineLogoBadgeHtml`, `buildBrandedBltSheetHtml`, `buildStandaloneDocHtml`)** :
+  - Suppression des 15 SVG factices codés en dur et du fallback `FL COMPAGNIE` : **si aucun logo n'est chargé en DB, l'emplacement reste strictement vide**.
+  - Ajout de l'upload/aperçu/suppression PNG/SVG (redimensionnement canvas `260×100` max, SVG `≤ 120 Ko`) dans `Référentiels → Compagnies & Aéroports`, accessible via le raccourci `Logo Compagnie` dans `openTicketDocsHubModal` et `openBrandedBLTPreview`.
+  - `@page { size: A4 portrait; margin: 10mm; }` et gabarit A4 unifié `buildBrandedBltSheetHtml()` (`max-width: 740px`, `min-height: 1046px`, `aspect-ratio: 210/297`) sans répétition de `Confirmé`, `SANS ESCALE` ni bagages à l'intérieur d'un même segment.
 
 ### 2026-12-29 — QR Google Maps sur Vouchers (VCH), Hôtel Direct / Chambre-Pax DMC, Flotte Nationale (− Guides), Refonte 100 % Maroc & Audit Logique Global des Packs
 - **QR Code Google Maps haute lisibilité sur tous les Vouchers (`VCH`)** :
@@ -240,6 +259,11 @@
 ---
 
 ## 4. Instructions de vérification effectuées
+
+- **Packages split (National dédié / Intl-Omra inchangé), Add-on structuré, Logos Compagnies DB & E-Ticket A4 zéro-répétition (2026-12-29)** :
+  - **Vérificateur unifié** : `node scripts/verify.mjs --diff-emoji` → **`[OK] Travelino verify passed in 275ms (scripts=15, zero-vert=OK, secrets=OK, jekyll-md=OK, diff-emoji=OK)`**.
+  - **Tests Chrome Headless (CDP port `9236`, cache HTTP désactivé, `localStorage` vierge, PIN `2026` validé)** : séparation en 2 tableaux (`7` Intl/Omra + `1` National dédié), éditeur Intl sans bandeau critique quand `critical=0` & barre hôtel actif 1 ligne (`single=true`, `dupSel=false`, `grid=false`), tableau Billetterie (`RES-002` sous `CLIENT` uniquement, `DÉTAILS VOL` date d'abord sans nom de compagnie, `(Direct)` dédupliqué, `ADD-ON` `Vente` / `Achat` / `Bénéf.`, `PRIX` sans `Inclus pack` redondant), Add-on structuré (`Identique au billet principal` décoché → `date` + bagages numériques `7 kg / 2 × 23 kg`, sync fiche détail), édition billet émis (`emittedHasGds=true`, `segBagInputs=6` champs numériques sur 2 segments), logo compagnie DB (vide si absent, `<img>` si uploadé, input `uploadRefAirlineLogo` + raccourci `Logo Compagnie`), E-Ticket A4 strict unifié (`@page size: A4 portrait; margin: 10mm;`, Docs Hub & Aperçu `210/297`, `Confirmé`/`SANS ESCALE` exactement 1× par segment) → **`SUMMARY: 16/16 PASS | ERRORS 0 []`**.
+  - **Inspection visuelle** : captures confirmées (`packages_split.png`, `pack_editor_intl.png`, `billetterie_table.png`, `addon_modal.png`, `edit_ticket_modal.png`, `blt_a4_preview.png`).
 
 - **QR VCH Maps, DMC Hôtel Direct/Chambre-Pax, Flotte Nationale − Guides, Maroc 100 % & Audit Logique Global (2026-12-29)** :
   - **Syntaxe** : `index.html` (`Block 5: rc=0`, `3 601 198 octets` ; `Block 6: rc=0`, `1 317 802 octets`), `suivi.html` (script inline `rc=0`).

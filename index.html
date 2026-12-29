@@ -954,7 +954,7 @@
     function buildStandaloneDocHtml(title, innerHtml, isA5 = false) {
       return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${title}</title>
         <style>
-          @page { size: ${isA5 ? 'A5 landscape' : 'A4 portrait'}; margin: ${isA5 ? '8mm 10mm' : '12mm 14mm'}; }
+          @page { size: ${isA5 ? 'A5 landscape' : 'A4 portrait'}; margin: ${isA5 ? '8mm 10mm' : '10mm'}; }
           * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
           body { margin: 0; padding: 14px; background: #fff; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .doc-sheet { width: 100%; max-width: ${isA5 ? '210mm' : '190mm'}; margin: 0 auto; border: none !important; box-shadow: none !important; padding: 0 !important; }
@@ -22025,16 +22025,27 @@ function doPost(e) {
               <div class="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-[300px] overflow-y-auto bg-white">
                 ${state.refAirlines.map((a, idx) => {
                   const isEdAl = window._refEdit?.kind === 'airline' && String(window._refEdit?.key) === String(idx);
+                  const alLogo = a.logoDataUrl || a.logoUrl || '';
                   if (isEdAl) {
                     return `<div class="px-3 py-2 bg-blue-50/70 flex flex-wrap items-center gap-1.5 text-xs">
                       <input id="edAlCode_${idx}" maxlength="3" value="${escapeHtml(a.code||'')}" class="crm-input w-16 py-1 bg-white font-mono font-bold uppercase text-center" />
                       <input id="edAlName_${idx}" value="${escapeHtml(a.name||'')}" class="crm-input flex-1 min-w-[140px] py-1 bg-white font-bold uppercase" />
+                      <label class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[10.5px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer" title="Importer logo compagnie (PNG/JPG/WebP/SVG)">
+                        ${alLogo ? 'Changer logo' : '+ Logo'}
+                        <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" onchange="uploadRefAirlineLogo(${idx}, this)" />
+                      </label>
+                      ${alLogo ? `<button type="button" onclick="removeRefAirlineLogo(${idx})" class="px-1.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[10.5px] font-bold" title="Retirer logo">×</button>` : ''}
                       <button type="button" onclick="saveRefAirlineEdit(${idx})" class="btn-primary py-1 px-2 text-[11px] bg-emerald-600 hover:bg-emerald-700">OK</button>
                       <button type="button" onclick="cancelRefEdit('air')" class="btn-secondary py-1 px-2 text-[11px]">Annuler</button>
                     </div>`;
                   }
                   return `<div class="px-3 py-1.5 flex items-center justify-between gap-2 text-xs hover:bg-slate-50">
-                    <span class="font-semibold text-slate-900 truncate">${escapeHtml(a.name||'')}</span>
+                    <div class="flex items-center gap-2 min-w-0">
+                      ${alLogo
+                        ? `<span class="inline-flex items-center gap-1 shrink-0 bg-white border border-slate-200 rounded px-1.5 py-0.5"><img src="${alLogo}" alt="${escapeHtml(a.name||'')}" class="h-5 max-w-[68px] object-contain" /><button type="button" onclick="removeRefAirlineLogo(${idx})" class="text-slate-400 hover:text-rose-600 font-bold text-[11px] leading-none" title="Retirer logo">×</button></span>`
+                        : `<label class="shrink-0 px-1.5 py-0.5 rounded border border-dashed border-slate-300 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[9.5px] font-bold text-slate-500 hover:text-blue-700 cursor-pointer" title="Ajouter le logo officiel de la compagnie">+ Logo<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" onchange="uploadRefAirlineLogo(${idx}, this)" /></label>`}
+                      <span class="font-semibold text-slate-900 truncate">${escapeHtml(a.name||'')}</span>
+                    </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                       <span class="badge bg-blue-50 text-blue-700 font-mono">${escapeHtml(a.code||'')}</span>
                       ${renderDbActionIconsHtml(`startRefEdit('airline','${idx}','air')`, `deleteRefAirline(${idx})`)}
@@ -23689,9 +23700,57 @@ function doPost(e) {
       a.code = code;
       a.name = name;
       window._refEdit = { kind: null, key: null };
-      saveCrmState();
+      flushCrmStateNow();
       logAudit(`Compagnie modifiée : ${code} — ${name}`);
       showToast(`Compagnie ${code} — ${name} mise à jour`, 'success');
+      openReferentialsModal('air');
+    }
+
+    function uploadRefAirlineLogo(idx, inputEl) {
+      const a = state.refAirlines?.[idx];
+      const file = inputEl?.files?.[0];
+      if (!a || !file) return;
+      const isSvg = /svg/i.test(file.type) || /\.svg$/i.test(file.name);
+      const finalize = (dataUrl) => {
+        a.logoDataUrl = dataUrl;
+        flushCrmStateNow();
+        logAudit(`Logo compagnie importé : ${a.code || ''} — ${a.name || ''}`);
+        showToast(`Logo enregistré pour ${a.name || a.code}`, 'success');
+        openReferentialsModal('air');
+      };
+      if (isSvg) {
+        if (file.size > 120 * 1024) { showToast('SVG trop volumineux (max 120 Ko).', 'warn'); return; }
+        const rd = new FileReader();
+        rd.onload = ev => finalize(String(ev.target?.result || ''));
+        rd.readAsDataURL(file);
+        return;
+      }
+      const rd = new FileReader();
+      rd.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 260, maxH = 100;
+          const ratio = Math.min(1, maxW / (img.width || 1), maxH / (img.height || 1));
+          const w = Math.max(1, Math.round((img.width || maxW) * ratio));
+          const h = Math.max(1, Math.round((img.height || maxH) * ratio));
+          const cvs = document.createElement('canvas');
+          cvs.width = w; cvs.height = h;
+          cvs.getContext('2d').drawImage(img, 0, 0, w, h);
+          finalize(cvs.toDataURL('image/png'));
+        };
+        img.onerror = () => showToast('Image invalide.', 'warn');
+        img.src = String(ev.target?.result || '');
+      };
+      rd.readAsDataURL(file);
+    }
+
+    function removeRefAirlineLogo(idx) {
+      const a = state.refAirlines?.[idx];
+      if (!a) return;
+      delete a.logoDataUrl;
+      delete a.logoUrl;
+      flushCrmStateNow();
+      showToast(`Logo retiré pour ${a.name || a.code} (l'emplacement restera vide)`, 'info');
       openReferentialsModal('air');
     }
 
@@ -24919,8 +24978,29 @@ function doPost(e) {
               </table>
             </div>
           </div>
-        ` : viewMode === 'list' ? `
-          <!-- VUE LISTE ÉPURÉE : Cliquer sur une ligne ouvre tous les détails -->
+        ` : viewMode === 'list' ? (() => {
+          const intlOmraPacks = filteredPacks.filter(p => p.cat !== 'Packs Nationaux');
+          const nationalPacks = filteredPacks.filter(p => p.cat === 'Packs Nationaux');
+          const renderPackActionsCell = (p, s) => `
+            <div class="inline-flex items-center justify-center gap-1.5">
+              <button type="button" onclick="event.stopPropagation(); openNewPackModal(${p.id})" class="p-1.5 rounded-lg bg-[#16325C] text-white hover:bg-[#1e437a] transition" title="Modifier" aria-label="Modifier"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button type="button" onclick="event.stopPropagation(); duplicatePack(${p.id})" class="p-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 transition" title="Dupliquer" aria-label="Dupliquer"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+              <button type="button" onclick="event.stopPropagation(); togglePackArchive(${p.id})" class="p-1.5 rounded-lg bg-white text-amber-700 border border-amber-200 hover:bg-amber-50 transition" title="${s.archived ? 'Restaurer' : 'Archiver'}" aria-label="${s.archived ? 'Restaurer' : 'Archiver'}"><i data-lucide="${s.archived ? 'archive-restore' : 'archive'}" class="w-3.5 h-3.5"></i></button>
+              <button type="button" onclick="event.stopPropagation(); deletePack(${p.id})" class="p-1.5 rounded-lg bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition" title="Supprimer" aria-label="Supprimer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>`;
+          const renderPackExploitBadge = (p) => {
+            const expType = getPackExploitationType(p);
+            if (expType === 'revente') {
+              const supAg = getPackSupplierAgency(p);
+              const supLbl = supAg?.name || p.partnerConfig?.supplier || 'Partenaire';
+              return `<span class="inline-flex items-center gap-1 badge bg-teal-50 text-teal-800 border border-teal-200 text-[9.5px] font-bold"><i data-lucide="handshake" class="w-3 h-3"></i><span>Revente — ${escapeHtml(supLbl)}</span></span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 badge bg-slate-100 text-slate-700 border border-slate-200 text-[9.5px] font-bold"><i data-lucide="building-2" class="w-3 h-3"></i><span>Production Propre</span></span>`;
+          };
+          return `
+          <div class="space-y-4">
+          ${intlOmraPacks.length ? `
+          <!-- TABLEAU INTERNATIONAL & OMRA (inchangé) -->
           <div class="crm-card overflow-hidden">
             <div class="table-wrap">
               <table class="crm-table w-full" style="font-size:13px">
@@ -24937,24 +25017,13 @@ function doPost(e) {
                   </tr>
                 </thead>
                 <tbody>
-                  ${filteredPacks.map(p => {
+                  ${intlOmraPacks.map(p => {
                     const s = getPackSummary(p);
-                    const pc = p.partnerConfig;
                     return `
                       <tr onclick="openPackDetailModal(${p.id})" class="cursor-pointer hover:bg-blue-50/40 transition" title="Cliquer pour voir tous les détails (dates, hôtels, vols, ventes)">
-                                                <td class="py-3 px-3.5 text-left" style="text-align:left">
+                        <td class="py-3 px-3.5 text-left" style="text-align:left">
                           <div class="font-bold text-slate-900 text-[13px] leading-snug">${escapeHtml(p.name)}</div>
-                          <div class="flex flex-wrap items-center gap-1 mt-1">
-                            ${(() => {
-                              const expType = getPackExploitationType(p);
-                              if (expType === 'revente') {
-                                const supAg = getPackSupplierAgency(p);
-                                const supLbl = supAg?.name || pc?.supplier || 'Partenaire';
-                                return `<span class="inline-flex items-center gap-1 badge bg-teal-50 text-teal-800 border border-teal-200 text-[9.5px] font-bold"><i data-lucide="handshake" class="w-3 h-3"></i><span>Revente — ${escapeHtml(supLbl)}</span></span>`;
-                              }
-                              return `<span class="inline-flex items-center gap-1 badge bg-slate-100 text-slate-700 border border-slate-200 text-[9.5px] font-bold"><i data-lucide="building-2" class="w-3 h-3"></i><span>Production Propre</span></span>`;
-                            })()}
-                          </div>
+                          <div class="flex flex-wrap items-center gap-1 mt-1">${renderPackExploitBadge(p)}</div>
                         </td>
                         <td class="py-3 px-3 text-center" style="text-align:center">
                           <div class="flex flex-wrap items-center justify-center gap-1">
@@ -24985,21 +25054,107 @@ function doPost(e) {
                             <span>${p.publishedOnSite ? 'Actif' : 'Inactif'}</span>
                           </button>
                         </td>
-                        <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">
-                          <div class="inline-flex items-center justify-center gap-1.5">
-                            <button type="button" onclick="event.stopPropagation(); openNewPackModal(${p.id})" class="p-1.5 rounded-lg bg-[#16325C] text-white hover:bg-[#1e437a] transition" title="Modifier" aria-label="Modifier"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" onclick="event.stopPropagation(); duplicatePack(${p.id})" class="p-1.5 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 transition" title="Dupliquer" aria-label="Dupliquer"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" onclick="event.stopPropagation(); togglePackArchive(${p.id})" class="p-1.5 rounded-lg bg-white text-amber-700 border border-amber-200 hover:bg-amber-50 transition" title="${s.archived ? 'Restaurer' : 'Archiver'}" aria-label="${s.archived ? 'Restaurer' : 'Archiver'}"><i data-lucide="${s.archived ? 'archive-restore' : 'archive'}" class="w-3.5 h-3.5"></i></button>
-                            <button type="button" onclick="event.stopPropagation(); deletePack(${p.id})" class="p-1.5 rounded-lg bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition" title="Supprimer" aria-label="Supprimer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                          </div>
-                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap text-center" style="text-align:center">${renderPackActionsCell(p, s)}</td>
                       </tr>`;
                   }).join('')}
                 </tbody>
               </table>
             </div>
           </div>
-        ` : `
+          ` : ''}
+          ${nationalPacks.length ? `
+          <!-- TABLEAU DÉDIÉ PACKAGES NATIONAUX (MAROC) -->
+          <div class="crm-card overflow-hidden border border-teal-200">
+            <div class="px-4 py-2.5 bg-teal-50/70 border-b border-teal-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 font-extrabold text-teal-950 text-xs">
+                <i data-lucide="bus" class="w-4 h-4 text-teal-700"></i>
+                <span>Packages Nationaux (Maroc) — Section dédiée</span>
+                <span class="badge bg-white text-teal-800 border border-teal-200 text-[10px]">${nationalPacks.length}</span>
+              </div>
+              <span class="text-[10.5px] text-teal-800 font-medium">Flotte − Guides · Étapes Nuitée / Passage · Ramassages</span>
+            </div>
+            <div class="table-wrap">
+              <table class="crm-table w-full" style="font-size:12.5px">
+                <thead>
+                  <tr>
+                    <th class="text-left" style="min-width:190px; text-align:left">PACKAGE NATIONAL</th>
+                    <th class="text-center" style="min-width:150px; text-align:center">TRANSPORT &amp; FLOTTE</th>
+                    <th class="text-center" style="min-width:165px; text-align:center">ÉTAPES (NUITÉES)</th>
+                    <th class="text-center" style="min-width:120px; text-align:center">RAMASSAGES</th>
+                    <th class="text-center" style="text-align:center">DÉPARTS</th>
+                    <th class="text-center" style="text-align:center">PRIX DÈS</th>
+                    <th class="text-center" style="text-align:center">STATUT / SITE</th>
+                    <th class="text-center" style="min-width:118px; text-align:center">ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${nationalPacks.map(p => {
+                    const s = getPackSummary(p);
+                    const nt = p.nationalTransport || {};
+                    const tType = nt.transportType || 'terrestre';
+                    const grps = Array.isArray(nt.departureGroups) ? nt.departureGroups : [];
+                    const activeG = nt.multiAxisMode ? grps : grps.slice(0, 1);
+                    let fleetTxt = 'Sans transport', fleetSub = 'Client autonome';
+                    if (tType === 'vol_domestique') {
+                      fleetTxt = 'Vol Domestique'; fleetSub = 'AT / 3O (Maroc)';
+                    } else if (activeG.length && typeof computeNationalFleetCapacity === 'function') {
+                      const tot = activeG.reduce((acc, g) => {
+                        const fc = computeNationalFleetCapacity(g, p);
+                        return { gross: acc.gross + fc.grossCapacity, guides: acc.guides + fc.guidesCount, sell: acc.sell + fc.sellableCapacity };
+                      }, { gross: 0, guides: 0, sell: 0 });
+                      fleetTxt = `${tType === 'combine' ? 'Vol + Bus' : 'Terrestre'} · ${tot.sell} pl.`;
+                      fleetSub = `${tot.gross} brutes − ${tot.guides} G.${nt.multiAxisMode ? ` · ${activeG.length} axes` : ''}`;
+                    }
+                    const ovCities = (p.cities || []).filter(c => c && c.stayType !== 'passage' && Number(c.nights) > 0);
+                    const passCities = (p.cities || []).filter(c => c && (c.stayType === 'passage' || Number(c.nights) === 0));
+                    const pickups = Array.from(new Set([...(nt.pickupPoints || []), ...grps.flatMap(g => g.pickupCities || [])].filter(Boolean)));
+                    return `
+                      <tr onclick="openPackDetailModal(${p.id})" class="cursor-pointer hover:bg-teal-50/40 transition">
+                        <td class="py-3 px-3.5 text-left" style="text-align:left">
+                          <div class="font-bold text-slate-900 text-[12.5px] leading-snug">${escapeHtml(p.name)}</div>
+                          <div class="flex flex-wrap items-center gap-1 mt-1">${renderPackExploitBadge(p)}</div>
+                        </td>
+                        <td class="py-3 px-2.5 text-center whitespace-nowrap">
+                          <div class="font-bold text-teal-900 text-[11.5px]">${escapeHtml(fleetTxt)}</div>
+                          <div class="text-[9.5px] text-slate-500">${escapeHtml(fleetSub)}</div>
+                        </td>
+                        <td class="py-3 px-2.5 text-center">
+                          <div class="flex flex-wrap items-center justify-center gap-1">
+                            ${ovCities.length ? ovCities.map(c => `<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-900 border border-teal-200 font-bold text-[10.5px]">${escapeHtml(c.city)} ${c.nights}N</span>`).join('') : '<span class="text-slate-400 text-[10.5px]">—</span>'}
+                          </div>
+                          ${passCities.length ? `<div class="text-[9.5px] text-slate-400 mt-0.5">Passage : ${escapeHtml(passCities.map(c => c.city).join(', '))}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-2.5 text-center">
+                          ${pickups.length
+                            ? `<span class="badge bg-slate-100 text-slate-700 text-[10px] font-bold">${pickups.length} point${pickups.length>1?'s':''}</span><div class="text-[9.5px] text-slate-500 truncate max-w-[140px] mx-auto mt-0.5" title="${escapeHtml(pickups.join(', '))}">${escapeHtml(pickups.slice(0,2).join(' · '))}</div>`
+                            : '<span class="text-slate-400 text-[10px]">—</span>'}
+                        </td>
+                        <td class="py-3 px-2.5 whitespace-nowrap text-center">
+                          <div class="font-mono font-bold text-slate-800 text-[11.5px]">${s.deps.length} date${s.deps.length>1?'s':''}</div>
+                          <div class="mt-0.5">${regBadge(s.regStatus)}</div>
+                        </td>
+                        <td class="py-3 px-2.5 whitespace-nowrap text-center">
+                          <div class="font-bold text-[#16325C] text-[13px] font-mono">${s.minDouble < 999999 ? fmtMad(s.minDouble) : escapeHtml(p.price || '—')}</div>
+                        </td>
+                        <td class="py-3 px-2.5 whitespace-nowrap text-center">
+                          <div class="flex flex-col items-center gap-1">
+                            ${s.archived ? `<span class="badge bg-amber-50 text-amber-800 border border-amber-200 text-[10px]">Archivé</span>` : statusBadge(p.status)}
+                            <button type="button" onclick="event.stopPropagation(); togglePackSitePublish(${p.id})" class="badge inline-flex items-center gap-1 border text-[9.5px] cursor-pointer ${p.publishedOnSite ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                              <span class="w-1.5 h-1.5 rounded-full ${p.publishedOnSite ? 'bg-emerald-500' : 'bg-slate-300'}"></span>
+                              <span>${p.publishedOnSite ? 'Site Actif' : 'Site Off'}</span>
+                            </button>
+                          </div>
+                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap text-center">${renderPackActionsCell(p, s)}</td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          ` : ''}
+          </div>`;
+        })() : `
           <!-- VUE CARTES ÉPURÉES -->
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             ${filteredPacks.map(p => {
@@ -32373,60 +32528,158 @@ function doPost(e) {
       return { issuedCount, pendingCount, usedCount, remSeats, matched };
     }
 
-    function renderAirlineLogoBadgeHtml(airlineName = '', iataCode = '') {
-      const code = String(iataCode || '').toUpperCase().slice(0, 2);
-      const nm = String(airlineName || '').toUpperCase();
-      const map = {
-        AT: { bg: '#FEF2F2', fg: '#B91C1C', bd: '#FECACA', lbl: 'royal air maroc', svg: '<svg width="36" height="20" viewBox="0 0 64 34" xmlns="http://www.w3.org/2000/svg"><path d="M4 16 C16 14 24 8 32 4 C40 8 48 14 60 16 C48 20 40 24 32 30 C24 24 16 20 4 16 Z" fill="none" stroke="#B91C1C" stroke-width="2.6"/><polygon points="32,9 34,15 40,15 35,19 37,25 32,21 27,25 29,19 24,15 30,15" fill="none" stroke="#B91C1C" stroke-width="1.8"/></svg>' },
-        '3O': { bg: '#FEF2F2', fg: '#DC2626', bd: '#FECACA', lbl: 'AIR ARABIA', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><path d="M4 18 L18 5 L28 18 L19 15 Z" fill="#DC2626"/><circle cx="19" cy="11" r="2" fill="#FFFFFF"/></svg>' },
-        G9: { bg: '#FEF2F2', fg: '#DC2626', bd: '#FECACA', lbl: 'AIR ARABIA', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><path d="M4 18 L18 5 L28 18 L19 15 Z" fill="#DC2626"/><circle cx="19" cy="11" r="2" fill="#FFFFFF"/></svg>' },
-        TK: { bg: '#FEF2F2', fg: '#C8102E', bd: '#FECACA', lbl: 'TURKISH AIRLINES', svg: '<svg width="24" height="24" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#C8102E"/><path d="M8 15 C11 10 18 9 22 12 C16 14 13 17 10 20 Z" fill="#FFFFFF"/></svg>' },
-        SV: { bg: '#ECFDF5', fg: '#065F46', bd: '#A7F3D0', lbl: 'SAUDIA', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><rect x="2" y="3" width="28" height="18" rx="4" fill="#065F46"/><path d="M7 15 L25 9 M11 17 L21 17" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/></svg>' },
-        XY: { bg: '#F5F3FF', fg: '#6D28D9', bd: '#DDD6FE', lbl: 'FLYNAS', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><path d="M4 17 Q16 3 28 17" stroke="#6D28D9" stroke-width="3" fill="none"/><circle cx="24" cy="9" r="3" fill="#0EA5E9"/></svg>' },
-        EK: { bg: '#FEF2F2', fg: '#D71921', bd: '#FECACA', lbl: 'EMIRATES', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><rect x="2" y="2" width="28" height="20" rx="4" fill="#D71921"/><text x="16" y="16" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="900">EK</text></svg>' },
-        EY: { bg: '#FFFBEB', fg: '#92400E', bd: '#FDE68A', lbl: 'ETIHAD', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><path d="M3 18 L16 4 L29 18 Z" fill="#B45309"/><path d="M10 18 L16 11 L22 18 Z" fill="#FEF3C7"/></svg>' },
-        QR: { bg: '#FDF2F8', fg: '#5C0632', bd: '#FBCFE8', lbl: 'QATAR AIRWAYS', svg: '<svg width="24" height="24" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="#5C0632"/><path d="M10 17 L18 9 L16 18 Z" fill="#FFFFFF"/></svg>' },
-        MS: { bg: '#EFF6FF', fg: '#1E3A8A', bd: '#BFDBFE', lbl: 'EGYPTAIR', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><circle cx="16" cy="12" r="9" fill="#1E3A8A"/><path d="M9 12 L23 12 L16 6 Z" fill="#F59E0B"/></svg>' },
-        TU: { bg: '#FEF2F2', fg: '#DC2626', bd: '#FECACA', lbl: 'TUNISAIR', svg: '<svg width="24" height="24" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="#DC2626"/><circle cx="15" cy="14" r="6" fill="#FFFFFF"/><circle cx="17" cy="14" r="4" fill="#DC2626"/></svg>' },
-        BJ: { bg: '#EFF6FF', fg: '#0284C7', bd: '#BAE6FD', lbl: 'NOUVELAIR', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><path d="M4 16 L16 6 L28 14 L18 16 Z" fill="#0284C7"/><circle cx="23" cy="7" r="2.5" fill="#F59E0B"/></svg>' },
-        PC: { bg: '#FFFBEB', fg: '#B45309', bd: '#FDE68A', lbl: 'PEGASUS', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><rect x="2" y="3" width="28" height="18" rx="4" fill="#F59E0B"/><text x="16" y="16" text-anchor="middle" fill="#1E293B" font-size="10" font-weight="900">PC</text></svg>' },
-        AF: { bg: '#EFF6FF', fg: '#002157', bd: '#BFDBFE', lbl: 'AIR FRANCE', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><path d="M4 17 L18 6 L22 6 L10 17 Z" fill="#002157"/><path d="M21 6 L28 17 L24 17 L19 9 Z" fill="#DC2626"/></svg>' },
-        ID: { bg: '#FDF2F8', fg: '#9D174D', bd: '#FBCFE8', lbl: 'BATIK AIR', svg: '<svg width="26" height="20" viewBox="0 0 32 24"><rect x="2" y="3" width="28" height="18" rx="4" fill="#9D174D"/><text x="16" y="16" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="900">ID</text></svg>' }
-      };
-      const key = map[code] ? code
-        : (/ARABIA/.test(nm) ? '3O' : (/TURKISH/.test(nm) ? 'TK' : (/SAUDIA/.test(nm) ? 'SV' : (/FLYNAS/.test(nm) ? 'XY' : (/EMIRATES/.test(nm) ? 'EK' : (/ETIHAD/.test(nm) ? 'EY' : (/QATAR/.test(nm) ? 'QR' : (/EGYPT/.test(nm) ? 'MS' : (/TUNIS/.test(nm) ? 'TU' : (/NOUVELAIR/.test(nm) ? 'BJ' : (/PEGASUS/.test(nm) ? 'PC' : (/FRANCE/.test(nm) ? 'AF' : (/BATIK/.test(nm) ? 'ID' : 'AT')))))))))))));
-      const meta = map[key] || null;
-      if (meta && (map[code] || nm)) {
-        return `<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;background:${meta.bg};border:1px solid ${meta.bd};">${meta.svg}<span style="font-size:9px;font-weight:900;color:${meta.fg};letter-spacing:0.03em;white-space:nowrap;">${escapeHtml(airlineName ? airlineName.toUpperCase() : meta.lbl)}</span></div>`;
+    function findRefAirline(airlineName = '', iataCode = '') {
+      const list = Array.isArray(state.refAirlines) ? state.refAirlines : [];
+      const code = String(iataCode || '').trim().toUpperCase().slice(0, 3);
+      const nm = String(airlineName || '').trim().toUpperCase();
+      if (code) {
+        const byCode = list.find(a => String(a.code || '').trim().toUpperCase() === code);
+        if (byCode) return byCode;
       }
-      return `<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:var(--theme-soft);border:1px solid var(--theme-border);"><span style="font-weight:900;color:var(--theme-dark);font-size:11px;">${escapeHtml(code || 'FL')}</span><span style="font-weight:800;color:var(--theme-text);font-size:9px;">${escapeHtml((airlineName || 'COMPAGNIE').toUpperCase())}</span></div>`;
+      if (nm) {
+        const exact = list.find(a => String(a.name || '').trim().toUpperCase() === nm);
+        if (exact) return exact;
+        const partial = list.find(a => {
+          const an = String(a.name || '').trim().toUpperCase();
+          return an && (nm.includes(an) || an.includes(nm));
+        });
+        if (partial) return partial;
+      }
+      return null;
+    }
+
+    function renderAirlineLogoBadgeHtml(airlineName = '', iataCode = '') {
+      const al = findRefAirline(airlineName, iataCode);
+      const src = al ? (al.logoDataUrl || al.logoUrl || '') : '';
+      if (!src) return '';
+      return `<img src="${src}" alt="${escapeHtml(al.name || airlineName || '')}" style="max-height:42px;max-width:145px;object-fit:contain;display:block;" />`;
+    }
+
+    function formatTicketItineraryOnly(b, r, segs = []) {
+      let raw = String(b?.vol || r?.vol || '').trim();
+      if ((!raw || raw === '—') && Array.isArray(segs) && segs.length) {
+        const dep = segs[0]?.from || '';
+        const arr = segs[segs.length - 1]?.to || '';
+        const fl = segs[0]?.flightNo ? ` (${segs[0].flightNo})` : '';
+        raw = [dep, arr].filter(Boolean).join(' → ') + fl;
+      }
+      if (!raw) return '—';
+      const namesToStrip = new Set([
+        'ROYAL AIR MAROC', 'AIR ARABIA MAROC', 'AIR ARABIA', 'TURKISH AIRLINES',
+        'SAUDIA', 'FLYNAS', 'EMIRATES', 'ETIHAD AIRWAYS', 'ETIHAD',
+        'QATAR AIRWAYS', 'EGYPTAIR', 'TUNISAIR', 'NOUVELAIR', 'PEGASUS',
+        'AIR FRANCE', 'BATIK AIR', 'TRANSAVIA', 'RYANAIR', 'RAM',
+        ...((state.refAirlines || []).map(a => String(a.name || '').trim().toUpperCase()).filter(Boolean))
+      ]);
+      let cleaned = raw;
+      namesToStrip.forEach(nm => {
+        if (nm.length < 3) return;
+        const esc = nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        cleaned = cleaned.replace(new RegExp(`\\s*[—\\-·|•]?\\s*\\b${esc}\\b`, 'gi'), '');
+      });
+      cleaned = cleaned.replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/^[—\-·|•,\s]+|[—\-·|•,\s]+$/g, '').trim();
+      return cleaned || raw;
+    }
+
+    function getMainTicketAddonDefaults(b, r = null) {
+      const segs = b ? (Array.isArray(b.segments) && b.segments.length ? b.segments : []) : [];
+      const firstSeg = segs[0] || null;
+      const lastSeg = segs.length > 1 ? segs[segs.length - 1] : null;
+      const pk = (b?.pack || r?.pack) ? findPackByName(b?.pack || r?.pack) : null;
+      const depDate = firstSeg?.date || b?.depart || r?.depart || '';
+      const retDate = lastSeg?.date || b?.retour || r?.retour || '';
+      const pkBag = (pk && typeof getDepartureBaggageObj === 'function') ? getDepartureBaggageObj(pk, (pk.departures || []).find(d => d.depart === depDate) || null) : null;
+      const cabKg = firstSeg?.bagCabineKg !== undefined ? Math.max(0, Number(firstSeg.bagCabineKg) || 0) : (pkBag ? pkBag.cabKg : 10);
+      const soutePcs = firstSeg?.bagSoutePieces !== undefined ? Math.max(0, Number(firstSeg.bagSoutePieces) || 0) : (pkBag ? pkBag.pcs : 1);
+      const souteKg = firstSeg?.bagSouteKg !== undefined ? Math.max(0, Number(firstSeg.bagSouteKg) || 0) : (pkBag ? pkBag.souteKg : 23);
+      return {
+        dateAller: depDate,
+        dateRetour: retDate,
+        bagCabineKg: cabKg,
+        bagSoutePieces: soutePcs,
+        bagSouteKg: soutePcs > 0 ? souteKg : 0,
+        baggageLabel: formatBaggageSummary(soutePcs, soutePcs > 0 ? souteKg : 0, cabKg)
+      };
+    }
+
+    function resolveTicketAddonDetails(b, r = null) {
+      const main = getMainTicketAddonDefaults(b, r);
+      const sameAsMain = b ? (b.addonSameAsMain !== false) : true;
+      const mode = b?.addonMode || 'none';
+      const airport = b?.addonAirport || 'AGA';
+      const cost = Math.max(0, Number(b?.addonCost) || 0);
+      const sale = Math.max(0, Number(b?.addonSale) || 0);
+      const dateAller = sameAsMain ? main.dateAller : (b?.addonDateAller || main.dateAller);
+      const dateRetour = sameAsMain ? main.dateRetour : (b?.addonDateRetour || main.dateRetour);
+      const bagCabineKg = sameAsMain ? main.bagCabineKg : Math.max(0, Number(b?.addonBagCabineKg ?? main.bagCabineKg) || 0);
+      const bagSoutePieces = sameAsMain ? main.bagSoutePieces : Math.max(0, Math.min(5, Number(b?.addonBagSoutePieces ?? main.bagSoutePieces) || 0));
+      const bagSouteKg = bagSoutePieces === 0 ? 0 : (sameAsMain ? main.bagSouteKg : Math.max(0, Number(b?.addonBagSouteKg ?? main.bagSouteKg) || 0));
+      return {
+        mode, airport, label: b?.addonLabel || '', cost, sale, sameAsMain,
+        dateAller, dateRetour, bagCabineKg, bagSoutePieces, bagSouteKg,
+        baggageLabel: formatBaggageSummary(bagSoutePieces, bagSouteKg, bagCabineKg),
+        main
+      };
+    }
+
+    function toggleAddonSameAsMainUi(prefix, checked) {
+      const customWrap = document.getElementById(prefix + 'CustomFields');
+      const inhWrap = document.getElementById(prefix + 'InheritedSummary');
+      if (customWrap) customWrap.classList.toggle('hidden', Boolean(checked));
+      if (inhWrap) inhWrap.classList.toggle('hidden', !Boolean(checked));
+    }
+
+    function updateAddonBagPreview(prefix) {
+      const cab = Math.max(0, Number(document.getElementById(prefix + 'BagCab')?.value) || 0);
+      const pcsEl = document.getElementById(prefix + 'BagPcs');
+      const kgEl = document.getElementById(prefix + 'BagKg');
+      const pcs = Math.max(0, Math.min(5, Number(pcsEl?.value) || 0));
+      if (kgEl) {
+        kgEl.disabled = pcs === 0;
+        if (pcs === 0) kgEl.value = 0;
+        else if (!Number(kgEl.value)) kgEl.value = 23;
+      }
+      const kg = pcs > 0 ? Math.max(0, Number(kgEl?.value) || 0) : 0;
+      const pv = document.getElementById(prefix + 'BagPrev');
+      if (pv) pv.textContent = formatBaggageSummary(pcs, kg, cab);
     }
 
     function syncTicketAddonToReservation(b) {
       if (!b) return;
-      const mode = b.addonMode || 'none';
-      const airport = b.addonAirport || 'AGA';
-      const cost = Math.max(0, Number(b.addonCost) || 0);
-      const sale = Math.max(0, Number(b.addonSale) || 0);
-      const label = (b.addonLabel && b.addonLabel.trim())
-        ? b.addonLabel.trim()
-        : (mode === 'aller_retour' ? `Add-on A/R (${airport}↔CMN)` : (mode === 'aller' ? `Add-on Aller (${airport}→CMN)` : (mode === 'retour' ? `Add-on Retour (CMN→${airport})` : '-')));
-      b.addon = mode === 'none' && sale === 0 && cost === 0 ? '-' : label;
       const r = (state.reservations || []).find(x => (b.resId && x.id === b.resId) || (!b.resId && x.pack === b.pack && x.depart === b.depart && (x.travelers || []).some(t => String(t.name || '').toUpperCase() === String(b.client || '').toUpperCase())));
+      const ad = resolveTicketAddonDetails(b, r);
+      const label = (ad.label && ad.label.trim())
+        ? ad.label.trim()
+        : (ad.mode === 'aller_retour' ? `Add-on A/R (${ad.airport}↔CMN)` : (ad.mode === 'aller' ? `Add-on Aller (${ad.airport}→CMN)` : (ad.mode === 'retour' ? `Add-on Retour (CMN→${ad.airport})` : (ad.mode === 'custom' ? 'Add-on personnalisé' : '-'))));
+      b.addon = ad.mode === 'none' && ad.sale === 0 && ad.cost === 0 ? '-' : label;
+      b.addonSameAsMain = ad.sameAsMain;
+      b.addonDateAller = ad.dateAller;
+      b.addonDateRetour = ad.dateRetour;
+      b.addonBagCabineKg = ad.bagCabineKg;
+      b.addonBagSoutePieces = ad.bagSoutePieces;
+      b.addonBagSouteKg = ad.bagSouteKg;
+      b.addonBaggage = ad.baggageLabel;
       if (!r) return;
       const t = (r.travelers || []).find(tx => String(tx.name || '').trim().toUpperCase() === String(b.client || '').trim().toUpperCase()) || (r.travelers || [])[0];
       if (t) {
         const prevSale = Number(t._syncedTicketAddonSale !== undefined ? t._syncedTicketAddonSale : (t.addonPrice || 0));
-        t.addonMode = mode;
-        t.addonAirport = airport;
+        t.addonMode = ad.mode;
+        t.addonAirport = ad.airport;
         t.addonType = b.addon;
-        t.addonCost = cost;
-        t.addonPrice = sale;
-        const delta = sale - prevSale;
+        t.addonCost = ad.cost;
+        t.addonPrice = ad.sale;
+        t.addonSameAsMain = ad.sameAsMain;
+        t.addonDateAller = ad.dateAller;
+        t.addonDateRetour = ad.dateRetour;
+        t.addonBagCabineKg = ad.bagCabineKg;
+        t.addonBagSoutePieces = ad.bagSoutePieces;
+        t.addonBagSouteKg = ad.bagSouteKg;
+        t.addonBaggage = ad.baggageLabel;
+        const delta = ad.sale - prevSale;
         if (delta !== 0) {
           r.prixPublic = Math.max(0, (Number(r.prixPublic) || 0) + delta);
         }
-        t._syncedTicketAddonSale = sale;
+        t._syncedTicketAddonSale = ad.sale;
       }
       const activeAddons = (r.travelers || []).map(tx => tx.addonType && tx.addonType !== '-' ? tx.addonType : '').filter(Boolean);
       r.addon = activeAddons.length ? Array.from(new Set(activeAddons)).join(' + ') : '-';
@@ -32434,17 +32687,14 @@ function doPost(e) {
 
     function openTicketAddonQuickModal(ticketId, resId = '', paxName = '') {
       const b = ticketId ? (state.billets || []).find(x => String(x.id) === String(ticketId)) : null;
+      const r = (state.reservations || []).find(x => x.id === (b?.resId || resId));
+      const ad = resolveTicketAddonDetails(b, r);
       const mode = b?.addonMode || 'aller_retour';
-      const airport = b?.addonAirport || 'AGA';
-      const cost = Number(b?.addonCost) || 900;
-      const sale = Number(b?.addonSale) || 1200;
-      const lbl = b?.addonLabel || '';
+      const cost = b ? (Number(b.addonCost) || 0) : 900;
+      const sale = b ? (Number(b.addonSale) || 0) : 1200;
       const targetName = b?.client || paxName || 'Passager';
-      openModal(`Add-on Billetterie (Synchro Réservation) — ${targetName}`, `
+      openModal(`Add-on Billetterie — ${targetName}`, `
         <div class="space-y-3 text-xs">
-          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-[11px]">
-            Toute modification ici met automatiquement à jour le <b>Prix Public</b> et la colonne <b>Add-on</b> de la Réservation liée (achat vs vente client).
-          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label class="font-bold text-slate-700 block mb-1">Type d’Add-on</label>
@@ -32459,15 +32709,15 @@ function doPost(e) {
             <div>
               <label class="font-bold text-slate-700 block mb-1">Aéroport Add-on</label>
               <select id="qaAddonAirport" class="crm-input w-full bg-white font-mono font-bold">
-                ${MOROCCO_ADDON_AIRPORTS.map(ap => `<option value="${ap.code}" ${airport===ap.code?'selected':''}>${formatAddonAirportOption(ap)}</option>`).join('')}
+                ${MOROCCO_ADDON_AIRPORTS.map(ap => `<option value="${ap.code}" ${ad.airport===ap.code?'selected':''}>${formatAddonAirportOption(ap)}</option>`).join('')}
               </select>
             </div>
             <div class="sm:col-span-2">
               <label class="font-bold text-slate-700 block mb-1">Libellé personnalisé (optionnel)</label>
-              <input id="qaAddonLabel" value="${escapeHtml(lbl)}" placeholder="Ex: Add-on AGA↔CMN ou Bagage +23kg" class="crm-input w-full bg-white" />
+              <input id="qaAddonLabel" value="${escapeHtml(ad.label)}" placeholder="Ex: Add-on AGA↔CMN" class="crm-input w-full bg-white" />
             </div>
             <div>
-              <label class="font-bold text-slate-700 block mb-1">Prix d’Achat Agence (MAD)</label>
+              <label class="font-bold text-slate-700 block mb-1">Prix d’Achat (MAD)</label>
               <input id="qaAddonCost" type="number" min="0" value="${cost}" oninput="const m=(Number(document.getElementById('qaAddonSale')?.value)||0)-(Number(this.value)||0); const el=document.getElementById('qaAddonMarginPrev'); if(el) el.textContent=(m>=0?'+':'')+m.toLocaleString('fr-FR')+' MAD';" class="crm-input w-full bg-white font-mono font-bold" />
             </div>
             <div>
@@ -32475,14 +32725,54 @@ function doPost(e) {
               <input id="qaAddonSale" type="number" min="0" value="${sale}" oninput="const m=(Number(this.value)||0)-(Number(document.getElementById('qaAddonCost')?.value)||0); const el=document.getElementById('qaAddonMarginPrev'); if(el) el.textContent=(m>=0?'+':'')+m.toLocaleString('fr-FR')+' MAD';" class="crm-input w-full bg-white font-mono font-extrabold text-emerald-700" />
             </div>
           </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <label class="flex items-center gap-2 font-extrabold text-slate-900 cursor-pointer">
+              <input id="qaAddonSameMain" type="checkbox" ${ad.sameAsMain ? 'checked' : ''} onchange="toggleAddonSameAsMainUi('qaAddon', this.checked)" />
+              <span>Identique au billet principal (mêmes dates &amp; bagages)</span>
+            </label>
+            <div id="qaAddonInheritedSummary" class="${ad.sameAsMain ? '' : 'hidden'} px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span><b>Aller :</b> ${escapeHtml(ad.main.dateAller || '—')}</span>
+              ${ad.main.dateRetour ? `<span><b>Retour :</b> ${escapeHtml(ad.main.dateRetour)}</span>` : ''}
+              <span><b>Bagages :</b> ${escapeHtml(ad.main.baggageLabel)}</span>
+            </div>
+            <div id="qaAddonCustomFields" class="${ad.sameAsMain ? 'hidden' : ''} space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10.5px] font-bold text-slate-700 block mb-0.5">Date Aller Add-on</label>
+                  <input id="qaAddonDateAller" type="date" value="${frToIsoDate(ad.dateAller)}" class="crm-input w-full bg-white font-mono text-[11px]" />
+                </div>
+                <div>
+                  <label class="text-[10.5px] font-bold text-slate-700 block mb-0.5">Date Retour Add-on</label>
+                  <input id="qaAddonDateRetour" type="date" value="${frToIsoDate(ad.dateRetour)}" class="crm-input w-full bg-white font-mono text-[11px]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="text-[10.5px] font-bold text-slate-700 block mb-0.5">Cabine (kg)</label>
+                  <input id="qaAddonBagCab" type="number" min="0" max="20" value="${ad.bagCabineKg}" oninput="updateAddonBagPreview('qaAddon')" class="crm-input w-full bg-white font-mono font-bold text-center" />
+                </div>
+                <div>
+                  <label class="text-[10.5px] font-bold text-slate-700 block mb-0.5">Pièces soute</label>
+                  <input id="qaAddonBagPcs" type="number" min="0" max="5" value="${ad.bagSoutePieces}" oninput="updateAddonBagPreview('qaAddon')" class="crm-input w-full bg-white font-mono font-bold text-center" />
+                </div>
+                <div>
+                  <label class="text-[10.5px] font-bold text-slate-700 block mb-0.5">Kg / pièce soute</label>
+                  <input id="qaAddonBagKg" type="number" min="0" max="40" value="${ad.bagSouteKg}" ${ad.bagSoutePieces===0?'disabled':''} oninput="updateAddonBagPreview('qaAddon')" class="crm-input w-full bg-white font-mono font-bold text-center" />
+                </div>
+              </div>
+              <div class="text-[10.5px] font-semibold text-blue-800">Résumé bagages : <span id="qaAddonBagPrev" class="font-mono font-bold">${escapeHtml(ad.baggageLabel)}</span></div>
+            </div>
+          </div>
+
           <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-bold text-emerald-900">
-            <span>Marge Add-on estimée :</span>
+            <span>Marge Add-on :</span>
             <span id="qaAddonMarginPrev" class="font-mono text-sm">${sale - cost >= 0 ? '+' : ''}${(sale - cost).toLocaleString('fr-FR')} MAD</span>
           </div>
         </div>
       `, `
         <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
-        <button type="button" onclick="saveTicketAddonQuick(${ticketId ? JSON.stringify(ticketId) : 'null'}, '${escapeJsAttr(resId)}', '${escapeJsAttr(targetName)}')" class="btn-primary bg-emerald-600 hover:bg-emerald-700">Enregistrer &amp; Synchroniser Réservation</button>
+        <button type="button" onclick="saveTicketAddonQuick(${ticketId ? JSON.stringify(ticketId) : 'null'}, '${escapeJsAttr(resId)}', '${escapeJsAttr(targetName)}')" class="btn-primary bg-emerald-600 hover:bg-emerald-700">Enregistrer &amp; Synchroniser</button>
       `, { modalKey: 'tk_addon_quick' });
     }
 
@@ -32492,9 +32782,10 @@ function doPost(e) {
       const lbl = (document.getElementById('qaAddonLabel')?.value || '').trim();
       const cost = Math.max(0, Number(document.getElementById('qaAddonCost')?.value) || 0);
       const sale = Math.max(0, Number(document.getElementById('qaAddonSale')?.value) || 0);
+      const sameAsMain = Boolean(document.getElementById('qaAddonSameMain')?.checked);
       let b = ticketId ? (state.billets || []).find(x => String(x.id) === String(ticketId)) : null;
+      const r = (state.reservations || []).find(x => x.id === (b?.resId || resId));
       if (!b) {
-        const r = (state.reservations || []).find(x => x.id === resId);
         b = {
           id: Date.now(), resId: resId || '', client: paxName, ticketName: paxName, ticketNumber: '',
           buySource: 'Direct Compagnie', supplier: 'Royal Air Maroc (Direct)', airline: 'Royal Air Maroc',
@@ -32508,8 +32799,21 @@ function doPost(e) {
       b.addonLabel = lbl;
       b.addonCost = mode === 'none' ? 0 : cost;
       b.addonSale = mode === 'none' ? 0 : sale;
+      b.addonSameAsMain = sameAsMain;
+      if (!sameAsMain) {
+        const dA = document.getElementById('qaAddonDateAller')?.value || '';
+        const dR = document.getElementById('qaAddonDateRetour')?.value || '';
+        const pcs = Math.max(0, Math.min(5, Number(document.getElementById('qaAddonBagPcs')?.value) || 0));
+        const kg = pcs > 0 ? Math.max(0, Number(document.getElementById('qaAddonBagKg')?.value) || 0) : 0;
+        const cab = Math.max(0, Number(document.getElementById('qaAddonBagCab')?.value) || 0);
+        b.addonDateAller = dA ? isoToFrDate(dA) : '';
+        b.addonDateRetour = dR ? isoToFrDate(dR) : '';
+        b.addonBagCabineKg = cab;
+        b.addonBagSoutePieces = pcs;
+        b.addonBagSouteKg = kg;
+      }
       syncTicketAddonToReservation(b);
-      saveCrmState();
+      flushCrmStateNow();
       closeModal();
       showToast(`Add-on synchronisé (${b.addon} · Vente ${fmtMad(b.addonSale)} / Achat ${fmtMad(b.addonCost)})`, 'success');
       renderApp();
@@ -32827,25 +33131,33 @@ function doPost(e) {
 
           <div class="table-wrap">
             <table class="crm-table text-xs">
-              <thead><tr><th>NOM</th><th>PNR + E-TICKET</th><th>DÉTAILS VOL</th><th>COMPAGNIE</th><th>FOURNISSEUR</th><th>ADD-ON</th><th>DOSSIER / TYPE</th><th>PRIX / BÉNÉFICE</th><th>NB BILLETS</th><th>ÉTAT</th><th>ACTIONS</th></tr></thead>
+              <thead><tr><th>CLIENT</th><th>PNR + E-TICKET</th><th>DÉTAILS VOL</th><th>COMPAGNIE</th><th>FOURNISSEUR</th><th>ADD-ON</th><th>TYPE / PACK</th><th>PRIX / BÉNÉFICE</th><th>NB BILLETS</th><th>ÉTAT</th><th>ACTIONS</th></tr></thead>
               <tbody>
                 ${rows.map(u => {
                   const b = u.ticket;
                   const r = u.res;
                   if (!b) {
                     const catM = getTicketCategoryMeta(null, r);
+                    const resIdLbl = r?.id || '';
+                    const cleanVol = formatTicketItineraryOnly(null, r, []);
                     return `
                       <tr class="bg-rose-50/40">
                         <td>
                           <div class="font-bold text-slate-900">${escapeHtml(u.traveler.name)}</div>
-                          <div class="text-[10px] text-slate-500">${r ? `${escapeHtml(r.id)}` : '—'}</div>
+                          ${resIdLbl ? `<div class="text-[9.5px] font-mono text-slate-500">${escapeHtml(resIdLbl)}</div>` : ''}
                         </td>
                         <td class="text-slate-400 font-mono text-[10.5px]">—</td>
-                        <td class="text-slate-500 text-[10.5px]">${escapeHtml(r?.vol || '—')}<div class="text-[9.5px] text-slate-400">${escapeHtml(r?.depart || '')}</div></td>
+                        <td class="text-[10.5px]">
+                          <div class="font-mono font-extrabold text-slate-900 text-[11.5px]">${escapeHtml(r?.depart || '—')}</div>
+                          <div class="text-[10px] font-semibold text-slate-500">${escapeHtml(cleanVol)}</div>
+                        </td>
                         <td class="text-slate-400 text-[10.5px]">—</td>
                         <td class="text-slate-400 text-[10.5px]">Non défini</td>
                         <td class="text-[10.5px] whitespace-nowrap"><button type="button" onclick="openTicketAddonQuickModal(null, '${escapeJsAttr(r?.id||'')}', '${escapeJsAttr(u.traveler.name||'')}')" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[9.5px] font-bold">+ Add-on</button></td>
-                        <td><span class="badge ${catM.cls} border text-[9.5px] font-bold">${catM.label}</span><div class="text-[9.5px] text-slate-500 truncate max-w-[140px]">${escapeHtml(r?.pack || '—')}</div></td>
+                        <td>
+                          <span class="badge ${catM.cls} border text-[9.5px] font-bold">${catM.label}</span>
+                          ${r?.pack ? `<div class="text-[9.5px] text-slate-500 truncate max-w-[150px] mt-0.5" title="${escapeHtml(r.pack)}">${escapeHtml(r.pack)}</div>` : ''}
+                        </td>
                         <td class="text-slate-400 text-[10.5px]">—</td>
                         <td><span class="badge bg-slate-100 text-slate-600 text-[9.5px]">0</span></td>
                         <td><span class="badge bg-rose-100 text-rose-700 text-[9.5px]">Non assigné</span></td>
@@ -32855,6 +33167,7 @@ function doPost(e) {
                   const isMatch = (b.ticketName || b.client).trim().toUpperCase() === b.client.trim().toUpperCase();
                   const segs = ensureTicketSegments(b);
                   const firstSeg = segs[0];
+                  const lastSeg = segs.length > 1 ? segs[segs.length - 1] : null;
                   const airInfo = detectAirlineFromTicketOrPack([b], r?.pack || b.pack, b.vol);
                   const catM = getTicketCategoryMeta(b, r);
                   const tkCnt = getTravelerTicketCountInfo(r, u.traveler, b);
@@ -32862,10 +33175,21 @@ function doPost(e) {
                   const saleVal = Number(b.salePrice) || 0;
                   const secProfit = saleVal - buyVal;
                   const histLen = Array.isArray(b.modHistory) ? b.modHistory.length : 0;
+                  const resIdLbl = r?.id || b.resId || '';
+                  const packLbl = (r?.pack || b.pack || '').trim();
+                  const showPackSub = packLbl && !(catM.key === 'billet_sec' && /^sans pack$/i.test(packLbl));
+                  const depDateLbl = firstSeg?.date || b.depart || r?.depart || '—';
+                  const retDateLbl = lastSeg?.date || b.retour || '';
+                  const cleanItin = formatTicketItineraryOnly(b, r, segs);
+                  const supDisplay = b.buySource === 'Direct Compagnie'
+                    ? String(b.supplier || '—').replace(/\s*\(Direct\)\s*$/i, '').trim()
+                    : (b.supplier || '—');
                   const addonTag = b.addonMode === 'aller_retour' ? `A/R (${b.addonAirport||'AGA'})`
                     : b.addonMode === 'aller' ? `Aller (${b.addonAirport||'AGA'})`
                     : b.addonMode === 'retour' ? `Retour (${b.addonAirport||'AGA'})`
+                    : b.addonMode === 'custom' ? 'Personnalisé'
                     : '—';
+                  const addonM = (Number(b.addonSale) || 0) - (Number(b.addonCost) || 0);
                   const stCls = /no-show|erreur|perdu/i.test(b.status||'') ? 'bg-rose-100 text-rose-800 border-rose-200'
                     : (/modifi|revalid|emd/i.test(b.status||'') ? 'bg-amber-100 text-amber-900 border-amber-300'
                     : (/void|rembours/i.test(b.status||'') ? 'bg-slate-200 text-slate-700 border-slate-300'
@@ -32874,6 +33198,7 @@ function doPost(e) {
                     <tr onclick="openTicketDocsHubModal(${JSON.stringify(b.id)}, 'travelino')" class="cursor-pointer hover:bg-blue-50/40 transition">
                       <td>
                         <div class="font-bold text-slate-900">${escapeHtml(u.viaLinkedAdult ? u.traveler.name : b.client)}</div>
+                        ${resIdLbl ? `<div class="text-[9.5px] font-mono text-slate-500">${escapeHtml(resIdLbl)}</div>` : ''}
                         ${b.infantName ? `<div class="text-[9.5px] text-pink-700 font-bold">+ INF: ${escapeHtml(b.infantName)}</div>` : ''}
                         ${!isMatch ? `<div class="text-[9.5px] text-rose-600 font-bold">Écart: ${escapeHtml(b.ticketName)}</div>` : ''}
                       </td>
@@ -32881,35 +33206,37 @@ function doPost(e) {
                         <div class="font-mono font-extrabold text-blue-700 text-[11px]">${escapeHtml(b.pnr || '—')}</div>
                         <div class="font-mono text-[10px] text-slate-600">${escapeHtml(b.ticketNumber || 'ETKT attente')}</div>
                       </td>
-                      <td class="text-[10.5px]">
-                        <div class="font-semibold text-slate-900">${escapeHtml(b.vol || airInfo.flightVol || '—')}</div>
-                        <div class="text-[9.5px] text-slate-500">${escapeHtml(firstSeg ? `${firstSeg.date} ${firstSeg.depTime||''}` : (b.depart || ''))} · ${segs.length} seg.</div>
+                      <td>
+                        <div class="font-mono font-extrabold text-slate-900 text-[11.5px] whitespace-nowrap">${escapeHtml(depDateLbl)}${retDateLbl && retDateLbl !== depDateLbl ? ` <span class="text-[9.5px] font-normal text-slate-400">→ ${escapeHtml(retDateLbl)}</span>` : ''}</div>
+                        <div class="text-[10px] font-semibold text-slate-500">${escapeHtml(cleanItin)}${segs.length ? ` · ${segs.length} seg.` : ''}</div>
                       </td>
                       <td>
                         <div class="font-bold text-slate-800 text-[10.5px]">${escapeHtml(b.compagnie || airInfo.airline || '—')}</div>
                         ${airInfo.differsFromPack ? `<span class="badge bg-amber-100 text-amber-800 text-[9px]">≠ Pack</span>` : ''}
                       </td>
                       <td>
-                        <div class="font-semibold text-slate-800 text-[10.5px]">${escapeHtml(b.supplier || '—')}</div>
+                        <div class="font-semibold text-slate-800 text-[10.5px]">${escapeHtml(supDisplay)}</div>
                         <span class="badge ${b.buySource==='Direct Compagnie'?'bg-blue-50 text-blue-700':'bg-purple-50 text-purple-700'} text-[9px]">${escapeHtml(b.buySource || 'Fourn.')}</span>
                       </td>
                       <td class="text-[10.5px] whitespace-nowrap" onclick="event.stopPropagation()">
-                        <button type="button" onclick="openTicketAddonQuickModal(${JSON.stringify(b.id)}, '${escapeJsAttr(r?.id||b.resId||'')}', '${escapeJsAttr(b.client||'')}')" class="text-left group">
+                        <button type="button" onclick="openTicketAddonQuickModal(${JSON.stringify(b.id)}, '${escapeJsAttr(resIdLbl)}', '${escapeJsAttr(b.client||'')}')" class="text-left group">
                           ${addonTag !== '—' ? `<span class="badge bg-amber-50 text-amber-800 border border-amber-200 text-[9.5px] group-hover:bg-amber-100">${escapeHtml(addonTag)}</span>` : `<span class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-900 border border-slate-200 text-[9.5px] font-bold">+ Add-on</span>`}
-                          ${(b.addonCost > 0 || b.addonSale > 0) ? `<div class="text-[9px] font-mono text-emerald-700 font-bold mt-0.5">${fmtMad(b.addonSale||0)} <span class="text-slate-400">(M: ${fmtMad((b.addonSale||0)-(b.addonCost||0))})</span></div>` : ''}
+                          ${(b.addonCost > 0 || b.addonSale > 0) ? `
+                            <div class="font-mono font-extrabold text-slate-900 text-[10.5px] mt-0.5">${fmtMad(b.addonSale||0)}</div>
+                            <div class="text-[9px] font-mono text-slate-500">Achat : ${fmtMad(b.addonCost||0)}</div>
+                            <div class="text-[9px] font-mono font-bold ${addonM>=0?'text-emerald-700':'text-rose-700'}">Bénéf. : ${addonM>=0?'+':''}${fmtMad(addonM)}</div>` : ''}
                         </button>
                       </td>
                       <td>
                         <span class="badge ${catM.cls} border text-[9.5px] font-bold">${catM.label}</span>
-                        <div class="text-[9.5px] text-slate-500 truncate max-w-[145px]" title="${escapeHtml(r?.pack || b.pack || '')}">${escapeHtml(r ? `${r.id} · ${r.pack}` : (b.pack || 'Billet sec'))}</div>
+                        ${showPackSub ? `<div class="text-[9.5px] text-slate-500 truncate max-w-[150px] mt-0.5" title="${escapeHtml(packLbl)}">${escapeHtml(packLbl)}</div>` : ''}
                       </td>
                       <td class="whitespace-nowrap">
                         ${catM.key === 'billet_sec'
                           ? `<div class="font-mono font-extrabold text-slate-900 text-[11px]">${fmtMad(saleVal)}</div>
                              <div class="text-[9.5px] font-mono text-slate-500">Achat : ${fmtMad(buyVal)}</div>
                              <div class="text-[9.5px] font-mono font-extrabold ${secProfit>=0?'text-emerald-700':'text-rose-700'}">Bénéf. : ${secProfit>=0?'+':''}${fmtMad(secProfit)}</div>`
-                          : `<span class="badge bg-slate-100 text-slate-700 text-[9.5px] font-bold">${catM.key==='pack'?'Inclus pack':'FIT'}</span>
-                             <div class="text-[9.5px] font-mono text-slate-500 mt-0.5">Achat : ${fmtMad(buyVal)}</div>`}
+                          : `<div class="text-[10px] font-mono font-bold text-slate-700">Achat : ${fmtMad(buyVal)}</div>`}
                       </td>
                       <td class="text-center whitespace-nowrap">
                         <span class="badge ${tkCnt.missing ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-800 border-slate-200'} border text-[10px] font-mono font-bold">${tkCnt.expected > 1 ? `${tkCnt.count}/${tkCnt.expected} PNR` : `${tkCnt.count}`}</span>
@@ -51426,13 +51753,13 @@ function doPost(e) {
               <span class="badge bg-emerald-50 text-emerald-700">${(p.departures||[]).length} départ(s)</span>
             </div>
           </div>
-          ${_packAudit.issues.length ? `
-            <div class="px-3 py-2 rounded-xl border ${_packAudit.criticalCount ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-900'} text-[10.5px] space-y-1">
+          ${_packAudit.criticalCount > 0 ? `
+            <div class="px-3 py-2 rounded-xl border bg-rose-50 border-rose-300 text-rose-900 text-[10.5px] space-y-1">
               <div class="font-extrabold flex items-center justify-between gap-2">
-                <span>Contrôle Cohérence Pack (${_packAudit.criticalCount} critique(s) · ${_packAudit.warnCount} alerte(s))</span>
-                <button type="button" onclick="openAllPacksLogicAuditModal()" class="underline font-bold">Voir audit global</button>
+                <span>Alerte Critique Pack (${_packAudit.criticalCount})</span>
+                <button type="button" onclick="openAllPacksLogicAuditModal()" class="underline font-bold">Audit global</button>
               </div>
-              <div class="flex flex-wrap gap-x-3 gap-y-0.5">${_packAudit.issues.slice(0, 4).map(it => `<span class="${it.severity==='critical'?'font-bold':''}">- ${escapeHtml(it.msg)}</span>`).join('')}${_packAudit.issues.length > 4 ? `<span>(+${_packAudit.issues.length - 4} autre(s))</span>` : ''}</div>
+              <div class="flex flex-wrap gap-x-3 gap-y-0.5">${_packAudit.issues.filter(it => it.severity === 'critical').slice(0, 4).map(it => `<span class="font-bold">- ${escapeHtml(it.msg)}</span>`).join('')}</div>
             </div>
           ` : ''}
           ${renderPackExploitationEditorCard(p)}
@@ -52466,24 +52793,9 @@ function doPost(e) {
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-3 pt-1.5 border-t border-slate-200/70">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-[10px] font-bold text-amber-900">Achat Hôtel :</span>
-                      <select onchange="_packDraft.hotelGrid[${_packActiveHotelIdx}].costChannel=this.value; renderPackEditorModal()" class="crm-input py-1 px-1.5 bg-amber-50/50 border-amber-200 text-[10px] font-bold">
-                        <option value="via_dmc" ${(activeH.costChannel||'via_dmc')==='via_dmc'?'selected':''}>Via DMC</option>
-                        <option value="direct_hotel" ${activeH.costChannel==='direct_hotel'?'selected':''}>Direct Hôtel (Sans interméd.)</option>
-                        <option value="separate_dmc" ${activeH.costChannel==='separate_dmc'?'selected':''}>Fournisseur dédié</option>
-                      </select>
-                      <select onchange="_packDraft.hotelGrid[${_packActiveHotelIdx}].costBasis=this.value; recalcPackHotelRoomCosts(_packDraft, _packActiveHotelIdx); renderPackEditorModal()" class="crm-input py-1 px-1.5 bg-white border-amber-200 text-[10px] font-semibold">
-                        <option value="pax_stay" ${(activeH.costBasis||'pax_stay')==='pax_stay'?'selected':''}>Par Pax / Séjour</option>
-                        <option value="pax_night" ${activeH.costBasis==='pax_night'?'selected':''}>Par Pax / Nuit</option>
-                        <option value="room_stay" ${activeH.costBasis==='room_stay'?'selected':''}>Par Chambre / Séjour</option>
-                        <option value="room_night" ${activeH.costBasis==='room_night'?'selected':''}>Par Chambre / Nuit</option>
-                      </select>
-                      <select onchange="_packDraft.hotelGrid[${_packActiveHotelIdx}].costCurrency=this.value; recalcPackHotelRoomCosts(_packDraft, _packActiveHotelIdx); renderPackEditorModal()" class="crm-input py-1 px-1 bg-white border-amber-200 text-[10px] font-mono font-bold">
-                        ${DMC_CURRENCIES.map(c => `<option value="${c}" ${(activeH.costCurrency||'MAD')===c?'selected':''}>${c}</option>`).join('')}
-                      </select>
-                      <button type="button" onclick="syncPackHotelBuyCostsFromDmc(${_packActiveHotelIdx})" class="px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[9.5px] font-bold" title="Importer les coûts depuis le bloc DMC / Hôtel Direct">Sync DMC</button>
-                      <span class="badge bg-amber-100 text-amber-900 font-mono font-bold text-[10px]" title="Coût moyen par pax (Double / Séjour)">DBL: ${fmtMad(activeH.costHotel||0)}/pax</span>
+                    <div class="flex items-center gap-1">
+                      <span class="text-[10px] font-bold text-amber-800">Coût Hôtel:</span>
+                      <input type="number" value="${activeH.costHotel||0}" oninput="_packDraft.hotelGrid[${_packActiveHotelIdx}].costHotel=Number(this.value)||0" class="crm-input w-20 py-1 bg-amber-50/40 border-amber-200 font-mono text-[11px] font-bold" />
                     </div>
                     <div class="flex items-center gap-1">
                       <span class="text-[10px] font-bold text-rose-800">Deadline :</span>
@@ -52510,30 +52822,6 @@ function doPost(e) {
                     </div>
                     <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer ml-auto"><input type="checkbox" ${activeH.allowSimilar?'checked':''} onchange="togglePackHotelSimilar(${_packActiveHotelIdx},this.checked)" /> ou sim.</label>
                   </div>
-                  ${(() => {
-                    const cb = activeH.costBasis || 'pax_stay';
-                    const cc = activeH.costCurrency || 'MAD';
-                    const rbc = activeH.roomBuyCosts || {};
-                    const rbm = activeH.roomBuyPaxMad || {};
-                    const nPack = Math.max(1, Number(p.durationNights) || 1);
-                    const isRoomB = cb.startsWith('room_');
-                    const isNightB = cb.endsWith('_night');
-                    return `
-                    <div class="pt-1.5 border-t border-amber-200/70">
-                      <div class="text-[9.5px] font-bold text-amber-900 mb-1">Coût d'achat par type de chambre (${isRoomB ? 'PAR CHAMBRE' : 'PAR PAX'} · ${isNightB ? `PAR NUIT × ${nPack} n.` : 'TOTAL SÉJOUR'} · ${escapeHtml(cc)})</div>
-                      <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-8 gap-1.5">
-                        ${p.roomCats.map(rc => {
-                          const val = rbc[rc.key] !== undefined ? rbc[rc.key] : (rc.key === 'double' ? (Number(activeH.costHotel)||0) : 0);
-                          const paxMad = rbm[rc.key] !== undefined ? rbm[rc.key] : (rc.key === 'double' ? (Number(activeH.costHotel)||0) : 0);
-                          return `<div class="bg-amber-50/40 border border-amber-200/80 rounded-lg p-1">
-                            <label class="text-[8.5px] font-extrabold text-amber-900 block truncate">${escapeHtml(rc.label)}</label>
-                            <input type="number" min="0" step="any" value="${val}" onchange="setPackHotelRoomBuyCost(${_packActiveHotelIdx}, '${rc.key}', this.value)" class="crm-input w-full py-0.5 px-1 bg-white font-mono text-[10.5px] font-bold text-right" />
-                            <div class="text-[8.5px] font-mono text-amber-800 text-right truncate">${paxMad > 0 ? paxMad.toLocaleString('fr-FR') + ' DH/p' : '—'}</div>
-                          </div>`;
-                        }).join('')}
-                      </div>
-                    </div>`;
-                  })()}
                 </div>`;
               })() + ((p.sources?.b2bReseller || p.sources?.b2bPartner) ? (() => {
                 const hasRev = Boolean(p.sources?.b2bReseller);
@@ -53365,7 +53653,7 @@ function doPost(e) {
             });
           });
         });
-        if (omraGrid.length) _packDraft.hotelGrid = omraGrid;
+        if (omraGrid.length && (!Array.isArray(_packDraft.hotelGrid) || !_packDraft.hotelGrid.length)) _packDraft.hotelGrid = omraGrid;
       }
       if (typeof syncPackVisaConfigs === 'function') syncPackVisaConfigs(_packDraft);
       const gridDoubles = (_packDraft.hotelGrid || []).map(h => Number(h.double) || 999999);
@@ -53912,12 +54200,27 @@ function doPost(e) {
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Passager</span><b class="text-slate-900">${b.client}</b>${b.infantName ? `<div class="text-[10px] text-pink-700 font-bold mt-0.5">+ INF : ${b.infantName}</div>` : ''}</div>
             <div><span class="text-[10px] text-slate-400 font-bold uppercase block">PNR / N° Billet(s)</span><b class="font-mono ${b.pnr?'text-blue-700':'text-amber-700'}">${b.pnr || 'En attente GDS'}</b><div class="text-[10px] font-mono text-slate-600">${b.ticketNumber || 'ETKT après scan GDS'}</div>${b.infantName ? `<div class="text-[10px] font-mono text-pink-700 font-bold">INF : ${b.infantTicketNumber || 'ETKT INF après scan GDS'}</div>` : ''}</div>
-            <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Acheté via</span><b class="text-slate-900">${b.supplier}</b><div class="text-[10px] text-slate-500">${b.buySource || 'Fournisseur'} • Billet : <b>${fmtMad(b.buyPrice)}</b>${b.addonCost > 0 ? ` + Add-on achat : <b>${fmtMad(b.addonCost)}</b>` : ''}</div></div>
+            <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Acheté via</span><b class="text-slate-900">${escapeHtml(b.buySource==='Direct Compagnie' ? String(b.supplier||'').replace(/\s*\(Direct\)\s*$/i,'').trim() : (b.supplier||'—'))}</b><div class="text-[10px] text-slate-500">${escapeHtml(b.buySource || 'Fournisseur')} • Achat : <b>${fmtMad(b.buyPrice)}</b></div></div>
             <div><span class="text-[10px] text-slate-400 font-bold uppercase block">Statut &amp; Contrôle</span>
               <span class="badge ${b.issued?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${b.issued?'Émis':'Assigné (Non émis)'}</span>
               <div class="mt-1">${isMatch ? '<span class="text-[10px] font-bold text-emerald-700">Passeport 100% conforme</span>' : `<span class="text-[10px] font-bold text-rose-700">Écart nom : ${b.ticketName}</span>`}</div>
             </div>
           </div>
+
+          ${(() => {
+            const adDet = resolveTicketAddonDetails(b, linkedResForInf);
+            if (adDet.mode === 'none' && !adDet.cost && !adDet.sale) return '';
+            const mVal = adDet.sale - adDet.cost;
+            return `
+            <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 flex flex-wrap items-center justify-between gap-2.5 text-[11px]">
+              <div class="space-y-0.5">
+                <div class="font-extrabold text-amber-950">${escapeHtml(b.addon || addonLabel)} <span class="badge ${adDet.sameAsMain ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-white text-amber-900 border-amber-300'} border text-[9.5px] ml-1">${adDet.sameAsMain ? 'Identique au billet principal' : 'Dates / bagages personnalisés'}</span></div>
+                <div class="text-slate-700"><b>Dates :</b> ${escapeHtml(adDet.dateAller || '—')}${adDet.dateRetour ? ` → ${escapeHtml(adDet.dateRetour)}` : ''} · <b>Bagages :</b> ${escapeHtml(adDet.baggageLabel)}</div>
+                <div class="font-mono text-[10.5px]"><b>Vente :</b> ${fmtMad(adDet.sale)} · <span class="text-slate-600">Achat : ${fmtMad(adDet.cost)}</span> · <span class="${mVal>=0?'text-emerald-700':'text-rose-700'} font-bold">Bénéf. : ${mVal>=0?'+':''}${fmtMad(mVal)}</span></div>
+              </div>
+              <button type="button" onclick="openTicketAddonQuickModal(${JSON.stringify(b.id)}, '${escapeJsAttr(b.resId||'')}', '${escapeJsAttr(b.client||'')}')" class="btn-secondary text-[10.5px] py-1 px-2.5 bg-white border-amber-300 text-amber-900 font-bold">Modifier Add-on</button>
+            </div>`;
+          })()}
 
           <!-- ZONE SCAN / IMPORT GDS + VERIFICATION AUTOMATIQUE -->
           <div class="p-3.5 rounded-xl border ${b.hasGds ? 'border-emerald-200 bg-emerald-50/40' : 'border-blue-300 bg-blue-50/50'} space-y-2.5">
@@ -54369,6 +54672,148 @@ function doPost(e) {
       return `${String(nh).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
     }
 
+    function buildBrandedBltSheetHtml(b, mode = 'travelino', partnerAg = null, stampText = '') {
+      const segs = ensureTicketSegments(b);
+      const firstIata = (segs[0]?.flightNo || 'AT').slice(0, 2).toUpperCase();
+      const airlineLabel = firstIata === '3O' || firstIata === 'G9' ? 'AIR ARABIA' : (segs[0]?.airline || b.airline || b.compagnie || 'ROYAL AIR MAROC').toUpperCase();
+      const hasEtkt = Boolean(b.ticketNumber && String(b.ticketNumber).trim());
+      const ticketDisplay = hasEtkt ? `${firstIata}/ETKT ${b.ticketNumber}` : `${firstIata}/PNR ${b.pnr || '—'}`;
+      const barcodeNum = hasEtkt ? String(b.ticketNumber).replace(/\s+/g, '-') : `${firstIata}-${b.pnr || 'ATT'}-2026`;
+      const airlineBadgeHtml = renderAirlineLogoBadgeHtml(airlineLabel, firstIata);
+      const agInitials = partnerAg ? (partnerAg.name || 'AG').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() : 'AG';
+      const topRightBrand = mode === 'neutral' ? '<div style="width:120px;"></div>' : (mode === 'agency' && partnerAg ? (
+        partnerAg.logoDataUrl
+          ? `<img src="${partnerAg.logoDataUrl}" alt="${escapeHtml(partnerAg.name)}" style="height:46px;max-width:135px;object-fit:contain;margin-left:auto;display:block;" />`
+          : `<div style="display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;">
+               <div style="text-align:right;">
+                 <div style="font-size:11px;font-weight:900;color:#16325C;line-height:1.15;">${escapeHtml(partnerAg.name)}</div>
+                 <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">${escapeHtml(partnerAg.city || 'MAROC')}</div>
+               </div>
+               <div style="height:32px;width:32px;border-radius:6px;background:#16325C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;">${escapeHtml(agInitials)}</div>
+             </div>`
+      ) : `<img src="${TRAVELINO_LOGO_B64}" alt="Agence Travelino" style="height:48px;width:auto;margin-left:auto;display:block;" />`);
+      const footerBarHtml = mode === 'neutral'
+        ? `<div style="margin-top:auto;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:8.5px;color:#64748B;">Document de voyage électronique • Référence PNR : <strong style="color:#16325C;">${escapeHtml(b.pnr || '—')}</strong></div>`
+        : (mode === 'agency' && partnerAg
+          ? `<div style="margin-top:auto;background:#16325C;color:#FFFFFF;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+               <div>
+                 <div style="font-size:11px;font-weight:900;color:#38BDF8;letter-spacing:0.03em;">${escapeHtml(partnerAg.name)}</div>
+                 <div style="font-size:8.5px;color:#CBD5E1;margin-top:2px;">${escapeHtml(partnerAg.address || partnerAg.city || 'Agence Partenaire Agréée')}</div>
+               </div>
+               <div style="text-align:right;font-size:8.5px;line-height:1.5;">
+                 ${partnerAg.phone ? `<div style="font-weight:700;color:#FFFFFF;">Tél : ${escapeHtml(partnerAg.phone)}</div>` : ''}
+                 ${partnerAg.email ? `<div style="font-weight:700;color:#38BDF8;">Email : ${escapeHtml(partnerAg.email)}</div>` : ''}
+               </div>
+             </div>`
+          : `<div style="margin-top:auto;background:#16325C;color:#FFFFFF;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+               <div>
+                 <div style="font-size:11px;font-weight:900;color:#38BDF8;letter-spacing:0.03em;">AGENCE TRAVELINO</div>
+                 <div style="font-size:8.5px;color:#CBD5E1;margin-top:2px;">Votre partenaire voyage de confiance</div>
+               </div>
+               <div style="text-align:right;font-size:8.5px;line-height:1.5;">
+                 <div style="font-weight:700;color:#FFFFFF;">Tél : 0661-537678 • 0661-438798 • 0661-433585 • 0661-905496</div>
+                 <div style="font-weight:700;color:#38BDF8;">Email : contact@travelino.ma</div>
+               </div>
+             </div>`);
+
+      return `
+        <div id="bltPrintableSheet" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:4px;box-shadow:0 10px 26px rgba(15,23,42,0.12);width:100%;max-width:740px;min-height:1046px;margin:0 auto;aspect-ratio:210/297;padding:24px 30px 22px;display:flex;flex-direction:column;font-family:'Inter',Arial,sans-serif;color:#0F172A;box-sizing:border-box;">
+          <div style="display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:8px;margin-bottom:14px;">
+            <div style="text-align:left;min-height:42px;display:flex;align-items:center;">${airlineBadgeHtml}</div>
+            <div style="text-align:center;">
+              <div style="font-size:15.5px;font-weight:900;color:#16325C;letter-spacing:0.01em;white-space:nowrap;">BILLET ÉLECTRONIQUE (E-TICKET)</div>
+              <div style="font-size:9.5px;color:#64748B;margin-top:2px;">Confirmation d'itinéraire</div>
+            </div>
+            <div style="text-align:right;">${topRightBrand}</div>
+          </div>
+
+          <div style="background:#16325C;color:#FFFFFF;padding:13px 20px;margin-bottom:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
+              <div>
+                <div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">PASSAGER</div>
+                <div style="font-size:14px;font-weight:900;color:#FFFFFF;margin-top:4px;text-transform:uppercase;">${escapeHtml((b.ticketName || b.client || '').toUpperCase())}</div>
+                ${b.infantName ? `<div style="font-size:12px;font-weight:900;color:#38BDF8;margin-top:3px;text-transform:uppercase;">INF ${escapeHtml(String(b.infantName).toUpperCase())}</div>` : ''}
+              </div>
+              <div style="text-align:right;">
+                ${stampText ? `<div style="display:inline-block;padding:2px 8px;border-radius:4px;background:#FBBF24;color:#0F172A;font-size:8.5px;font-weight:900;text-transform:uppercase;margin-bottom:4px;">${escapeHtml(stampText)}</div>` : ''}
+                <div style="font-size:8.5px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">RÉFÉRENCE PNR</div>
+                <div style="font-size:20px;font-weight:900;color:#38BDF8;letter-spacing:0.06em;margin-top:2px;">${escapeHtml(b.pnr || '—')}</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px;margin-bottom:16px;">
+            ${segs.map((s, idx) => {
+              const depMeta = getAirportMeta(s.from);
+              const arrMeta = getAirportMeta(s.to);
+              const dirTitle = (s.direction || (idx === 0 ? 'Aller' : 'Retour')).toUpperCase().includes('RETOUR') ? 'VOL RETOUR' : 'VOL ALLER';
+              const hle = computeHleTime(s.depTime);
+              const bag = s.bagSoutePieces !== undefined ? formatBaggageSummary(s.bagSoutePieces, s.bagSouteKg ?? 23, s.bagCabineKg ?? 10) : (s.baggage || '1 × 23 kg soute + 10 kg cabine');
+              const dur = s.duration || (s.to === 'DXB' || s.from === 'DXB' ? '07:45' : '04:45');
+              const aircraft = s.aircraft || (firstIata === 'AT' ? 'BOEING 787-9' : 'AIRBUS A320');
+              const arrDateDiff = s.arrDate && s.arrDate !== s.date ? s.arrDate : '';
+              return `
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:5px;border-bottom:2px solid #16325C;margin-bottom:8px;">
+                    <div style="font-size:10.5px;font-weight:900;color:#16325C;letter-spacing:0.02em;">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" style="display:inline-block;vertical-align:-2px;margin-right:4px;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-.3.7 6 3.5-2.5 2.5-3-.5-.9.9 2.5 1.8L7.3 18l.9-.9-.5-3 2.5-2.5 3.5 6 .7-.3c.5-.2.8-.6.7-1.1z"/></svg>${dirTitle} • ${escapeHtml(s.flightNo || '')} — ${escapeHtml((s.airline || airlineLabel).toUpperCase())}
+                    </div>
+                    <div style="font-size:9.5px;font-weight:800;color:#0284C7;text-transform:uppercase;">${escapeHtml(s.date || '')}</div>
+                  </div>
+                  <div style="border:1px solid #CBD5E1;border-left:5px solid #0284C7;border-radius:4px;background:#FFFFFF;overflow:hidden;">
+                    <div style="padding:12px 14px;display:grid;grid-template-columns:4fr 3fr 4fr;align-items:center;gap:10px;background:#F8FAFC;">
+                      <div>
+                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">DÉPART</div>
+                        <div style="font-size:21px;font-weight:900;color:#16325C;line-height:1.15;margin-top:2px;">${escapeHtml(s.depTime || '—')}</div>
+                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:3px;">${escapeHtml(depMeta.city)}</div>
+                        <div style="font-size:8px;color:#64748B;margin-top:1px;">${escapeHtml(depMeta.airport)}</div>
+                      </div>
+                      <div style="text-align:center;">
+                        <div style="font-size:8.5px;font-weight:800;color:#16325C;margin-bottom:5px;">DURÉE : ${escapeHtml(dur)}</div>
+                        <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:6px;">
+                          <span style="width:6px;height:6px;border-radius:50%;background:#16325C;display:inline-block;"></span>
+                          <span style="flex:1;border-top:1.5px dashed #94A3B8;"></span>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" style="display:inline-block;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-.3.7 6 3.5-2.5 2.5-3-.5-.9.9 2.5 1.8L7.3 18l.9-.9-.5-3 2.5-2.5 3.5 6 .7-.3c.5-.2.8-.6.7-1.1z"/></svg>
+                          <span style="flex:1;border-top:1.5px dashed #94A3B8;"></span>
+                          <span style="width:6px;height:6px;border-radius:50%;background:#0284C7;display:inline-block;"></span>
+                        </div>
+                        <span style="display:inline-block;padding:2px 9px;border-radius:999px;background:#E0F2FE;color:#0369A1;font-size:8px;font-weight:800;">SANS ESCALE</span>
+                      </div>
+                      <div style="text-align:right;">
+                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">ARRIVÉE${arrDateDiff ? ` • ${escapeHtml(arrDateDiff)}` : ''}</div>
+                        <div style="font-size:21px;font-weight:900;color:#16325C;line-height:1.15;margin-top:2px;">${escapeHtml(s.arrTime || '—')}</div>
+                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:3px;">${escapeHtml(arrMeta.city)}</div>
+                        <div style="font-size:8px;color:#64748B;margin-top:1px;">${escapeHtml(arrMeta.airport)}</div>
+                      </div>
+                    </div>
+                    <div style="padding:7px 14px;border-top:1px solid #E2E8F0;background:#FFFFFF;display:flex;justify-content:space-between;align-items:center;font-size:8.5px;color:#475569;flex-wrap:wrap;gap:6px;">
+                      <span>H.L.E. : <strong style="color:#0F172A;">${escapeHtml(hle)} (${escapeHtml(depMeta.term)})</strong></span>
+                      <span style="font-weight:800;color:#15803D;">Confirmé · Classe Économique</span>
+                      <span>Bagages : <strong style="color:#0F172A;">${escapeHtml(bag)}</strong></span>
+                      <span style="font-weight:800;color:#16325C;">${escapeHtml(aircraft)}</span>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <div style="position:relative;border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC;display:grid;grid-template-columns:1.85fr 1fr;align-items:center;margin-bottom:14px;">
+            <div style="padding:12px 16px;border-right:1.5px dashed #CBD5E1;">
+              <div style="font-size:8.5px;font-weight:800;color:#0284C7;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">N° E-TICKET</div>
+              <div style="font-size:12.5px;font-weight:900;color:#16325C;">${escapeHtml(ticketDisplay)}</div>
+              ${b.infantName ? `<div style="font-size:10px;font-weight:900;color:#0284C7;margin-top:3px;">INF : ${b.infantTicketNumber ? `${firstIata}/ETKT ${escapeHtml(b.infantTicketNumber)}` : `${firstIata}/ETKT (INF)`}</div>` : ''}
+              <div style="font-size:8px;color:#64748B;margin-top:5px;">Présentation à l'enregistrement avant l'heure limite (H.L.E.) muni(e) d'un passeport valide.</div>
+            </div>
+            <div style="padding:10px 14px;text-align:center;">
+              ${buildBarcodeSvg(barcodeNum, 156, 36)}
+              <div style="font-size:8.5px;font-weight:800;color:#16325C;margin-top:4px;letter-spacing:0.04em;">${escapeHtml(barcodeNum)}</div>
+            </div>
+          </div>
+
+          ${footerBarHtml}
+        </div>`;
+    }
+
     function openTicketDocsHubModal(ticketId, activeTab = 'travelino') {
       const b = (state.billets || []).find(x => String(x.id) === String(ticketId));
       if (!b) { showToast('Billet introuvable', 'warn'); return; }
@@ -54376,11 +54821,12 @@ function doPost(e) {
       const tabBtn = (k, lbl) => `<button type="button" onclick="openTicketDocsHubModal(${JSON.stringify(b.id)}, '${k}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeTab===k?'bg-[#16325C] text-white shadow-sm':'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${lbl}</button>`;
       const tabsBar = `<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
         <div class="flex flex-wrap gap-1.5">
-          ${tabBtn('travelino', 'Billet Travelino (Design Officiel)')}
+          ${tabBtn('travelino', 'Billet Travelino (A4)')}
           ${tabBtn('original', 'Billet Original (GDS / Cie)')}
           ${tabBtn('modified', `Modifié &amp; Historique (${hist.length})`)}
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="openReferentialsModal('air')" class="btn-secondary text-[11px] py-1 px-2.5 bg-white">Logo Compagnie</button>
           <button type="button" onclick="openTicketRevalVoidModal(${JSON.stringify(b.id)})" class="btn-secondary text-[11px] py-1 px-2.5 border-amber-300 text-amber-900 bg-amber-50/70">Opération / No-Show</button>
           <button type="button" onclick="openBrandedBLTPreview(${JSON.stringify(b.id)}, window._tkDocBrandMode || 'travelino', window._tkDocAgencyId || null)" class="btn-primary text-[11px] py-1 px-2.5">Plein écran A4 / PDF</button>
         </div>
@@ -54391,24 +54837,6 @@ function doPost(e) {
       const partnerAgList = (state.agences || []).filter(a => a.isRevendeur || a.isPartenaire);
       const selectedAgId = window._tkDocAgencyId || (partnerAgList[0]?.id ?? '');
       const selAgObj = brandMode === 'agency' ? (state.agences || []).find(a => String(a.id) === String(selectedAgId)) || null : null;
-      const segs = ensureTicketSegments(b);
-      const firstIata = (segs[0]?.flightNo || 'AT').slice(0, 2).toUpperCase();
-      const firstAirline = segs[0]?.airline || b.airline || b.compagnie || 'Royal Air Maroc';
-      const airlineLogoHtml = renderAirlineLogoBadgeHtml(firstAirline, firstIata);
-      const cp = state.companyProfile || {};
-      const headerRightBrand = brandMode === 'neutral'
-        ? `<div class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">E-Ticket Neutre</div>`
-        : (brandMode === 'agency' && selAgObj
-          ? `<div class="text-right">
-               ${selAgObj.logoDataUrl ? `<img src="${selAgObj.logoDataUrl}" class="h-10 ml-auto object-contain mb-0.5" />` : `<div class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white font-black text-xs mb-0.5" style="background:var(--theme-dark)">${escapeHtml((selAgObj.name||'AG').slice(0,2).toUpperCase())}</div>`}
-               <div class="text-[11px] font-black" style="color:var(--theme-dark)">${escapeHtml(selAgObj.name)}</div>
-               <div class="text-[9.5px] text-slate-500">${escapeHtml(selAgObj.phone||'')} ${selAgObj.email?'· '+escapeHtml(selAgObj.email):''}</div>
-             </div>`
-          : `<div class="text-right">
-               ${typeof TRAVELINO_LOGO_B64 !== 'undefined' ? `<img src="${TRAVELINO_LOGO_B64}" class="h-10 ml-auto object-contain mb-0.5" />` : ''}
-               <div class="text-[9.5px] font-bold text-slate-600">${escapeHtml(cp.email || 'contact@travelino.ma')} · 0661-537678</div>
-               <div class="text-[9px] text-slate-400">ICE ${escapeHtml(cp.ice || '003502262000055')}</div>
-             </div>`);
       const brandBarHtml = activeTab === 'travelino' ? `
         <div class="p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-[11px]" style="background:var(--theme-soft); border-color:var(--theme-border)">
           <div class="flex flex-wrap items-center gap-1.5">
@@ -54420,48 +54848,7 @@ function doPost(e) {
               ${(partnerAgList.length ? partnerAgList : (state.agences||[])).map(a => `<option value="${a.id}" ${String(selectedAgId)===String(a.id)?'selected':''}>${escapeHtml(a.name)}</option>`).join('')}
             </select>` : ''}
         </div>` : '';
-      const buildSheet = (stampText = '') => `
-        ${brandBarHtml}
-        <div class="bg-white rounded-2xl overflow-hidden shadow-md max-w-3xl mx-auto border" style="border-color:var(--theme-border)">
-          <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b" style="border-color:var(--theme-border); background:linear-gradient(135deg, #ffffff 0%, var(--theme-soft) 100%)">
-            <div class="space-y-1.5">
-              ${airlineLogoHtml}
-              <div class="text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--primary)">Billet Électronique · E-Ticket</div>
-            </div>
-            ${headerRightBrand}
-          </div>
-          <div class="px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-3" style="background:linear-gradient(135deg, var(--theme-dark) 0%, var(--primary-hover) 100%)">
-            <div>
-              <div class="text-[9.5px] uppercase tracking-wider text-white/75 font-bold">Passager / Passenger</div>
-              <div class="text-base font-black uppercase">${escapeHtml(b.ticketName || b.client)}</div>
-              ${b.infantName ? `<div class="text-xs font-bold text-sky-200">+ INF : ${escapeHtml(b.infantName)} ${b.infantTicketNumber ? `(${escapeHtml(b.infantTicketNumber)})` : ''}</div>` : ''}
-            </div>
-            <div class="text-right">
-              ${stampText ? `<span class="inline-block px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[9.5px] font-black uppercase mb-1">${escapeHtml(stampText)}</span>` : ''}
-              <div class="text-[9.5px] uppercase tracking-wider text-white/75 font-bold">Référence PNR</div>
-              <div class="text-xl font-black font-mono tracking-widest">${escapeHtml(b.pnr || 'ATTENTE')}</div>
-              <div class="text-[10.5px] font-mono text-white/85">${escapeHtml(b.ticketNumber || 'ETKT non émis')}</div>
-            </div>
-          </div>
-          <div class="p-5 space-y-2.5">
-            ${segs.map((sg, i) => `
-              <div class="p-3.5 rounded-xl border bg-slate-50/60 flex flex-wrap items-center justify-between gap-3 text-xs" style="border-color:var(--theme-border); border-left:4px solid var(--primary)">
-                <div>
-                  <div class="font-extrabold" style="color:var(--theme-dark)">${escapeHtml(sg.direction || (i===0?'Aller':'Retour'))} · ${escapeHtml(sg.flightNo || '')}</div>
-                  <div class="text-[10.5px] text-slate-500">${escapeHtml(sg.airline || firstAirline)}</div>
-                </div>
-                <div class="font-mono font-black text-slate-900 text-sm">${escapeHtml(sg.from)} <span style="color:var(--primary)">→</span> ${escapeHtml(sg.to)}</div>
-                <div class="text-right">
-                  <div class="font-mono font-bold text-slate-800">${escapeHtml(sg.date)} · ${escapeHtml(sg.depTime||'')}–${escapeHtml(sg.arrTime||'')}</div>
-                  <span class="badge text-[10px]" style="background:var(--theme-soft); color:var(--theme-text); border:1px solid var(--theme-border)">${escapeHtml(sg.baggage || '23 KG')}</span>
-                </div>
-              </div>`).join('')}
-          </div>
-          <div class="px-5 py-3 bg-slate-50 border-t flex flex-wrap justify-between items-center text-[10.5px] text-slate-600" style="border-color:var(--theme-border)">
-            <span>${brandMode==='agency' && selAgObj ? `Émis via <b>${escapeHtml(selAgObj.name)}</b>` : (brandMode==='neutral' ? 'Document de voyage électronique' : `<b>${escapeHtml(cp.name || 'AGENCE TRAVELINO')}</b> · ${escapeHtml(cp.address || 'Agadir, Maroc')}`)}</span>
-            <span>Statut : <b>${escapeHtml(b.status || '—')}</b></span>
-          </div>
-        </div>`;
+      const buildSheet = (stampText = '') => `${brandBarHtml}<div class="bg-slate-200/70 p-3 rounded-xl border border-slate-300 max-h-[66vh] overflow-y-auto">${buildBrandedBltSheetHtml(b, brandMode, selAgObj, stampText)}</div>`;
 
       let contentHtml = '';
       if (activeTab === 'travelino') {
@@ -54639,108 +55026,7 @@ function doPost(e) {
                </div>
              </div>`);
 
-      const bltSheetHtml = `
-        <div id="bltPrintableSheet" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:4px;box-shadow:0 10px 26px rgba(15,23,42,0.12);width:100%;max-width:720px;margin:0 auto;aspect-ratio:210/297;padding:24px 30px 22px;display:flex;flex-direction:column;font-family:'Inter',Arial,sans-serif;color:#0F172A;box-sizing:border-box;">
-          <!-- Top 3-Column Official Header -->
-          <div style="display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:8px;margin-bottom:14px;">
-            <div style="text-align:left;">${airlineBadgeHtml}</div>
-            <div style="text-align:center;">
-              <div style="font-size:9px;font-weight:800;letter-spacing:0.08em;color:#0284C7;text-transform:uppercase;">DOCUMENT DE VOYAGE OFFICIEL</div>
-              <div style="font-size:15.5px;font-weight:900;color:#16325C;letter-spacing:0.01em;margin-top:2px;white-space:nowrap;">BILLET ÉLECTRONIQUE (E-TICKET)</div>
-              <div style="font-size:9.5px;color:#64748B;margin-top:2px;">Reçu d'itinéraire &amp; confirmation de réservation</div>
-            </div>
-            <div style="text-align:right;">${topRightBrand}</div>
-          </div>
-
-          <!-- Solid Navy Passenger & PNR Banner (PNR kept in its top-right spot; E-Ticket moved below) -->
-          <div style="background:#16325C;color:#FFFFFF;padding:13px 20px;margin-bottom:18px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
-              <div>
-                <div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">PASSAGER / PASSENGER</div>
-                <div style="font-size:14px;font-weight:900;color:#FFFFFF;margin-top:4px;text-transform:uppercase;">${(b.ticketName || b.client || '').toUpperCase()}</div>
-                ${b.infantName ? `<div style="font-size:13px;font-weight:900;color:#38BDF8;margin-top:4px;text-transform:uppercase;">INF ${String(b.infantName).toUpperCase()}</div>` : ''}
-              </div>
-              <div style="text-align:right;">
-                <div style="font-size:8.5px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">RÉFÉRENCE PNR</div>
-                <div style="font-size:20px;font-weight:900;color:#38BDF8;letter-spacing:0.06em;margin-top:2px;">${b.pnr || '—'}</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Flight Leg Sections (exact match to official BLT PDFs) -->
-          <div style="display:flex;flex-direction:column;gap:16px;margin-bottom:16px;">
-            ${segs.map((s, idx) => {
-              const depMeta = getAirportMeta(s.from);
-              const arrMeta = getAirportMeta(s.to);
-              const dirTitle = (s.direction || (idx === 0 ? 'Aller' : 'Retour')).toUpperCase().includes('RETOUR') ? 'VOL RETOUR' : 'VOL ALLER';
-              const hle = computeHleTime(s.depTime);
-              const bag = s.baggage || '23 KG';
-              const dur = s.duration || (s.to === 'DXB' || s.from === 'DXB' ? '07:45' : '04:45');
-              const aircraft = s.aircraft || (firstIata === 'AT' ? 'BOEING 787-9' : 'AIRBUS A320');
-              return `
-                <div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:5px;border-bottom:2px solid #16325C;margin-bottom:8px;">
-                    <div style="font-size:10.5px;font-weight:900;color:#16325C;letter-spacing:0.02em;">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--primary,#0284C7)" stroke-width="2.4" style="display:inline-block;vertical-align:-2px;margin-right:4px;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-.3.7 6 3.5-2.5 2.5-3-.5-.9.9 2.5 1.8L7.3 18l.9-.9-.5-3 2.5-2.5 3.5 6 .7-.3c.5-.2.8-.6.7-1.1z"/></svg>${dirTitle} • ${s.flightNo} — ${(s.airline || airlineLabel).toUpperCase()}
-                    </div>
-                    <div style="font-size:9.5px;font-weight:800;color:#0284C7;text-transform:uppercase;">${s.date} • SANS ESCALE</div>
-                  </div>
-
-                  <div style="border:1px solid #CBD5E1;border-left:5px solid #0284C7;border-radius:4px;background:#FFFFFF;overflow:hidden;">
-                    <div style="padding:12px 14px;display:grid;grid-template-columns:4fr 3fr 4fr;align-items:center;gap:10px;background:#F8FAFC;">
-                      <div>
-                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">DÉPART • ${s.date}</div>
-                        <div style="font-size:21px;font-weight:900;color:#16325C;line-height:1.15;margin-top:2px;">${s.depTime}</div>
-                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:3px;">${depMeta.city}</div>
-                        <div style="font-size:8px;color:#64748B;margin-top:1px;">${depMeta.airport}</div>
-                      </div>
-                      <div style="text-align:center;">
-                        <div style="font-size:8.5px;font-weight:800;color:#16325C;margin-bottom:5px;">DURÉE : ${dur}</div>
-                        <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:6px;">
-                          <span style="width:6px;height:6px;border-radius:50%;background:#16325C;display:inline-block;"></span>
-                          <span style="flex:1;border-top:1.5px dashed #94A3B8;"></span>
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary,#0284C7)" stroke-width="2.4" style="display:inline-block;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-.3.7 6 3.5-2.5 2.5-3-.5-.9.9 2.5 1.8L7.3 18l.9-.9-.5-3 2.5-2.5 3.5 6 .7-.3c.5-.2.8-.6.7-1.1z"/></svg>
-                          <span style="flex:1;border-top:1.5px dashed #94A3B8;"></span>
-                          <span style="width:6px;height:6px;border-radius:50%;background:#0284C7;display:inline-block;"></span>
-                        </div>
-                        <span style="display:inline-block;padding:2px 9px;border-radius:999px;background:#E0F2FE;color:#0369A1;font-size:8px;font-weight:800;">SANS ESCALE • ${bag}</span>
-                      </div>
-                      <div style="text-align:right;">
-                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">ARRIVÉE • ${s.date}</div>
-                        <div style="font-size:21px;font-weight:900;color:#16325C;line-height:1.15;margin-top:2px;">${s.arrTime}</div>
-                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:3px;">${arrMeta.city}</div>
-                        <div style="font-size:8px;color:#64748B;margin-top:1px;">${arrMeta.airport}</div>
-                      </div>
-                    </div>
-                    <div style="padding:7px 14px;border-top:1px solid #E2E8F0;background:#FFFFFF;display:flex;justify-content:space-between;align-items:center;font-size:8.5px;color:#475569;flex-wrap:wrap;gap:6px;">
-                      <span>H.L.E. : <strong style="color:#0F172A;">${hle} (${depMeta.term})</strong></span>
-                      <span style="font-weight:800;color:#15803D;">Confirmé — Économique (G) • Confirmée</span>
-                      <span>Bagages : <strong style="color:#0F172A;">${bag}</strong></span>
-                      <span style="font-weight:800;color:#16325C;">${aircraft} • ${firstIata}/${b.pnr}</span>
-                    </div>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
-
-          <!-- Boarding-Pass Perforated Recap & Barcode Box -->
-          <div style="position:relative;border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC;display:grid;grid-template-columns:1.85fr 1fr;align-items:center;margin-bottom:14px;">
-            <div style="padding:12px 16px;border-right:1.5px dashed #CBD5E1;">
-              <div style="font-size:8.5px;font-weight:800;color:#0284C7;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">N° DE BILLET / E-TICKET &amp; RÉCAPITULATIF</div>
-              <div style="font-size:11.5px;font-weight:900;color:#16325C;">E-TICKET : ${ticketDisplay}</div>
-              <div style="font-size:9px;font-weight:700;color:#334155;margin-top:2px;">PASSAGER : ${(b.ticketName || b.client || '').toUpperCase()} • PNR : <strong style="color:#16325C;">${b.pnr || '—'}</strong></div>
-              ${b.infantName ? `<div style="font-size:10px;font-weight:900;color:#0284C7;margin-top:3px;">E-TICKET INF : ${b.infantTicketNumber ? `${firstIata}/ETKT ${b.infantTicketNumber}` : `${firstIata}/ETKT (INF)`} — INF ${String(b.infantName).toUpperCase()}</div>` : ''}
-              <div style="font-size:8px;color:#64748B;margin-top:5px;">Présentation à l'enregistrement avant l'heure limite (H.L.E.) muni(e) d'un passeport valide.</div>
-            </div>
-            <div style="padding:10px 14px;text-align:center;">
-              ${buildBarcodeSvg(barcodeNum, 156, 36)}
-              <div style="font-size:8.5px;font-weight:800;color:#16325C;margin-top:4px;letter-spacing:0.04em;">${barcodeNum}</div>
-              ${b.infantName && b.infantTicketNumber ? `<div style="font-size:8px;font-weight:800;color:#0284C7;margin-top:1px;">${String(b.infantTicketNumber).replace(/\s+/g,'-')} (INF)</div>` : ''}
-            </div>
-          </div>
-
-          ${footerBarHtml}
-        </div>`;
+      const bltSheetHtml = buildBrandedBltSheetHtml(b, mode, partnerAg, '');
 
       window.__bltPreview = { filename: fileName, html: bltSheetHtml };
 
@@ -54759,7 +55045,7 @@ function doPost(e) {
                 </select>
                 ${partnerAg ? `<button type="button" onclick="openAgencyDossierModal(${partnerAg.id}, 'Profil')" class="btn-secondary text-[10px] py-1 px-2 bg-white">Logo / Fiche</button>` : ''}
               </div>
-            ` : `<span class="font-bold text-[10.5px] text-slate-600">${fileName}</span>`}
+            ` : `<div class="flex items-center gap-2"><button type="button" onclick="openReferentialsModal('air')" class="btn-secondary text-[10px] py-1 px-2 bg-white">Logo Compagnie</button><span class="font-bold text-[10.5px] text-slate-600">${fileName}</span></div>`}
           </div>
 
           <div class="bg-slate-200/75 p-4 rounded-xl border border-slate-300 max-h-[70vh] overflow-y-auto">
@@ -54795,13 +55081,24 @@ function doPost(e) {
             <div><label class="text-[10px] text-slate-500 font-bold block">Date</label><input data-seg="${idx}" data-field="date" type="date" value="${frToIsoDate(s.date)}" onchange="updateEditingSegment(${idx},'date',isoToFrDate(this.value))" class="crm-input w-full py-1 text-[11px]" /></div>
             <div><label class="text-[10px] text-slate-500 font-bold block">H. Départ</label><input data-seg="${idx}" data-field="depTime" type="time" value="${cleanTimeHHMM(s.depTime)}" onchange="updateEditingSegment(${idx},'depTime',this.value)" class="crm-input w-full py-1 text-[11px]" /></div>
             <div><label class="text-[10px] text-slate-500 font-bold block">H. Arrivée</label><input data-seg="${idx}" data-field="arrTime" type="time" value="${cleanTimeHHMM(s.arrTime)}" onchange="updateEditingSegment(${idx},'arrTime',this.value)" class="crm-input w-full py-1 text-[11px]" /></div>
+            <div class="col-span-2 sm:col-span-6 grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+              <div><label class="text-[9.5px] text-slate-500 font-bold block">Cabine (kg)</label><input type="number" min="0" max="20" value="${s.bagCabineKg ?? 10}" onchange="updateEditingSegment(${idx},'bagCabineKg',Math.max(0,Number(this.value)||0))" class="crm-input w-full py-1 text-[10.5px] font-mono text-center" /></div>
+              <div><label class="text-[9.5px] text-slate-500 font-bold block">Pièces soute</label><input type="number" min="0" max="5" value="${s.bagSoutePieces ?? 1}" onchange="updateEditingSegment(${idx},'bagSoutePieces',Math.max(0,Math.min(5,Number(this.value)||0)))" class="crm-input w-full py-1 text-[10.5px] font-mono text-center" /></div>
+              <div><label class="text-[9.5px] text-slate-500 font-bold block">Kg / pièce soute</label><input type="number" min="0" max="40" value="${(s.bagSoutePieces ?? 1) === 0 ? 0 : (s.bagSouteKg ?? 23)}" onchange="updateEditingSegment(${idx},'bagSouteKg',Math.max(0,Number(this.value)||0))" class="crm-input w-full py-1 text-[10.5px] font-mono text-center" /></div>
+            </div>
           </div>
         </div>
       `).join('');
     }
 
     function updateEditingSegment(idx, field, val) {
-      if (_editingSegments[idx]) _editingSegments[idx][field] = val;
+      const seg = _editingSegments[idx];
+      if (!seg) return;
+      seg[field] = val;
+      if (field === 'bagSoutePieces' && Number(val) === 0) seg.bagSouteKg = 0;
+      if (field === 'bagCabineKg' || field === 'bagSoutePieces' || field === 'bagSouteKg') {
+        seg.baggage = formatBaggageSummary(seg.bagSoutePieces ?? 1, (seg.bagSoutePieces ?? 1) === 0 ? 0 : (seg.bagSouteKg ?? 23), seg.bagCabineKg ?? 10);
+      }
     }
 
     function rebuildTicketSegmentsFromForm() {
@@ -54995,6 +55292,29 @@ function doPost(e) {
                   <label class="font-bold block mb-1 text-emerald-800">Vente Client (MAD)</label>
                   <input id="tkAddonSale" type="number" min="0" value="${effSale}" placeholder="1200" class="crm-input w-full bg-white font-mono font-extrabold text-emerald-700" />
                 </div>
+                ${(() => {
+                  const _adE = resolveTicketAddonDetails(b, state.reservations.find(r => r.id === b.resId));
+                  return `
+                  <div class="sm:col-span-12 pt-2 border-t border-slate-200 space-y-2">
+                    <label class="flex items-center gap-2 font-extrabold text-slate-800 cursor-pointer text-[11px]">
+                      <input id="tkAddonSameMain" type="checkbox" ${_adE.sameAsMain ? 'checked' : ''} onchange="toggleAddonSameAsMainUi('tkAddon', this.checked)" />
+                      <span>Identique au billet principal (mêmes dates &amp; bagages)</span>
+                    </label>
+                    <div id="tkAddonInheritedSummary" class="${_adE.sameAsMain ? '' : 'hidden'} px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200 text-[10.5px] text-slate-600 flex flex-wrap gap-x-4 gap-y-0.5">
+                      <span><b>Aller :</b> ${escapeHtml(_adE.main.dateAller || '—')}</span>
+                      ${_adE.main.dateRetour ? `<span><b>Retour :</b> ${escapeHtml(_adE.main.dateRetour)}</span>` : ''}
+                      <span><b>Bagages :</b> ${escapeHtml(_adE.main.baggageLabel)}</span>
+                    </div>
+                    <div id="tkAddonCustomFields" class="${_adE.sameAsMain ? 'hidden' : ''} grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      <div><label class="text-[9.5px] font-bold text-slate-600 block">Date Aller Add-on</label><input id="tkAddonDateAller" type="date" value="${frToIsoDate(_adE.dateAller)}" class="crm-input w-full py-1 bg-white font-mono text-[10.5px]" /></div>
+                      <div><label class="text-[9.5px] font-bold text-slate-600 block">Date Retour Add-on</label><input id="tkAddonDateRetour" type="date" value="${frToIsoDate(_adE.dateRetour)}" class="crm-input w-full py-1 bg-white font-mono text-[10.5px]" /></div>
+                      <div><label class="text-[9.5px] font-bold text-slate-600 block">Cabine (kg)</label><input id="tkAddonBagCab" type="number" min="0" max="20" value="${_adE.bagCabineKg}" oninput="updateAddonBagPreview('tkAddon')" class="crm-input w-full py-1 bg-white font-mono text-center font-bold" /></div>
+                      <div><label class="text-[9.5px] font-bold text-slate-600 block">Pièces soute</label><input id="tkAddonBagPcs" type="number" min="0" max="5" value="${_adE.bagSoutePieces}" oninput="updateAddonBagPreview('tkAddon')" class="crm-input w-full py-1 bg-white font-mono text-center font-bold" /></div>
+                      <div><label class="text-[9.5px] font-bold text-slate-600 block">Kg / pièce soute</label><input id="tkAddonBagKg" type="number" min="0" max="40" value="${_adE.bagSouteKg}" ${_adE.bagSoutePieces===0?'disabled':''} oninput="updateAddonBagPreview('tkAddon')" class="crm-input w-full py-1 bg-white font-mono text-center font-bold" /></div>
+                      <div class="col-span-2 sm:col-span-5 text-[10px] text-blue-800 font-semibold">Bagages Add-on : <span id="tkAddonBagPrev" class="font-mono font-bold">${escapeHtml(_adE.baggageLabel)}</span></div>
+                    </div>
+                  </div>`;
+                })()}
                 <div class="sm:col-span-12 text-[10px] text-emerald-800 font-semibold">${isLinkedRes ? `Synchronisé automatiquement avec le Prix Public de la Réservation <b>${escapeHtml(b.resId)}</b> lors de l’enregistrement.` : 'Billet autonome : renseignez le prix d’achat et de vente de l’Add-on.'}</div>
               </div>
               ${showEmissionFields ? `<div id="tkSegmentsEditor" class="space-y-2"></div>` : ''}
@@ -55035,6 +55355,12 @@ function doPost(e) {
       const addonAirport = document.getElementById('tkAddonAirport')?.value || 'AGA';
       const addonCost = Number(document.getElementById('tkAddonCost')?.value) || 0;
       const addonSale = Number(document.getElementById('tkAddonSale')?.value) || 0;
+      const addonSameAsMain = document.getElementById('tkAddonSameMain') ? Boolean(document.getElementById('tkAddonSameMain').checked) : true;
+      const _tkAdDA = document.getElementById('tkAddonDateAller')?.value || '';
+      const _tkAdDR = document.getElementById('tkAddonDateRetour')?.value || '';
+      const addonBagPcs = Math.max(0, Math.min(5, Number(document.getElementById('tkAddonBagPcs')?.value) || 0));
+      const addonBagKg = addonBagPcs > 0 ? Math.max(0, Number(document.getElementById('tkAddonBagKg')?.value) || 0) : 0;
+      const addonBagCab = Math.max(0, Number(document.getElementById('tkAddonBagCab')?.value) || 0);
       const resId = document.getElementById('tkResId')?.value || '';
       const seatBlockId = document.getElementById('tkSeatBlockId')?.value || '';
       const pnrGroupe = document.getElementById('tkPnrGroupe')?.value || '';
@@ -55058,7 +55384,18 @@ function doPost(e) {
         savedTk = { id: Date.now(), resId, client, ticketName, ticketNumber, infantName, infantTicketNumber, buySource, supplier, vol, airline, depart, retour, addonMode, addonAirport, addon: addonStr, addonCost, addonSale, buyPrice, ticketCategory, salePrice: ticketCategory==='billet_sec'?salePrice:0, packIncluded, pack, pax: infantName?2:1, vente: ticketCategory==='billet_sec'?fmtMad(salePrice):(packIncluded?'Inclus pack':'FIT'), marge: ticketCategory==='billet_sec'?fmtMad(salePrice-buyPrice):'Inclus pack', issued, status, pnr, seatBlockId, pnrGroupe, segments, modHistory: [] };
         state.billets.unshift(savedTk);
       }
-      if (savedTk) syncTicketAddonToReservation(savedTk);
+      if (savedTk) {
+        savedTk.addonSameAsMain = addonSameAsMain;
+        if (!addonSameAsMain) {
+          savedTk.addonDateAller = _tkAdDA ? isoToFrDate(_tkAdDA) : '';
+          savedTk.addonDateRetour = _tkAdDR ? isoToFrDate(_tkAdDR) : '';
+          savedTk.addonBagCabineKg = addonBagCab;
+          savedTk.addonBagSoutePieces = addonBagPcs;
+          savedTk.addonBagSouteKg = addonBagKg;
+        }
+        syncTicketAddonToReservation(savedTk);
+      }
+      flushCrmStateNow();
       logAudit(`Billet ${pnr} (${segments.length} segments, ${status}) — ${client} via ${supplier} (${fmtMad(buyPrice)})`);
       closeModal();
       showToast(pnr ? `Billet ${pnr} enregistré (${segments.length} segments • ${fmtMad(buyPrice)})` : `Billet assigné à ${supplier} (${fmtMad(buyPrice)}) — En attente de scan GDS`, 'success');
