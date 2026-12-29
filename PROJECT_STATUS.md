@@ -5,6 +5,19 @@
 
 ---
 
+## 0. Handoff Multi-Comptes Antigravity (État en direct)
+
+- **Statut actuel :** Stable & synchronisé sur `main` (aucun WIP en attente)
+- **Branche active :** `main`
+- **Vérification 1-commande :** `node scripts/verify.mjs` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK) + audit `modern-web-guidance legacy-scan` (`0` pattern obsolète détecté sur les 14 fichiers du site)
+- **Commandes rapides Darija :**
+  - Avant épuisement du solde sur un compte : **`وجد handoff`**
+  - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
+- **Dernier travail effectué :** Mise en place du kit de continuité multi-comptes Antigravity (`GEMINI.md`, `.agents/environment.json`, `.agents/skills/travelino-handoff/SKILL.md`, `scripts/verify.mjs`).
+- **Prochaine étape suggérée :** Au choix de l'utilisateur (voir `## 3. Points en cours / TODO prioritaires` ou nouvelle demande).
+
+---
+
 ## 1. Architecture actuelle & fichiers principaux
 
 | Fichier | Rôle |
@@ -37,6 +50,12 @@
 ---
 
 ## 2. Journal des fonctionnalités implémentées
+
+### 2026-12-29 — Kit Continuité Multi-Comptes Antigravity & Économie de Solde
+- **`GEMINI.md`** : guide auto-chargé par Antigravity à chaque session (tous comptes) avec la carte rapide de `index.html`, la règle de lecture ciblée (`rg -n` + tranches `80–150` lignes), les invariants design/CNDP/Zéro-Vert/Zéro-Emoji et le rappel `modern-web-guidance`.
+- **`.agents/environment.json`** : préchauffe `modern-web-guidance` et exécute `node scripts/verify.mjs` automatiquement au démarrage de la VM.
+- **`.agents/skills/travelino-handoff/SKILL.md`** : workflow dédié **`وجد handoff`** (vérification + branche `wip/*` si en cours ou `main` si terminé + push) et **`كمّل من handoff`** (fetch + checkout de la branche la plus récente + reprise directe depuis `PROJECT_STATUS.md` Section `0`).
+- **`scripts/verify.mjs`** : contrôle `< 1s` sans dépendances (syntaxe JS/JSON-LD, Zéro-Vert public, garde secrets/tokens, garde syntaxe Liquid Jekyll sur `*.md`, et drapeau optionnel `--diff-emoji` pour `index.html`). Audit `modern-web-guidance legacy-scan` vérifié (`0` pattern obsolète sur 14 fichiers).
 
 ### 2026-12-29 — Écosystème Complet Site Web Public 100 % Bleu + CRM Unifié + Portails Voyageur/B2B + Multi-Pixels
 - **Identité visuelle & typographie** : refonte complète de `assets/site/site.css` (palette 100 % bleu dégradé `#09163B` → `#1CACE0`, fond `#F5FAFF` → `#ECF6FE`, **zéro vert**), typographie Google Fonts `Oswald` (titres & tous les prix en capitales sur 1 ligne, `tabular-nums`) + `Roboto` (corps/CTAs, fallback `Cairo` en RTL), animations GPU légères (`prefers-reduced-motion`), barre utilitaire desktop sur 1 ligne avec les **5 WhatsApp**, fixe Agadir `0528 22 53 98`, `b2b@travelino.ma`, `Suivi dossier`, `Espace B2B`, `Reel : Activé/Masqué` et `FR/AR/EN`.
