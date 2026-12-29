@@ -14,8 +14,8 @@
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** Alignement pixel-pour-pixel du gabarit **E-Ticket A4** (`buildBrandedBltSheetHtml` & `buildStandaloneDocHtml` dans `index.html`) sur le PDF officiel fourni par l'utilisateur (`BLT_-_BENDEHOU_ILYAS_94UYFG.pdf`) : en-tête 3 col. (`DOCUMENT DE VOYAGE OFFICIEL` / `BILLET ÉLECTRONIQUE (E-TICKET)` / `Reçu d'itinéraire & confirmation de réservation`, slot logo compagnie vide si absent en DB), bandeau marine 3 col. (`PASSAGER / PASSENGER` | `N° DE BILLET / E-TICKET` | `RÉFÉRENCE PNR`), dates complètes FR (`DIM. 08 NOVEMBRE 2026`), cartes vols à barre gauche bleue (`DÉPART/ARRIVÉE • DD MMM YYYY`, `DURÉE`, tracé avion pointillé, `SANS ESCALE`, pied de carte `H.L.E.` / coche SVG `Économique (classe) • Confirmée` / bagages structurés / `APPAREIL • IATA/PNR`), talon pointillé `RÉCAPITULATIF DU BILLET ÉLECTRONIQUE` + code-barres, pied marine collé en bas de page et impression **strictement 1 page A4 Portrait** (`min-height: 273mm`).
-- **Prochaine étape exacte :** Aucune tâche interrompue ni WIP en attente — `main` est 100 % propre et à jour. Attendre la prochaine demande de l'utilisateur (ou poursuivre un point de `## 3. Points en cours / TODO prioritaires` : backend cloud Supabase/Firebase multi-agences, commission B2B % par tranche d'âge, traduction CRM AR/EN).
+- **Dernier travail effectué :** Création de `CRM_GUIDE_GEMINI.md` (guide autonome complet d'architecture, 19 modules, flux métier bout-en-bout, dernières mises à jour `14ecf89` / `1a29982` / `098b39f`, état des 18 vidéos Academy `VID-01`..`VID-17` + écarts à mettre à jour/créer `VID-05 v2`, `VID-07 v2`, `VID-08 v2`, `VID-16 v2`, `VID-18 NEW` et brief voix-off Darija + FR pour Gemini).
+- **Prochaine étape exacte :** Attendre le retour de session Gemini (`HANDBACK GEMINI` ou nouveaux liens Drive de vidéos Academy) pour auditer, intégrer dans `getDefaultAcademyVideos()` et déployer (ou poursuivre un point de `## 3. Points en cours / TODO prioritaires`).
 
 ---
 
@@ -38,6 +38,7 @@
 | `assets/site/` (`logo-travelino.webp` + 28 `*.webp`) | Logo officiel WebP/PNG + visuels optimisés WebP avec lazy-loading (`places/`, `real/`, `hero_*.webp`), originaux `.jpg` conservés pour compatibilité CRM. |
 | `sitemap.xml` & `robots.txt` | Indexation SEO des pages publiques et URLs `?offre=`, exclusion de `/index.html`. |
 | `PROJECT_STATUS.md` | Journal partagé d'architecture, fonctionnalités livrées, champs ajoutés au `state`, TODOs et vérifications effectuées. |
+| `CRM_GUIDE_GEMINI.md` | Guide complet autonome (19 modules, flux métier, dernières fonctionnalités, tableau des 18 vidéos Academy + écarts & brief de production Darija + FR) pour prise de relais / génération de vidéos via Gemini. |
 
 ### Modules principaux dans `index.html`
 - **Dashboard & Multi-Succursales** : Agadir / Casablanca, RBAC (`Accès Total (Admin)`, `Supervision & Opérations`, `Finance & Trésorerie`, `Vente & Dossiers`, etc.), PIN Direction par défaut `2026` + PIN personnel par utilisateur (`u.pin`).
