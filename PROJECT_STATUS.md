@@ -9,13 +9,13 @@
 
 - **Statut actuel :** Prêt / Stable & synchronisé sur `main` (déployé sur GitHub Pages)
 - **Branche active :** `main`
-- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + Tests Chrome CDP E2E `16/16 PASS` (`ERRORS 0 []`)
+- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + CDP E-Ticket A4 PDF (`pages=1`, `8/8` checks OK, `ERRORS 0 []`)
 - **Commandes rapides Darija :**
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** Raffinement **Packages & Billetterie** sur `index.html` : (1) **Packages** séparés en 2 tableaux (`International & Omra` inchangé + section dédiée `Packages Nationaux (Maroc)` avec Transport/Flotte, Étapes Nuitées/Passage, Ramassages), éditeur International/Omra restauré proprement (barre hôtel actif 1 ligne `Coût Hôtel`, bandeau `Contrôle Cohérence Pack` masqué quand `0` erreur critique, préservation `hotelGrid` Omra), (2) **Billetterie** sans répétition (`RES-...` sous `CLIENT` et retiré de `TYPE / PACK`, `DÉTAILS VOL` date en gras au-dessus de l'itinéraire sans nom de compagnie, `(Direct)` dédupliqué dans `FOURNISSEUR`, `Achat` et `Bénéf.` sous `Vente` dans `ADD-ON`, `Inclus pack` retiré de `PRIX`), (3) **Add-on structuré** (case `Identique au billet principal` + dates `<input type="date">` + bagages numériques `Cabine kg / Pièces / Kg`, zéro texte libre, sync billet/réservation/détail/édition + bagages numériques par segment GDS), (4) **Logos Compagnies DB** (`openReferentialsModal('air')` : upload/aperçu/suppression PNG/SVG, **vide si absent** — zéro SVG factice), (5) **E-Ticket A4 strict unifié** (`buildBrandedBltSheetHtml`, `@page A4 portrait; margin: 10mm;`, réutilisé dans `openTicketDocsHubModal` et `openBrandedBLTPreview`).
-- **Prochaine étape exacte :** Attendre la maquette image/PDF E-Ticket de l'utilisateur pour l'aligner au pixel près dans `buildBrandedBltSheetHtml()` (et/ou poursuivre un point de `## 3. Points en cours / TODO prioritaires` : backend cloud Supabase/Firebase multi-agences, commission B2B % par tranche d'âge, traduction CRM AR/EN).
+- **Dernier travail effectué :** Alignement pixel-pour-pixel du gabarit **E-Ticket A4** (`buildBrandedBltSheetHtml` & `buildStandaloneDocHtml` dans `index.html`) sur le PDF officiel fourni par l'utilisateur (`BLT_-_BENDEHOU_ILYAS_94UYFG.pdf`) : en-tête 3 col. (`DOCUMENT DE VOYAGE OFFICIEL` / `BILLET ÉLECTRONIQUE (E-TICKET)` / `Reçu d'itinéraire & confirmation de réservation`, slot logo compagnie vide si absent en DB), bandeau marine 3 col. (`PASSAGER / PASSENGER` | `N° DE BILLET / E-TICKET` | `RÉFÉRENCE PNR`), dates complètes FR (`DIM. 08 NOVEMBRE 2026`), cartes vols à barre gauche bleue (`DÉPART/ARRIVÉE • DD MMM YYYY`, `DURÉE`, tracé avion pointillé, `SANS ESCALE`, pied de carte `H.L.E.` / coche SVG `Économique (classe) • Confirmée` / bagages structurés / `APPAREIL • IATA/PNR`), talon pointillé `RÉCAPITULATIF DU BILLET ÉLECTRONIQUE` + code-barres, pied marine collé en bas de page et impression **strictement 1 page A4 Portrait** (`min-height: 273mm`).
+- **Prochaine étape exacte :** Aucune tâche interrompue ni WIP en attente — `main` est 100 % propre et à jour. Attendre la prochaine demande de l'utilisateur (ou poursuivre un point de `## 3. Points en cours / TODO prioritaires` : backend cloud Supabase/Firebase multi-agences, commission B2B % par tranche d'âge, traduction CRM AR/EN).
 
 ---
 
@@ -51,6 +51,15 @@
 ---
 
 ## 2. Journal des fonctionnalités implémentées
+
+### 2026-12-29 — Gabarit E-Ticket A4 aligné sur la maquette PDF officielle (`BLT_-_BENDEHOU_ILYAS_94UYFG.pdf`)
+- **`buildBrandedBltSheetHtml()` (`index.html`)** :
+  - En-tête 3 colonnes : logo compagnie DB (**strictement vide si absent**), surtitre `DOCUMENT DE VOYAGE OFFICIEL`, titre `BILLET ÉLECTRONIQUE (E-TICKET)`, sous-titre `Reçu d'itinéraire & confirmation de réservation`, logo Travelino / agence partenaire / neutre à droite.
+  - Bandeau marine 3 colonnes : `PASSAGER / PASSENGER` | `N° DE BILLET / E-TICKET` | `RÉFÉRENCE PNR`.
+  - Segments vol : dates complètes FR (`DIM. 08 NOVEMBRE 2026`), `DÉPART / ARRIVÉE • DD MMM YYYY`, `DURÉE`, ligne avion pointillée SVG, badge `SANS ESCALE` (sans répétition de bagage), pied de carte (`H.L.E.`, coche SVG `Économique (classe) • Confirmée`, `Bagages` structurés, `APPAREIL • IATA/PNR`).
+  - Talon inférieur pointillé : `RÉCAPITULATIF DU BILLET ÉLECTRONIQUE`, `BILLET : ... POUR NOM/PRÉNOM`, mention passeport/H.L.E. et code-barres `#16325C` + référence.
+  - Pied marine `AGENCE TRAVELINO` (ou partenaire / neutre) ancré en bas de la feuille A4 (`margin-top: auto`).
+- **`buildStandaloneDocHtml()` (`index.html`)** : suppression du `padding` body et règle `.doc-sheet #bltPrintableSheet` (`min-height: 273mm`, sans bordure/ombre) garantissant **1 seule page A4 Portrait** à l'impression PDF.
 
 ### 2026-12-29 — Isolation tableau National, Éditeur Intl/Omra épuré, Add-on structuré, Logos Compagnies DB & E-Ticket A4 zéro-répétition
 - **Packages (`renderPackages`, `renderPackEditorModal`, `saveFullPack`)** :
@@ -259,6 +268,11 @@
 ---
 
 ## 4. Instructions de vérification effectuées
+
+- **E-Ticket A4 aligné sur `BLT_-_BENDEHOU_ILYAS_94UYFG.pdf` (2026-12-29)** :
+  - **Vérificateur unifié** : `node scripts/verify.mjs --diff-emoji` → **`[OK] Travelino verify passed in 815ms (scripts=15, zero-vert=OK, secrets=OK, jekyll-md=OK, diff-emoji=OK)`**.
+  - **Test Chrome Headless CDP (`Page.printToPDF`, port `9237`)** : header 3 col., bandeau marine 3 col. (`PASSAGER / PASSENGER`, `N° DE BILLET / E-TICKET`, `RÉFÉRENCE PNR`), dates FR complètes + courtes, pied de carte (`Économique (G) • Confirmée`, `BOEING 787-8 • AT/94UYFG`, `2 × 23 kg soute + 10 kg cabine`), talon récapitulatif + code-barres, logo compagnie vide si non uploadé, modes `neutral` (`neutralHasTravelino=false`) & `agency` (`agencyHasName=true`, `ALFAROUK TRAVELS`), PDF exporté **strictement 1 page A4 Portrait (`pages=1, bytes=90123`, `ERRORS 0 []`)**.
+  - **Inspection visuelle** : `blt_match_a4_preview.png` et `blt_match_a4.pdf` comparés côte à côte avec le PDF de référence.
 
 - **Packages split (National dédié / Intl-Omra inchangé), Add-on structuré, Logos Compagnies DB & E-Ticket A4 zéro-répétition (2026-12-29)** :
   - **Vérificateur unifié** : `node scripts/verify.mjs --diff-emoji` → **`[OK] Travelino verify passed in 275ms (scripts=15, zero-vert=OK, secrets=OK, jekyll-md=OK, diff-emoji=OK)`**.

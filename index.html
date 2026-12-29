@@ -956,8 +956,9 @@
         <style>
           @page { size: ${isA5 ? 'A5 landscape' : 'A4 portrait'}; margin: ${isA5 ? '8mm 10mm' : '10mm'}; }
           * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-          body { margin: 0; padding: 14px; background: #fff; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          body { margin: 0; padding: 0; background: #fff; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .doc-sheet { width: 100%; max-width: ${isA5 ? '210mm' : '190mm'}; margin: 0 auto; border: none !important; box-shadow: none !important; padding: 0 !important; }
+          .doc-sheet #bltPrintableSheet { max-width: none !important; width: 100% !important; min-height: 273mm !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 10px 4px 0 !important; aspect-ratio: auto !important; }
           table { width: 100%; border-collapse: collapse; }
           .service-sub { display: block; font-size: 9pt; font-weight: 500; color: #4B5563; margin-top: 2px; }
           .service-sub-red { display: block; font-size: 9pt; font-weight: 500; color: #B91C1C; margin-top: 2px; }
@@ -54677,136 +54678,180 @@ function doPost(e) {
       const firstIata = (segs[0]?.flightNo || 'AT').slice(0, 2).toUpperCase();
       const airlineLabel = firstIata === '3O' || firstIata === 'G9' ? 'AIR ARABIA' : (segs[0]?.airline || b.airline || b.compagnie || 'ROYAL AIR MAROC').toUpperCase();
       const hasEtkt = Boolean(b.ticketNumber && String(b.ticketNumber).trim());
-      const ticketDisplay = hasEtkt ? `${firstIata}/ETKT ${b.ticketNumber}` : `${firstIata}/PNR ${b.pnr || '—'}`;
-      const barcodeNum = hasEtkt ? String(b.ticketNumber).replace(/\s+/g, '-') : `${firstIata}-${b.pnr || 'ATT'}-2026`;
+      const ticketDisplay = hasEtkt ? `${firstIata}/ETKT ${String(b.ticketNumber).trim()}` : `${firstIata}/PNR ${b.pnr || '—'}`;
+      const barcodeNum = hasEtkt ? String(b.ticketNumber).trim().replace(/\s+/g, '-') : `${firstIata}-${b.pnr || 'ATT'}-2026`;
+      const rawPax = String(b.ticketName || b.client || '').trim().toUpperCase();
+      const paxCompact = rawPax.replace(/\s*\/\s*/g, '/');
       const airlineBadgeHtml = renderAirlineLogoBadgeHtml(airlineLabel, firstIata);
       const agInitials = partnerAg ? (partnerAg.name || 'AG').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() : 'AG';
+
+      const parseTicketDate = (dStr) => {
+        const s = String(dStr || '').trim();
+        let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return null;
+      };
+      const FR_DAYS_SHORT = ['DIM.', 'LUN.', 'MAR.', 'MER.', 'JEU.', 'VEN.', 'SAM.'];
+      const FR_MONTHS_FULL = ['JANVIER', 'FÉVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', 'AOÛT', 'SEPTEMBRE', 'OCTOBRE', 'NOVEMBRE', 'DÉCEMBRE'];
+      const FR_MONTHS_SHORT = ['JAN', 'FÉV', 'MAR', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛ', 'SEP', 'OCT', 'NOV', 'DÉC'];
+      const fmtFullDayDate = (dStr) => {
+        const dt = parseTicketDate(dStr);
+        if (!dt || isNaN(dt.getTime())) return String(dStr || '').toUpperCase();
+        return `${FR_DAYS_SHORT[dt.getDay()]} ${String(dt.getDate()).padStart(2, '0')} ${FR_MONTHS_FULL[dt.getMonth()]} ${dt.getFullYear()}`;
+      };
+      const fmtShortDate = (dStr) => {
+        const dt = parseTicketDate(dStr);
+        if (!dt || isNaN(dt.getTime())) return String(dStr || '').toUpperCase();
+        return `${String(dt.getDate()).padStart(2, '0')} ${FR_MONTHS_SHORT[dt.getMonth()]} ${dt.getFullYear()}`;
+      };
+
       const topRightBrand = mode === 'neutral' ? '<div style="width:120px;"></div>' : (mode === 'agency' && partnerAg ? (
         partnerAg.logoDataUrl
-          ? `<img src="${partnerAg.logoDataUrl}" alt="${escapeHtml(partnerAg.name)}" style="height:46px;max-width:135px;object-fit:contain;margin-left:auto;display:block;" />`
+          ? `<img src="${partnerAg.logoDataUrl}" alt="${escapeHtml(partnerAg.name)}" style="height:48px;max-width:138px;object-fit:contain;margin-left:auto;display:block;" />`
           : `<div style="display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;">
                <div style="text-align:right;">
                  <div style="font-size:11px;font-weight:900;color:#16325C;line-height:1.15;">${escapeHtml(partnerAg.name)}</div>
                  <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">${escapeHtml(partnerAg.city || 'MAROC')}</div>
                </div>
-               <div style="height:32px;width:32px;border-radius:6px;background:#16325C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;">${escapeHtml(agInitials)}</div>
+               <div style="height:34px;width:34px;border-radius:6px;background:#16325C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;">${escapeHtml(agInitials)}</div>
              </div>`
-      ) : `<img src="${TRAVELINO_LOGO_B64}" alt="Agence Travelino" style="height:48px;width:auto;margin-left:auto;display:block;" />`);
+      ) : `<img src="${TRAVELINO_LOGO_B64}" alt="Agence Travelino" style="height:52px;width:auto;margin-left:auto;display:block;" />`);
+
       const footerBarHtml = mode === 'neutral'
         ? `<div style="margin-top:auto;padding-top:10px;border-top:1px solid #CBD5E1;text-align:center;font-size:8.5px;color:#64748B;">Document de voyage électronique • Référence PNR : <strong style="color:#16325C;">${escapeHtml(b.pnr || '—')}</strong></div>`
         : (mode === 'agency' && partnerAg
-          ? `<div style="margin-top:auto;background:#16325C;color:#FFFFFF;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          ? `<div style="margin-top:auto;background:#16325C;color:#FFFFFF;padding:15px 22px;display:flex;justify-content:space-between;align-items:center;gap:14px;">
                <div>
-                 <div style="font-size:11px;font-weight:900;color:#38BDF8;letter-spacing:0.03em;">${escapeHtml(partnerAg.name)}</div>
-                 <div style="font-size:8.5px;color:#CBD5E1;margin-top:2px;">${escapeHtml(partnerAg.address || partnerAg.city || 'Agence Partenaire Agréée')}</div>
+                 <div style="font-size:12px;font-weight:900;color:#38BDF8;letter-spacing:0.03em;">${escapeHtml(partnerAg.name)}</div>
+                 <div style="font-size:9px;color:#CBD5E1;margin-top:3px;">${escapeHtml(partnerAg.address || partnerAg.city || 'Agence Partenaire Agréée')}</div>
                </div>
-               <div style="text-align:right;font-size:8.5px;line-height:1.5;">
+               <div style="text-align:right;font-size:9px;line-height:1.6;">
                  ${partnerAg.phone ? `<div style="font-weight:700;color:#FFFFFF;">Tél : ${escapeHtml(partnerAg.phone)}</div>` : ''}
                  ${partnerAg.email ? `<div style="font-weight:700;color:#38BDF8;">Email : ${escapeHtml(partnerAg.email)}</div>` : ''}
                </div>
              </div>`
-          : `<div style="margin-top:auto;background:#16325C;color:#FFFFFF;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-               <div>
-                 <div style="font-size:11px;font-weight:900;color:#38BDF8;letter-spacing:0.03em;">AGENCE TRAVELINO</div>
-                 <div style="font-size:8.5px;color:#CBD5E1;margin-top:2px;">Votre partenaire voyage de confiance</div>
+          : `<div style="margin-top:auto;background:#16325C;color:#FFFFFF;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:14px;">
+               <div style="max-width:210px;">
+                 <div style="font-size:12px;font-weight:900;color:#38BDF8;letter-spacing:0.03em;">AGENCE TRAVELINO</div>
+                 <div style="font-size:9px;color:#CBD5E1;margin-top:3px;line-height:1.35;">Votre partenaire voyage de confiance</div>
                </div>
-               <div style="text-align:right;font-size:8.5px;line-height:1.5;">
+               <div style="text-align:right;font-size:9px;line-height:1.65;">
                  <div style="font-weight:700;color:#FFFFFF;">Tél : 0661-537678 • 0661-438798 • 0661-433585 • 0661-905496</div>
                  <div style="font-weight:700;color:#38BDF8;">Email : contact@travelino.ma</div>
                </div>
              </div>`);
 
+      const planeSvg = (size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" style="display:inline-block;vertical-align:-2px;"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)"/></svg>`;
+      const checkSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-1.5px;margin-right:3px;"><polyline points="20 6 9 17 4 12"/></svg>`;
+
       return `
-        <div id="bltPrintableSheet" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:4px;box-shadow:0 10px 26px rgba(15,23,42,0.12);width:100%;max-width:740px;min-height:1046px;margin:0 auto;aspect-ratio:210/297;padding:24px 30px 22px;display:flex;flex-direction:column;font-family:'Inter',Arial,sans-serif;color:#0F172A;box-sizing:border-box;">
-          <div style="display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:8px;margin-bottom:14px;">
-            <div style="text-align:left;min-height:42px;display:flex;align-items:center;">${airlineBadgeHtml}</div>
+        <div id="bltPrintableSheet" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:4px;box-shadow:0 10px 26px rgba(15,23,42,0.12);width:100%;max-width:740px;min-height:1046px;margin:0 auto;aspect-ratio:210/297;padding:30px 36px 26px;display:flex;flex-direction:column;font-family:'Inter',Arial,sans-serif;color:#0F172A;box-sizing:border-box;">
+          <div style="display:grid;grid-template-columns:1fr 2.2fr 1fr;align-items:center;gap:10px;margin-bottom:18px;">
+            <div style="text-align:left;min-height:48px;display:flex;align-items:center;">${airlineBadgeHtml}</div>
             <div style="text-align:center;">
-              <div style="font-size:15.5px;font-weight:900;color:#16325C;letter-spacing:0.01em;white-space:nowrap;">BILLET ÉLECTRONIQUE (E-TICKET)</div>
-              <div style="font-size:9.5px;color:#64748B;margin-top:2px;">Confirmation d'itinéraire</div>
+              <div style="font-size:8.5px;font-weight:800;color:#0284C7;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px;">DOCUMENT DE VOYAGE OFFICIEL</div>
+              <div style="font-size:17.5px;font-weight:900;color:#16325C;letter-spacing:0.01em;white-space:nowrap;line-height:1.15;">BILLET ÉLECTRONIQUE (E-TICKET)</div>
+              <div style="font-size:9.5px;color:#64748B;margin-top:3px;">Reçu d'itinéraire &amp; confirmation de réservation</div>
             </div>
-            <div style="text-align:right;">${topRightBrand}</div>
+            <div style="text-align:right;min-height:48px;display:flex;align-items:center;justify-content:flex-end;">${topRightBrand}</div>
           </div>
 
-          <div style="background:#16325C;color:#FFFFFF;padding:13px 20px;margin-bottom:18px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
+          <div style="background:#16325C;color:#FFFFFF;padding:15px 22px;margin-bottom:24px;">
+            <div style="display:grid;grid-template-columns:1.25fr 1.35fr 0.75fr;align-items:center;gap:14px;">
               <div>
-                <div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">PASSAGER</div>
-                <div style="font-size:14px;font-weight:900;color:#FFFFFF;margin-top:4px;text-transform:uppercase;">${escapeHtml((b.ticketName || b.client || '').toUpperCase())}</div>
-                ${b.infantName ? `<div style="font-size:12px;font-weight:900;color:#38BDF8;margin-top:3px;text-transform:uppercase;">INF ${escapeHtml(String(b.infantName).toUpperCase())}</div>` : ''}
+                <div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">PASSAGER / PASSENGER</div>
+                <div style="font-size:14.5px;font-weight:900;color:#FFFFFF;margin-top:4px;text-transform:uppercase;line-height:1.2;">${escapeHtml(rawPax || '—')}</div>
+                ${b.infantName ? `<div style="font-size:11px;font-weight:900;color:#38BDF8;margin-top:2px;text-transform:uppercase;">INF ${escapeHtml(String(b.infantName).toUpperCase())}</div>` : ''}
+              </div>
+              <div>
+                <div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">N° DE BILLET / E-TICKET</div>
+                <div style="font-size:13.5px;font-weight:900;color:#FFFFFF;margin-top:4px;letter-spacing:0.02em;font-variant-numeric:tabular-nums;">${escapeHtml(hasEtkt ? ticketDisplay : 'En attente d\'émission')}</div>
               </div>
               <div style="text-align:right;">
-                ${stampText ? `<div style="display:inline-block;padding:2px 8px;border-radius:4px;background:#FBBF24;color:#0F172A;font-size:8.5px;font-weight:900;text-transform:uppercase;margin-bottom:4px;">${escapeHtml(stampText)}</div>` : ''}
-                <div style="font-size:8.5px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">RÉFÉRENCE PNR</div>
-                <div style="font-size:20px;font-weight:900;color:#38BDF8;letter-spacing:0.06em;margin-top:2px;">${escapeHtml(b.pnr || '—')}</div>
+                ${stampText ? `<div style="display:inline-block;padding:2px 7px;border-radius:3px;background:#FBBF24;color:#0F172A;font-size:8px;font-weight:900;text-transform:uppercase;margin-bottom:3px;">${escapeHtml(stampText)}</div>` : ''}
+                <div style="font-size:8px;font-weight:800;letter-spacing:0.06em;color:#93C5FD;text-transform:uppercase;">RÉFÉRENCE PNR</div>
+                <div style="font-size:20px;font-weight:900;color:#38BDF8;letter-spacing:0.05em;margin-top:2px;line-height:1.1;">${escapeHtml(b.pnr || '—')}</div>
               </div>
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:16px;margin-bottom:16px;">
+          <div style="display:flex;flex-direction:column;gap:22px;margin-bottom:22px;">
             ${segs.map((s, idx) => {
               const depMeta = getAirportMeta(s.from);
               const arrMeta = getAirportMeta(s.to);
-              const dirTitle = (s.direction || (idx === 0 ? 'Aller' : 'Retour')).toUpperCase().includes('RETOUR') ? 'VOL RETOUR' : 'VOL ALLER';
+              const segIata = String(s.flightNo || firstIata).slice(0, 2).toUpperCase();
+              const segAirline = (segIata === '3O' || segIata === 'G9') ? 'AIR ARABIA' : String(s.airline || airlineLabel).toUpperCase();
+              const dirTitle = String(s.direction || (idx === 0 ? 'Aller' : 'Retour')).toUpperCase().includes('RETOUR') ? 'VOL RETOUR' : 'VOL ALLER';
               const hle = computeHleTime(s.depTime);
+              const depShortCity = String(depMeta.city || '').split(',')[0] || '';
+              const hleLoc = depMeta.term || depShortCity;
               const bag = s.bagSoutePieces !== undefined ? formatBaggageSummary(s.bagSoutePieces, s.bagSouteKg ?? 23, s.bagCabineKg ?? 10) : (s.baggage || '1 × 23 kg soute + 10 kg cabine');
               const dur = s.duration || (s.to === 'DXB' || s.from === 'DXB' ? '07:45' : '04:45');
-              const aircraft = s.aircraft || (firstIata === 'AT' ? 'BOEING 787-9' : 'AIRBUS A320');
-              const arrDateDiff = s.arrDate && s.arrDate !== s.date ? s.arrDate : '';
+              const aircraft = String(s.aircraft || (segIata === 'AT' ? (dirTitle === 'VOL RETOUR' ? 'BOEING 737 MAX 8' : 'BOEING 787-8') : 'AIRBUS A320')).toUpperCase();
+              const cabinLbl = s.cabin || b.cabin || 'Économique';
+              const bookingClass = String(s.bookingClass || s.rbd || b.bookingClass || '').trim().toUpperCase();
+              const statusRaw = String(s.status || '').trim() || 'Confirmée';
+              const fullDepDate = fmtFullDayDate(s.date);
+              const shortDepDate = fmtShortDate(s.date);
+              const shortArrDate = fmtShortDate(s.arrDate || s.date);
+              const stopBadge = s.stops ? String(s.stops).toUpperCase() : 'SANS ESCALE';
               return `
                 <div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:5px;border-bottom:2px solid #16325C;margin-bottom:8px;">
-                    <div style="font-size:10.5px;font-weight:900;color:#16325C;letter-spacing:0.02em;">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" style="display:inline-block;vertical-align:-2px;margin-right:4px;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-.3.7 6 3.5-2.5 2.5-3-.5-.9.9 2.5 1.8L7.3 18l.9-.9-.5-3 2.5-2.5 3.5 6 .7-.3c.5-.2.8-.6.7-1.1z"/></svg>${dirTitle} • ${escapeHtml(s.flightNo || '')} — ${escapeHtml((s.airline || airlineLabel).toUpperCase())}
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px;border-bottom:2.5px solid #16325C;margin-bottom:10px;gap:10px;">
+                    <div style="font-size:11px;font-weight:900;color:#16325C;letter-spacing:0.02em;white-space:nowrap;">
+                      ${planeSvg(12, '#16325C')} <span style="margin-left:3px;">${dirTitle} • ${escapeHtml(s.flightNo || '')} — ${escapeHtml(segAirline)}</span>
                     </div>
-                    <div style="font-size:9.5px;font-weight:800;color:#0284C7;text-transform:uppercase;">${escapeHtml(s.date || '')}</div>
+                    <div style="font-size:10px;font-weight:800;color:#0284C7;text-transform:uppercase;white-space:nowrap;">${escapeHtml(fullDepDate)}</div>
                   </div>
-                  <div style="border:1px solid #CBD5E1;border-left:5px solid #0284C7;border-radius:4px;background:#FFFFFF;overflow:hidden;">
-                    <div style="padding:12px 14px;display:grid;grid-template-columns:4fr 3fr 4fr;align-items:center;gap:10px;background:#F8FAFC;">
+                  <div style="border:1px solid #CBD5E1;border-left:5px solid #0284C7;border-radius:5px;background:#FFFFFF;overflow:hidden;">
+                    <div style="padding:14px 18px 13px;display:grid;grid-template-columns:4.2fr 3.2fr 4.2fr;align-items:center;gap:10px;background:#F8FAFC;">
                       <div>
-                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">DÉPART</div>
-                        <div style="font-size:21px;font-weight:900;color:#16325C;line-height:1.15;margin-top:2px;">${escapeHtml(s.depTime || '—')}</div>
-                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:3px;">${escapeHtml(depMeta.city)}</div>
+                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;letter-spacing:0.03em;">DÉPART${shortDepDate ? ` • ${escapeHtml(shortDepDate)}` : ''}</div>
+                        <div style="font-size:23px;font-weight:900;color:#16325C;line-height:1.12;margin-top:3px;font-variant-numeric:tabular-nums;">${escapeHtml(s.depTime || '—')}</div>
+                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:5px;">${escapeHtml(depMeta.city)}</div>
                         <div style="font-size:8px;color:#64748B;margin-top:1px;">${escapeHtml(depMeta.airport)}</div>
                       </div>
                       <div style="text-align:center;">
-                        <div style="font-size:8.5px;font-weight:800;color:#16325C;margin-bottom:5px;">DURÉE : ${escapeHtml(dur)}</div>
-                        <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:6px;">
-                          <span style="width:6px;height:6px;border-radius:50%;background:#16325C;display:inline-block;"></span>
+                        <div style="font-size:8px;font-weight:800;color:#16325C;margin-bottom:6px;letter-spacing:0.03em;">DURÉE : ${escapeHtml(dur)}</div>
+                        <div style="display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:8px;">
+                          <span style="width:6px;height:6px;border-radius:50%;background:#16325C;display:inline-block;flex-shrink:0;"></span>
                           <span style="flex:1;border-top:1.5px dashed #94A3B8;"></span>
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" style="display:inline-block;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-.3.7 6 3.5-2.5 2.5-3-.5-.9.9 2.5 1.8L7.3 18l.9-.9-.5-3 2.5-2.5 3.5 6 .7-.3c.5-.2.8-.6.7-1.1z"/></svg>
+                          ${planeSvg(15, '#0284C7')}
                           <span style="flex:1;border-top:1.5px dashed #94A3B8;"></span>
-                          <span style="width:6px;height:6px;border-radius:50%;background:#0284C7;display:inline-block;"></span>
+                          <span style="width:6px;height:6px;border-radius:50%;background:#0284C7;display:inline-block;flex-shrink:0;"></span>
                         </div>
-                        <span style="display:inline-block;padding:2px 9px;border-radius:999px;background:#E0F2FE;color:#0369A1;font-size:8px;font-weight:800;">SANS ESCALE</span>
+                        <span style="display:inline-block;padding:3px 10px;border-radius:4px;background:#E0F2FE;color:#0369A1;font-size:7.5px;font-weight:800;letter-spacing:0.03em;">${escapeHtml(stopBadge)}</span>
                       </div>
                       <div style="text-align:right;">
-                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;">ARRIVÉE${arrDateDiff ? ` • ${escapeHtml(arrDateDiff)}` : ''}</div>
-                        <div style="font-size:21px;font-weight:900;color:#16325C;line-height:1.15;margin-top:2px;">${escapeHtml(s.arrTime || '—')}</div>
-                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:3px;">${escapeHtml(arrMeta.city)}</div>
+                        <div style="font-size:8px;font-weight:800;color:#0284C7;text-transform:uppercase;letter-spacing:0.03em;">ARRIVÉE${shortArrDate ? ` • ${escapeHtml(shortArrDate)}` : ''}</div>
+                        <div style="font-size:23px;font-weight:900;color:#16325C;line-height:1.12;margin-top:3px;font-variant-numeric:tabular-nums;">${escapeHtml(s.arrTime || '—')}</div>
+                        <div style="font-size:9.5px;font-weight:900;color:#0F172A;margin-top:5px;">${escapeHtml(arrMeta.city)}</div>
                         <div style="font-size:8px;color:#64748B;margin-top:1px;">${escapeHtml(arrMeta.airport)}</div>
                       </div>
                     </div>
-                    <div style="padding:7px 14px;border-top:1px solid #E2E8F0;background:#FFFFFF;display:flex;justify-content:space-between;align-items:center;font-size:8.5px;color:#475569;flex-wrap:wrap;gap:6px;">
-                      <span>H.L.E. : <strong style="color:#0F172A;">${escapeHtml(hle)} (${escapeHtml(depMeta.term)})</strong></span>
-                      <span style="font-weight:800;color:#15803D;">Confirmé · Classe Économique</span>
+                    <div style="padding:8px 18px;border-top:1px solid #E2E8F0;background:#FFFFFF;display:flex;justify-content:space-between;align-items:center;font-size:8.2px;color:#475569;flex-wrap:wrap;gap:6px;">
+                      <span>H.L.E. : <strong style="color:#0F172A;">${escapeHtml(hle)}${hleLoc ? ` (${escapeHtml(hleLoc)})` : ''}</strong></span>
+                      <span style="font-weight:800;color:#15803D;">${checkSvg}${escapeHtml(cabinLbl)}${bookingClass ? ` (${escapeHtml(bookingClass)})` : ''} • ${escapeHtml(statusRaw)}</span>
                       <span>Bagages : <strong style="color:#0F172A;">${escapeHtml(bag)}</strong></span>
-                      <span style="font-weight:800;color:#16325C;">${escapeHtml(aircraft)}</span>
+                      <span style="font-weight:800;color:#16325C;">${escapeHtml(aircraft)} • ${escapeHtml(segIata)}/${escapeHtml(b.pnr || '—')}</span>
                     </div>
                   </div>
                 </div>`;
             }).join('')}
           </div>
 
-          <div style="position:relative;border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC;display:grid;grid-template-columns:1.85fr 1fr;align-items:center;margin-bottom:14px;">
-            <div style="padding:12px 16px;border-right:1.5px dashed #CBD5E1;">
-              <div style="font-size:8.5px;font-weight:800;color:#0284C7;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">N° E-TICKET</div>
-              <div style="font-size:12.5px;font-weight:900;color:#16325C;">${escapeHtml(ticketDisplay)}</div>
-              ${b.infantName ? `<div style="font-size:10px;font-weight:900;color:#0284C7;margin-top:3px;">INF : ${b.infantTicketNumber ? `${firstIata}/ETKT ${escapeHtml(b.infantTicketNumber)}` : `${firstIata}/ETKT (INF)`}</div>` : ''}
-              <div style="font-size:8px;color:#64748B;margin-top:5px;">Présentation à l'enregistrement avant l'heure limite (H.L.E.) muni(e) d'un passeport valide.</div>
+          <div style="border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC;display:grid;grid-template-columns:1.85fr 1fr;align-items:center;margin-bottom:18px;">
+            <div style="padding:14px 18px;border-right:1.5px dashed #CBD5E1;">
+              <div style="font-size:8px;font-weight:800;color:#0284C7;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:5px;">RÉCAPITULATIF DU BILLET ÉLECTRONIQUE</div>
+              <div style="font-size:11px;font-weight:900;color:#16325C;line-height:1.3;">BILLET : ${escapeHtml(ticketDisplay)} POUR ${escapeHtml(paxCompact || '—')}</div>
+              ${b.infantName ? `<div style="font-size:9.5px;font-weight:900;color:#0284C7;margin-top:3px;">INF : ${b.infantTicketNumber ? `${firstIata}/ETKT ${escapeHtml(b.infantTicketNumber)}` : `${firstIata}/ETKT (INF)`}</div>` : ''}
+              <div style="font-size:8.2px;color:#64748B;margin-top:6px;">Présentation à l'enregistrement avant l'heure limite (H.L.E.) muni(e) d'un passeport valide.</div>
             </div>
-            <div style="padding:10px 14px;text-align:center;">
-              ${buildBarcodeSvg(barcodeNum, 156, 36)}
-              <div style="font-size:8.5px;font-weight:800;color:#16325C;margin-top:4px;letter-spacing:0.04em;">${escapeHtml(barcodeNum)}</div>
+            <div style="padding:12px 16px;text-align:center;">
+              ${buildBarcodeSvg(barcodeNum, 168, 38)}
+              <div style="font-size:8.5px;font-weight:800;color:#16325C;margin-top:5px;letter-spacing:0.05em;font-variant-numeric:tabular-nums;">${escapeHtml(barcodeNum)}</div>
             </div>
           </div>
 
