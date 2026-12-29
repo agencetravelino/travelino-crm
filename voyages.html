@@ -3,76 +3,146 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tableaux de Tarifs &amp; Voyages — Agence Travelino</title>
-  <meta name="description" content="Consultez nos tableaux de tarifs interactifs : Istanbul (dates par hôtel), Dubaï & Tunisie (hôtels par date), Omra (packs par date) et Maroc National." />
+  <title>Nos Voyages &amp; Tarifs — Agence Travelino</title>
+  <meta name="description" content="Catalogue complet en cascade Agence Travelino : Istanbul, Dubaï, Omra 1448H &amp; Combinés, Tunisie, National Maroc multi-départs et Asie avec calculateur chambre famille." />
+  <meta property="og:title" content="Nos Voyages &amp; Tarifs — Agence Travelino" />
+  <meta property="og:description" content="Comparez nos hôtels, dates, distances exactes et simulez votre tarif famille exact." />
+  <meta property="og:image" content="./assets/site/places/istanbul2.webp" />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/site/site.css" />
 </head>
 <body>
   <div id="siteChromeTop"></div>
 
   <main>
+    <!-- Banner -->
     <section class="page-banner">
       <div class="container">
-        <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Voyages &amp; Tableaux Tarifs</span></div>
-        <h1>Tableaux de tarifs &amp; départs confirmés</h1>
-        <p>Istanbul par date (changez d’hôtel), Dubaï &amp; Tunisie par hôtel (changez de date), Omra par date avec ses formules hôtels, et circuits Maroc.</p>
+        <div class="breadcrumb" id="voyBreadcrumb">
+          <a href="./site.html">Accueil</a><span>/</span><span>Nos Voyages</span>
+        </div>
+        <h1 class="heading-wrap-safe" id="voyBannerTitle">Nos Voyages &amp; Séjours Organisés</h1>
+        <p id="voyBannerSub">Filtrage en cascade, tarifs réels synchronisés CRM, distances vérifiées et moteur de calcul chambre famille officiel.</p>
       </div>
     </section>
 
-    <section class="section">
+    <!-- CATALOG VIEW -->
+    <section class="section" id="catalogView" style="display:none">
       <div class="container">
         <div class="filter-bar">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
-            <div class="filter-chips" id="destChips">
-              <button type="button" class="chip active" data-dest="ALL" onclick="setDestView('ALL')">Toutes les destinations</button>
-              <button type="button" class="chip" data-dest="IST" onclick="setDestView('IST')">Istanbul (Par dates)</button>
-              <button type="button" class="chip" data-dest="DXB" onclick="setDestView('DXB')">Dubaï (Par hôtels)</button>
-              <button type="button" class="chip" data-dest="TUN" onclick="setDestView('TUN')">Tunisie (Par hôtels)</button>
-              <button type="button" class="chip" data-dest="OMR" onclick="setDestView('OMR')">Omra (Packs / date)</button>
-              <button type="button" class="chip" data-dest="NRD" onclick="setDestView('NRD')">Maroc National</button>
-            </div>
-            <div class="view-toggle">
-              <button type="button" class="view-btn active" id="btnViewTable" onclick="setViewMode('table')">Tableaux</button>
-              <button type="button" class="view-btn" id="btnViewCards" onclick="setViewMode('cards')">Cartes</button>
-            </div>
-          </div>
-
-          <div class="filter-row" id="cardsFilterRow" style="display:none">
-            <div class="field"><label data-i18n="srch_dest">Destination / mot-clé</label><input id="searchQuery" type="text" placeholder="Istanbul, Dubaï, Omra, Nord..." oninput="renderVoyages()" /></div>
-            <div class="field"><label data-i18n="srch_budget">Budget max (DH)</label><input id="searchMaxPrice" type="number" min="0" step="500" placeholder="15000" oninput="renderVoyages()" /></div>
+          <div class="filter-chips" id="catChips"></div>
+          <div class="filter-row">
             <div class="field">
-              <label>Trier par</label>
-              <select id="sortOrder" onchange="renderVoyages()">
-                <option value="default">Sélection Travelino</option>
-                <option value="asc">Prix croissant</option>
-                <option value="desc">Prix décroissant</option>
-              </select>
+              <label for="fltDepart">Ville de départ</label>
+              <select id="fltDepart" onchange="renderCatalog()"></select>
+            </div>
+            <div class="field">
+              <label for="fltAirline">Compagnie aérienne</label>
+              <select id="fltAirline" onchange="renderCatalog()"></select>
+            </div>
+            <div class="field">
+              <label for="fltSeason">Saison / Mois</label>
+              <select id="fltSeason" onchange="renderCatalog()"></select>
+            </div>
+            <div class="field">
+              <label for="fltBudget">Budget max (DH)</label>
+              <input id="fltBudget" type="number" min="500" step="500" placeholder="Ex : 20000" oninput="renderCatalog()" />
             </div>
           </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+            <span id="catalogCountLbl" style="font-size:12.5px; color:var(--muted); font-weight:700"></span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="resetCatalogFilters()">Réinitialiser les filtres</button>
+          </div>
         </div>
-
-        <!-- Table-First View -->
-        <div id="boardsContainer"></div>
-
-        <!-- Cards View (optional) -->
-        <div id="cardsContainer" style="display:none">
-          <div id="packsCount" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:14px"></div>
-          <div class="cards-grid" id="packsGrid"></div>
-        </div>
+        <div class="cards-grid" id="catalogGrid"></div>
       </div>
     </section>
 
-    <section class="section">
+    <!-- OFFER DETAIL WORKSPACE (Single-DOM Mobile Reel First + Sticky Selection) -->
+    <section class="section" id="detailView" style="display:none">
       <div class="container">
-        <div class="cta-strip">
-          <div>
-            <h3>Vous ne trouvez pas votre date ou hôtel préféré ?</h3>
-            <p>Demandez un devis 100% personnalisé selon votre budget et vos dates exactes.</p>
+        <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+          <a href="./voyages.html" class="btn btn-ghost btn-sm btn-pill">← Tous les voyages</a>
+          <div id="detailTopMeta" style="display:flex; gap:7px; flex-wrap:wrap"></div>
+        </div>
+
+        <div class="offer-workspace" id="offerWorkspace">
+          <!-- SINGLE-DOM 9:16 REEL SLOT (rendered FIRST on mobile < 1024px via grid-template-areas) -->
+          <aside class="offer-reel-slot" id="offerReelSlot" aria-label="Reel vidéo du voyage"></aside>
+
+          <!-- MAIN COLUMN -->
+          <div class="offer-main-col" id="offerMainCol">
+            <div class="offer-panel" id="offerSwitchPanel"></div>
+            <div class="surface-box" id="offerIncludedBox"></div>
+            <div class="surface-box" id="offerFaqBox"></div>
           </div>
-          <a href="./sur-mesure.html" class="btn btn-primary">Créer un voyage sur-mesure →</a>
+
+          <!-- STICKY SELECTION & OFFICIAL ROOMING CALCULATOR -->
+          <aside class="offer-sticky-col" id="bookingSelectionCard">
+            <div class="sticky-sel-card">
+              <div class="sticky-sel-head">
+                <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--blue-300); font-weight:700">Votre sélection</div>
+                <h3 class="heading-wrap-safe" id="selOfferTitle">—</h3>
+                <div id="selSubLabel" style="font-size:12px; color:#E6F2FF; margin-top:3px">Choisissez une ligne tarifaire à gauche</div>
+              </div>
+              <div class="sticky-sel-body">
+                <div class="counter-grid">
+                  <div class="counter-box">
+                    <label>Adultes (12+)</label>
+                    <div class="counter-ctrl">
+                      <button type="button" onclick="adjPax('adults',-1)" aria-label="Retirer adulte">−</button>
+                      <span id="paxAdults">2</span>
+                      <button type="button" onclick="adjPax('adults',1)" aria-label="Ajouter adulte">+</button>
+                    </div>
+                  </div>
+                  <div class="counter-box">
+                    <label>Enfants (5–11)</label>
+                    <div class="counter-ctrl">
+                      <button type="button" onclick="adjPax('enf511',-1)" aria-label="Retirer enfant 5-11">−</button>
+                      <span id="paxEnf511">0</span>
+                      <button type="button" onclick="adjPax('enf511',1)" aria-label="Ajouter enfant 5-11">+</button>
+                    </div>
+                  </div>
+                  <div class="counter-box">
+                    <label>Enfants (2–4)</label>
+                    <div class="counter-ctrl">
+                      <button type="button" onclick="adjPax('enf24',-1)" aria-label="Retirer enfant 2-4">−</button>
+                      <span id="paxEnf24">0</span>
+                      <button type="button" onclick="adjPax('enf24',1)" aria-label="Ajouter enfant 2-4">+</button>
+                    </div>
+                  </div>
+                  <div class="counter-box">
+                    <label>Bébés (&lt; 2 ans)</label>
+                    <div class="counter-ctrl">
+                      <button type="button" onclick="adjPax('bebes',-1)" aria-label="Retirer bébé">−</button>
+                      <span id="paxBebes">0</span>
+                      <button type="button" onclick="adjPax('bebes',1)" aria-label="Ajouter bébé">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dynamic CRM Add-ons / Upsells -->
+                <div id="addonsSlot" style="display:flex; flex-direction:column; gap:6px"></div>
+
+                <!-- Official Travelino Rooming Output -->
+                <div class="rooming-box" id="roomingBox">
+                  <div class="rooming-rec" id="roomingRec">—</div>
+                  <div id="roomingLines" style="display:flex; flex-direction:column; gap:4px"></div>
+                  <div class="rooming-total">
+                    <span style="font-size:11.5px; text-transform:uppercase; color:var(--blue-200); font-weight:700">Total estimé</span>
+                    <span class="mx-total-val" id="roomingTotal">0 DH</span>
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-lg" style="width:100%" onclick="openBookingModal()">Finaliser ma réservation</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="width:100%" onclick="shareSimulationWhatsApp()">Partager sur WhatsApp</button>
+                <div style="font-size:11px; color:var(--subtle); text-align:center">Règle officielle : min. 2 tarifs Adulte en chambre partagée · 2 Adl + 1 Enf(5-11) + 1 Enf(2-4) = Double + Lit Supp. + Lit Bébé</div>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
     </section>
@@ -82,69 +152,641 @@
 
   <script src="./assets/site/site.js"></script>
   <script>
-    let currentDest = 'ALL';
-    let currentView = 'table';
+    const qs = new URLSearchParams(window.location.search);
+    const activeSlug = qs.get('offre') || '';
+    let _allOffers = [];
+    let _activeOffer = null;
+    let _catFilter = qs.get('cat') || 'Tous';
+    let _activeTabHotelId = '';
+    let _activeDateId = '';
+    let _activeZoneId = '';
+    let _omraAirline = '';
+    let _omraSeason = '';
+    let _reelDismissed = false;
+    let _selectedRow = null; // { label, depart, retour, prices, isOmra, airline, status }
+    let _selectedAddons = new Set();
+    let _comp = { adults: 2, enf511: 0, enf24: 0, bebes: 0 };
+    let _comparableItems = [];
 
-    function setDestView(dest) {
-      currentDest = dest || 'ALL';
-      document.querySelectorAll('#destChips .chip').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-dest') === currentDest));
-      renderVoyages();
-    }
+    function renderCatalog() {
+      const catSet = new Set(['Tous', 'Turquie', 'Dubaï', 'Omra', 'Tunisie', 'National (Maroc)', 'Asie']);
+      _allOffers.forEach(o => { if (o.filterGroup) catSet.add(o.filterGroup); });
+      document.getElementById('catChips').innerHTML = Array.from(catSet).map(c =>
+        `<button type="button" class="chip ${_catFilter===c?'active':''}" onclick="_catFilter='${esc(c)}'; populateCascadeDropdowns(); renderCatalog();">${esc(c)}</button>`
+      ).join('');
 
-    function setViewMode(mode) {
-      currentView = mode === 'cards' ? 'cards' : 'table';
-      document.getElementById('btnViewTable').classList.toggle('active', currentView === 'table');
-      document.getElementById('btnViewCards').classList.toggle('active', currentView === 'cards');
-      document.getElementById('boardsContainer').style.display = currentView === 'table' ? 'block' : 'none';
-      document.getElementById('cardsContainer').style.display = currentView === 'cards' ? 'block' : 'none';
-      document.getElementById('cardsFilterRow').style.display = currentView === 'cards' ? 'grid' : 'none';
-      renderVoyages();
-    }
+      const dep = document.getElementById('fltDepart').value;
+      const air = document.getElementById('fltAirline').value;
+      const sea = document.getElementById('fltSeason').value;
+      const bud = Number(document.getElementById('fltBudget').value) || 0;
 
-    function renderVoyages() {
-      if (currentView === 'table') {
-        const order = currentDest === 'ALL' ? ['IST', 'DXB', 'TUN', 'OMR', 'NRD'] : [currentDest];
-        document.getElementById('boardsContainer').innerHTML = order.map(k => renderTariffBoardHtml(k)).join('');
-        return;
-      }
-      const q = (document.getElementById('searchQuery')?.value || '').toLowerCase().trim();
-      const maxP = Number(document.getElementById('searchMaxPrice')?.value) || 0;
-      const sort = document.getElementById('sortOrder')?.value || 'default';
-      let list = (siteData.packs || []).filter(p => {
-        if (currentDest !== 'ALL' && String(p.dest || '').toUpperCase() !== currentDest) return false;
-        if (q && !((p.name || '') + ' ' + (p.dest || '') + ' ' + (p.cat || '')).toLowerCase().includes(q)) return false;
-        if (maxP > 0 && p.priceNum > maxP) return false;
+      const filtered = _allOffers.filter(o => {
+        if (_catFilter !== 'Tous' && o.filterGroup !== _catFilter) return false;
+        if (dep && !String(o.departCity || '').toLowerCase().includes(dep.toLowerCase())) return false;
+        if (air && !String(o.airline || '').toLowerCase().includes(air.toLowerCase()) && !(o.dates || []).some(d => String(d.airline || '').toLowerCase().includes(air.toLowerCase()))) return false;
+        if (sea && !(o.dates || []).some(d => d.season === sea) && !(o.zones && sea === 'Chaque Vendredi')) return false;
+        const p = o.crmLivePrice || o.priceFrom || 0;
+        if (bud > 0 && p > bud) return false;
         return true;
       });
-      if (sort === 'asc') list = list.slice().sort((a, b) => (a.priceNum || 9e9) - (b.priceNum || 9e9));
-      else if (sort === 'desc') list = list.slice().sort((a, b) => (b.priceNum || 0) - (a.priceNum || 0));
-      document.getElementById('packsCount').textContent = `${list.length} voyage(s) affiché(s)`;
-      const grid = document.getElementById('packsGrid');
-      grid.innerHTML = list.length ? list.map(renderPackCardHtml).join('') : `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:18px; color:var(--muted);">Aucun voyage ne correspond à vos filtres.</div>`;
+
+      document.getElementById('catalogCountLbl').textContent = `${filtered.length} offre${filtered.length > 1 ? 's' : ''} disponible${filtered.length > 1 ? 's' : ''}`;
+      document.getElementById('catalogGrid').innerHTML = filtered.length
+        ? filtered.map(renderOfferCardHtml).join('')
+        : `<div class="surface-box" style="grid-column:1/-1; text-align:center; padding:40px">
+             <h3 class="heading-wrap-safe" style="color:var(--blue-900); font-size:20px">Aucune offre ne correspond à ces filtres</h3>
+             <p style="color:var(--muted); margin:8px 0 16px">Modifiez vos critères ou contactez-nous pour un voyage sur-mesure.</p>
+             <button type="button" class="btn btn-primary btn-sm" onclick="resetCatalogFilters()">Réinitialiser</button>
+           </div>`;
     }
 
-    window._renderTariffBoardsNow = renderVoyages;
-    window._onSiteDataRefresh = renderVoyages;
+    function populateCascadeDropdowns() {
+      const pool = _allOffers.filter(o => _catFilter === 'Tous' || o.filterGroup === _catFilter);
+      const deps = new Set(), airs = new Set(), seas = new Set();
+      pool.forEach(o => {
+        if (o.departCity) deps.add(o.departCity);
+        String(o.airline || '').split('·').forEach(a => { const t = a.trim(); if (t) airs.add(t); });
+        (o.dates || []).forEach(d => { if (d.season) seas.add(d.season); if (d.airline) airs.add(d.airline); });
+        if (o.zones && o.zones.length) seas.add('Chaque Vendredi');
+      });
+      const keepSet = (id, vals, defLbl, qKey) => {
+        const el = document.getElementById(id);
+        const cur = el.value || qs.get(qKey) || '';
+        el.innerHTML = `<option value="">${defLbl}</option>` + Array.from(vals).map(v => `<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(v)}</option>`).join('');
+      };
+      keepSet('fltDepart', deps, 'Toutes les villes', 'depart');
+      keepSet('fltAirline', airs, 'Toutes compagnies', 'airline');
+      keepSet('fltSeason', seas, 'Toutes saisons', 'saison');
+    }
+
+    function resetCatalogFilters() {
+      _catFilter = 'Tous';
+      document.getElementById('fltBudget').value = '';
+      document.getElementById('fltDepart').value = '';
+      document.getElementById('fltAirline').value = '';
+      document.getElementById('fltSeason').value = '';
+      populateCascadeDropdowns();
+      renderCatalog();
+    }
+
+    /* ========= OFFER DETAIL WORKSPACE ========= */
+    function buildPriceCardsHtml(priceEntries, opts) {
+      // STRICT RULE: non-clickable price cards + parity-aware Réserver button
+      const visible = priceEntries.filter(p => Number(p.val) > 0);
+      const parity = visible.length % 2 === 1 ? 'odd' : 'even';
+      const isFull = opts.status === 'Complet';
+      const btnHtml = isFull
+        ? `<button type="button" class="reserve-card-btn waitlist-btn" onclick="openWaitlistModal('${esc(opts.rowLabel)}','${esc(opts.depart)}')">Alerte dispo</button>`
+        : `<button type="button" class="reserve-card-btn" onclick="selectOfferRow(${opts.rowIdx})">Réserver</button>`;
+      return `<div class="price-cards-grid" data-price-parity="${parity}">
+        ${visible.map(p => `
+          <div class="price-stat-card" aria-label="${esc(p.lbl)} ${fmtDH(p.val)}">
+            <span class="price-stat-lbl">${esc(p.lbl)}</span>
+            <span class="price-stat-val">${fmtDH(p.val)}</span>
+          </div>`).join('')}
+        ${btnHtml}
+      </div>`;
+    }
+
+    let _renderedRows = [];
+
+    function renderReelSlot() {
+      const slot = document.getElementById('offerReelSlot');
+      const wsEl = document.getElementById('offerWorkspace');
+      if (!_reelsEnabled || _reelDismissed || _activeOffer?.reelEnabled === false) {
+        slot.style.display = 'none';
+        wsEl.style.gridTemplateAreas = '';
+        return;
+      }
+      slot.style.display = 'block';
+      slot.innerHTML = `
+        <div class="reel-card anim-fade-up">
+          <img class="reel-card-media" src="${esc(_activeOffer.poster || _activeOffer.img)}" alt="Reel ${esc(_activeOffer.name)}" width="340" height="520" />
+          <div class="reel-card-overlay">
+            <div>
+              <div class="reel-progress"><div class="reel-progress-bar"></div></div>
+              <div style="display:flex; justify-content:space-between; align-items:center">
+                <span class="badge-blue">REEL 9:16 · ${esc(_activeOffer.dest)}</span>
+                <button type="button" class="reel-dismiss-btn" onclick="_reelDismissed=true; renderReelSlot();" title="Masquer le Reel" aria-label="Masquer le Reel">×</button>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px">
+              <div style="font-family:var(--font-heading); font-size:18px; line-height:1.15; text-transform:uppercase">${esc(_activeOffer.name)}</div>
+              <div style="font-size:11.5px; color:#E6F2FF">${esc(_activeOffer.durationLabel)} · ${esc(_activeOffer.airline)}</div>
+              <div style="display:flex; gap:6px">
+                <a href="./stories.html" class="btn btn-glass btn-sm" style="flex:1">Toutes stories</a>
+                <a href="https://wa.me/212661905496?text=${encodeURIComponent('Salam Travelino, info sur ' + _activeOffer.name)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">WA</a>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderOfferPanel() {
+      const o = _activeOffer;
+      const panel = document.getElementById('offerSwitchPanel');
+      _renderedRows = [];
+      _comparableItems = [];
+
+      // Header shared
+      const headerHtml = (title, sub, extraBtn = '') => `
+        <div class="offer-panel-head">
+          <div>
+            <h2 class="heading-wrap-safe" style="font-size:21px; color:var(--blue-900)">${esc(title)}</h2>
+            <div style="font-size:12.5px; color:var(--muted); margin-top:2px">${esc(sub)}</div>
+          </div>
+          ${extraBtn}
+        </div>`;
+
+      if (o.displayMode === 'hotel-tabs' && Array.isArray(o.hotels)) {
+        if (!_activeTabHotelId) _activeTabHotelId = o.hotels[0].id;
+        const h = o.hotels.find(x => x.id === _activeTabHotelId) || o.hotels[0];
+        _comparableItems = o.hotels.map(ht => {
+          const base = o.dates[0]?.prices?.[ht.id] || o.priceFrom;
+          return { title: ht.name, badge: `${ht.cityBadge} · ${ht.stars}`, meal: ht.meal, distance: ht.metroInfo || `${ht.distanceMeters} m (${ht.walkMinutes} min)`, double: base, triple: base + (ht.tripleDiff || 0), single: base + (ht.singleAdd || 0), enf511: base + (ht.enf511Diff || 0), enf24: ht.enf24 || 0 };
+        });
+
+        const tabs = `<div class="hotel-tabs-bar">${o.hotels.map(ht => `
+          <button type="button" class="hotel-tab-btn ${ht.id===h.id?'active':''}" onclick="_activeTabHotelId='${esc(ht.id)}'; renderOfferPanel(); TravelinoPixelEngine.track('ViewContent',{content_name:'${esc(ht.name)}',content_category:'Hotel Tab'});">
+            <span>${esc(ht.name)} · ${esc(ht.stars)}</span>
+            <small>${esc(ht.meal)} · ${esc(ht.distanceMeters ? ht.distanceMeters + ' m (' + ht.walkMinutes + ' min)' : ht.metroInfo)}</small>
+          </button>`).join('')}</div>`;
+
+        const rows = (o.dates || []).map((d, idx) => {
+          const baseDbl = d.prices?.[h.id] || o.priceFrom;
+          const pr = {
+            double: baseDbl,
+            triple: baseDbl + (h.tripleDiff || 0),
+            single: baseDbl + (h.singleAdd || 0),
+            enf511: baseDbl + (h.enf511Diff || 0),
+            enf24: h.enf24 || 0,
+            bebe: h.bebe || 0
+          };
+          const rowIdx = _renderedRows.push({ label: `${h.name} (${h.stars})`, depart: d.depart, retour: d.retour, prices: pr, isOmra: false, airline: o.airline, status: d.status }) - 1;
+          return `<div class="offer-row-card">
+            <div class="offer-row-top">
+              <div>
+                <div class="offer-row-title">${esc(d.depart)} → ${esc(d.retour)}</div>
+                <div class="offer-row-meta">
+                  <span class="badge-ice">${esc(d.season)}</span>
+                  <span class="distance-chip">${esc(h.metroInfo || (h.distanceMeters + ' m · ' + h.walkMinutes + ' min'))}</span>
+                  <span class="${d.status==='Complet'?'badge-full':'badge-blue'}">${esc(d.status)}${d.seatsLeft > 0 ? ' · ' + d.seatsLeft + ' pl.' : ''}</span>
+                </div>
+              </div>
+            </div>
+            ${buildPriceCardsHtml([
+              { lbl: 'Triple', val: pr.triple },
+              { lbl: 'Double', val: pr.double },
+              { lbl: 'Single', val: pr.single },
+              { lbl: 'Enf. 5–11', val: pr.enf511 },
+              { lbl: 'Enf. 2–4', val: pr.enf24 }
+            ], { rowIdx, rowLabel: `${h.name} ${d.depart}`, depart: d.depart, status: d.status })}
+          </div>`;
+        }).join('');
+
+        panel.innerHTML = headerHtml('Switch Hôtel → Dates chronologiques', `${h.name} (${h.stars}, ${h.meal}) · ${h.metroInfo || ''}`, `<button type="button" class="btn btn-ghost btn-sm btn-pill" onclick="openComparatorModal()">Comparer 2 hôtels</button>`) + tabs + `<div class="offer-rows-list">${rows}</div>`;
+      }
+      else if (o.displayMode === 'omra-date-tabs') {
+        const omraGroup = _allOffers.filter(x => x.filterGroup === 'Omra');
+        const subSwitch = `<div class="hotel-tabs-bar" style="background:var(--ice-100)">
+          ${omraGroup.map(xo => `<a href="./voyages.html?offre=${encodeURIComponent(xo.slug)}" class="hotel-tab-btn ${xo.slug===o.slug?'active':''}"><span>${esc(xo.cat)}</span><small>${esc(xo.airline)}</small></a>`).join('')}
+        </div>`;
+
+        const airs = Array.from(new Set((o.dates || []).map(d => d.airline).filter(Boolean)));
+        const seas = Array.from(new Set((o.dates || []).map(d => d.season).filter(Boolean)));
+        const filterRow = `<div style="display:flex; gap:8px; padding:12px 18px; flex-wrap:wrap; border-bottom:1px solid var(--ice-line); background:#FFFFFF">
+          <select id="omraAirSel" onchange="_omraAirline=this.value; _activeDateId=''; renderOfferPanel();" style="padding:7px 10px; border-radius:9px; border:1px solid var(--ice-line); font-size:12.5px">
+            <option value="">Toutes compagnies</option>
+            ${airs.map(a => `<option value="${esc(a)}" ${_omraAirline===a?'selected':''}>${esc(a)}</option>`).join('')}
+          </select>
+          <select id="omraSeaSel" onchange="_omraSeason=this.value; _activeDateId=''; renderOfferPanel();" style="padding:7px 10px; border-radius:9px; border:1px solid var(--ice-line); font-size:12.5px">
+            <option value="">Toutes saisons</option>
+            ${seas.map(s => `<option value="${esc(s)}" ${_omraSeason===s?'selected':''}>${esc(s)}</option>`).join('')}
+          </select>
+        </div>`;
+
+        const availDates = (o.dates || []).filter(d => (!_omraAirline || d.airline === _omraAirline) && (!_omraSeason || d.season === _omraSeason));
+        const activeDate = availDates.find(d => d.id === _activeDateId) || availDates[0];
+        if (activeDate) _activeDateId = activeDate.id;
+
+        const dateGrid = `<div class="date-grid-compact">${availDates.map(d => `
+          <button type="button" class="date-tab-pill ${activeDate && d.id===activeDate.id?'active':''}" onclick="_activeDateId='${esc(d.id)}'; renderOfferPanel();">
+            <strong>${esc(d.depart)}</strong>
+            <small>${esc(d.airline)} · ${esc(d.season)}</small>
+          </button>`).join('')}</div>`;
+
+        let rows = '';
+        if (activeDate) {
+          _comparableItems = (activeDate.packs || []).map(pk => ({
+            title: pk.tier, badge: pk.meal, meal: pk.meal,
+            distance: (pk.hotelLines || []).map(hl => `${hl.city}: ${hl.distanceMeters}m (${hl.walkMinutes} min)`).join(' · '),
+            double: pk.double, triple: pk.triple, single: pk.single, enf511: 0, enf24: 0
+          }));
+          rows = (activeDate.packs || []).map(pk => {
+            const pr = { quint: pk.quint || 0, quad: pk.quad || 0, triple: pk.triple || 0, double: pk.double || 0, single: pk.single || 0, bebe: 0 };
+            const rowIdx = _renderedRows.push({ label: `${o.cat} — ${pk.tier} (${pk.meal})`, depart: activeDate.depart, retour: activeDate.retour, prices: pr, isOmra: true, airline: activeDate.airline, status: activeDate.status }) - 1;
+            const hotelLinesHtml = (pk.hotelLines || []).map(hl => `
+              <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:12.5px; color:var(--ink); padding:3px 0">
+                <span class="badge-navy" style="font-size:9.5px">${esc(hl.city)}</span>
+                <strong>${esc(hl.name)}</strong>
+                <span style="color:var(--blue-600); font-weight:700">${esc(hl.stars)}</span>
+                <span class="distance-chip">${hl.distanceMeters} m · ${hl.walkMinutes} min à pied</span>
+              </div>`).join('');
+            return `<div class="offer-row-card">
+              <div class="offer-row-top">
+                <div style="width:100%">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap">
+                    <div class="offer-row-title">${esc(pk.tier)} · ${esc(pk.meal)}</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap">
+                      <span class="badge-ice">${esc(activeDate.airline)}</span>
+                      <span class="badge-ice">${esc(activeDate.split || '')}</span>
+                      <span class="${activeDate.status==='Complet'?'badge-full':'badge-blue'}">${esc(activeDate.status)}${activeDate.seatsLeft ? ' · ' + activeDate.seatsLeft + ' pl.' : ''}</span>
+                    </div>
+                  </div>
+                  <div style="margin-top:6px; padding:8px 10px; border-radius:10px; background:var(--ice-50); border:1px solid var(--ice-line)">
+                    ${hotelLinesHtml}
+                  </div>
+                </div>
+              </div>
+              ${buildPriceCardsHtml([
+                { lbl: 'Quintuple', val: pk.quint },
+                { lbl: 'Quadruple', val: pk.quad },
+                { lbl: 'Triple', val: pk.triple },
+                { lbl: 'Double', val: pk.double },
+                { lbl: 'Single', val: pk.single }
+              ], { rowIdx, rowLabel: `${o.cat} ${pk.tier} ${activeDate.depart}`, depart: activeDate.depart, status: activeDate.status })}
+            </div>`;
+          }).join('');
+        }
+        panel.innerHTML = headerHtml('Omra & Combinés — 1 hôtel par ligne & distances Haram', activeDate ? `${activeDate.depart} → ${activeDate.retour} · ${activeDate.airline} · ${activeDate.split}` : 'Aucun départ sur ce filtre', _comparableItems.length >= 2 ? `<button type="button" class="btn btn-ghost btn-sm btn-pill" onclick="openComparatorModal()">Comparer 2 formules</button>` : '') + subSwitch + filterRow + dateGrid + `<div class="offer-rows-list">${rows || '<div style="padding:20px; text-align:center; color:var(--muted)">Aucun départ disponible.</div>'}</div>`;
+      }
+      else if (o.displayMode === 'national-zones' && Array.isArray(o.zones)) {
+        if (!_activeZoneId) _activeZoneId = o.zones[0].id;
+        const z = o.zones.find(x => x.id === _activeZoneId) || o.zones[0];
+        const tabs = `<div class="date-grid-compact" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+          ${o.zones.map(zn => `<button type="button" class="date-tab-pill ${zn.id===z.id?'active':''}" onclick="_activeZoneId='${esc(zn.id)}'; renderOfferPanel();">
+            <strong>${esc(zn.label)}</strong>
+            <small>${esc(zn.depart)}</small>
+          </button>`).join('')}
+        </div>`;
+        const pr = { single: z.single, double: z.double, triple: z.triple, enf511: z.enf511, enf24: z.enf24, bebe: z.bebe };
+        const rowIdx = _renderedRows.push({ label: `${o.name} — ${z.label}`, depart: z.depart, retour: '3J / 1N', prices: pr, isOmra: false, airline: z.vehicle, status: 'Disponible' }) - 1;
+        panel.innerHTML = headerHtml('Sélectionnez votre groupe de départ (Multi-villes Maroc)', `${z.pickups} · ${z.vehicle}`) + tabs + `
+          <div class="offer-row-card">
+            <div class="offer-row-top">
+              <div>
+                <div class="offer-row-title">Départ ${esc(z.label)}</div>
+                <div class="offer-row-meta">
+                  <span class="badge-ice">${esc(z.vehicle)}</span>
+                  <span class="badge-blue">${z.seatsLeft} places disponibles</span>
+                </div>
+                <div style="margin-top:8px; font-size:13px; color:var(--muted)"><strong>Points de ramassage :</strong> ${esc(z.pickups)}</div>
+                <div style="margin-top:5px; font-size:13px; color:var(--ink); padding:10px 12px; border-radius:10px; background:var(--ice-50); border:1px solid var(--ice-line)"><strong>Programme :</strong> ${esc(z.program)}</div>
+              </div>
+            </div>
+            ${buildPriceCardsHtml([
+              { lbl: 'Triple', val: pr.triple },
+              { lbl: 'Double', val: pr.double },
+              { lbl: 'Single', val: pr.single },
+              { lbl: 'Enf. 5–11', val: pr.enf511 },
+              { lbl: 'Enf. 2–4', val: pr.enf24 }
+            ], { rowIdx, rowLabel: `${o.name} ${z.label}`, depart: z.depart, status: 'Disponible' })}
+          </div>`;
+      }
+      else {
+        // Default date-tabs (Dubaï, Tunisie, Asie, CRM dynamic packs)
+        const dates = o.dates || [];
+        const activeDate = dates.find(d => d.id === _activeDateId) || dates[0];
+        if (activeDate) _activeDateId = activeDate.id;
+        const dateGrid = `<div class="date-grid-compact">${dates.map(d => `
+          <button type="button" class="date-tab-pill ${activeDate && d.id===activeDate.id?'active':''}" onclick="_activeDateId='${esc(d.id)}'; renderOfferPanel(); TravelinoPixelEngine.track('ViewContent',{content_name:'${esc(o.name)} ${esc(d.depart)}',content_category:'Date Tab'});">
+            <strong>${esc(d.depart)}</strong>
+            <small>${esc(d.label || d.season || '')}</small>
+          </button>`).join('')}</div>`;
+        let rows = '';
+        if (activeDate) {
+          _comparableItems = (activeDate.hotels || []).map(ht => ({
+            title: ht.name, badge: `${ht.cityBadge} · ${ht.stars}`, meal: ht.meal,
+            distance: ht.metroInfo || (ht.distanceMeters ? `${ht.distanceMeters} m (${ht.walkMinutes} min)` : ''),
+            double: ht.double, triple: ht.triple, single: ht.single, enf511: ht.enf511, enf24: ht.enf24
+          }));
+          rows = (activeDate.hotels || []).map(ht => {
+            const pr = { single: ht.single, double: ht.double, triple: ht.triple, enf511: ht.enf511, enf24: ht.enf24, bebe: ht.bebe };
+            const rowIdx = _renderedRows.push({ label: `${ht.name} (${ht.stars})`, depart: activeDate.depart, retour: activeDate.retour, prices: pr, isOmra: false, airline: o.airline, status: activeDate.status }) - 1;
+            return `<div class="offer-row-card">
+              <div class="offer-row-top">
+                <div>
+                  <div class="offer-row-title">${esc(ht.name)} <span style="color:var(--blue-600)">${esc(ht.stars)}</span></div>
+                  <div class="offer-row-meta">
+                    <span class="badge-navy" style="font-size:9.5px">${esc(ht.cityBadge)}</span>
+                    <span class="badge-ice">${esc(ht.meal)}</span>
+                    ${(ht.metroInfo || ht.distanceMeters) ? `<span class="distance-chip">${esc(ht.metroInfo || (ht.distanceMeters + ' m · ' + ht.walkMinutes + ' min'))}</span>` : ''}
+                    <span class="${activeDate.status==='Complet'?'badge-full':'badge-blue'}">${esc(activeDate.status)}${activeDate.seatsLeft ? ' · ' + activeDate.seatsLeft + ' pl.' : ''}</span>
+                  </div>
+                </div>
+              </div>
+              ${buildPriceCardsHtml([
+                { lbl: 'Triple', val: pr.triple },
+                { lbl: 'Double', val: pr.double },
+                { lbl: 'Single', val: pr.single },
+                { lbl: 'Enf. 5–11', val: pr.enf511 },
+                { lbl: 'Enf. 2–4', val: pr.enf24 }
+              ], { rowIdx, rowLabel: `${ht.name} ${activeDate.depart}`, depart: activeDate.depart, status: activeDate.status })}
+            </div>`;
+          }).join('');
+        }
+        panel.innerHTML = headerHtml('Dates chronologiques → Hôtels & Tarifs', activeDate ? `Départ ${activeDate.depart} · Retour ${activeDate.retour || ''} · ${o.airline}` : o.durationLabel, _comparableItems.length >= 2 ? `<button type="button" class="btn btn-ghost btn-sm btn-pill" onclick="openComparatorModal()">Comparer 2 hôtels</button>` : '') + dateGrid + `<div class="offer-rows-list">${rows}</div>`;
+      }
+
+      // Auto-select first row on load if none selected
+      if (!_selectedRow && _renderedRows.length) {
+        _selectedRow = _renderedRows[0];
+      }
+      renderAddonsAndRooming();
+    }
+
+    function selectOfferRow(idx) {
+      const r = _renderedRows[idx];
+      if (!r) return;
+      _selectedRow = r;
+      TravelinoPixelEngine.track('InitiateCheckout', {
+        value: r.prices?.double || r.prices?.quad || 0,
+        content_name: `${_activeOffer.name} — ${r.label}`,
+        content_category: _activeOffer.cat,
+        content_id: _activeOffer.slug
+      });
+      renderAddonsAndRooming();
+      const card = document.getElementById('bookingSelectionCard');
+      if (card && window.innerWidth < 1024) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showSiteToast(`Sélection mise à jour : ${r.label} (${r.depart})`);
+    }
+
+    function adjPax(k, delta) {
+      _comp[k] = Math.max(k === 'adults' ? 1 : 0, Math.min(20, (_comp[k] || 0) + delta));
+      renderAddonsAndRooming();
+    }
+
+    function toggleAddon(id) {
+      if (_selectedAddons.has(id)) _selectedAddons.delete(id); else _selectedAddons.add(id);
+      renderAddonsAndRooming();
+    }
+
+    function computeCurrentGrandTotal() {
+      if (!_selectedRow) return { rooming: { recommendation: 'Sélectionnez une formule', lines: [], total: 0, totalPax: 0 }, addonsTotal: 0, addonsChosen: [], grandTotal: 0 };
+      const rooming = computeTravelinoOfficialRooming(_comp, _selectedRow.prices || {}, { isOmra: _selectedRow.isOmra });
+      const addons = _activeOffer.addons || [];
+      const payingPax = _comp.adults + _comp.enf511 + _comp.enf24;
+      const addonsChosen = [];
+      let addonsTotal = 0;
+      addons.forEach(a => {
+        if (_selectedAddons.has(a.id)) {
+          const isPerTrip = /transfert|vito/i.test(a.label);
+          const amt = (Number(a.price) || 0) * (isPerTrip ? 1 : Math.max(1, payingPax));
+          addonsChosen.push({ id: a.id, label: a.label, price: Number(a.price) || 0, amount: amt });
+          addonsTotal += amt;
+        }
+      });
+      return { rooming, addonsTotal, addonsChosen, grandTotal: rooming.total + addonsTotal };
+    }
+
+    function renderAddonsAndRooming() {
+      document.getElementById('paxAdults').textContent = _comp.adults;
+      document.getElementById('paxEnf511').textContent = _comp.enf511;
+      document.getElementById('paxEnf24').textContent = _comp.enf24;
+      document.getElementById('paxBebes').textContent = _comp.bebes;
+      document.getElementById('selOfferTitle').textContent = _selectedRow ? _selectedRow.label : _activeOffer.name;
+      document.getElementById('selSubLabel').textContent = _selectedRow ? `Départ ${_selectedRow.depart}${_selectedRow.retour ? ' → ' + _selectedRow.retour : ''} · ${_selectedRow.airline || _activeOffer.airline}` : 'Choisissez une ligne tarifaire';
+
+      const addons = _activeOffer.addons || [];
+      document.getElementById('addonsSlot').innerHTML = addons.length ? `
+        <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; color:var(--muted); letter-spacing:0.05em; margin-top:2px">Options &amp; Excursions (Upsell)</div>
+        ${addons.map(a => `
+          <label class="addon-row">
+            <span style="display:flex; align-items:center; gap:7px; min-width:0">
+              <input type="checkbox" ${_selectedAddons.has(a.id)?'checked':''} onchange="toggleAddon('${esc(a.id)}')" />
+              <span style="color:var(--ink)">${esc(a.label)}</span>
+            </span>
+            <strong class="oswald-num" style="color:var(--blue-700); font-size:13.5px">+${fmtDH(a.price)}</strong>
+          </label>`).join('')}` : '';
+
+      const calc = computeCurrentGrandTotal();
+      document.getElementById('roomingRec').textContent = calc.rooming.recommendation;
+      const linesHtml = calc.rooming.lines.map(ln => `<div class="rooming-line"><span>${esc(ln.label)}</span><strong class="oswald-num">${fmtDH(ln.amount)}</strong></div>`).join('')
+        + calc.addonsChosen.map(a => `<div class="rooming-line"><span>+ ${esc(a.label)}</span><strong class="oswald-num">${fmtDH(a.amount)}</strong></div>`).join('');
+      document.getElementById('roomingLines').innerHTML = linesHtml;
+      document.getElementById('roomingTotal').textContent = fmtDH(calc.grandTotal);
+    }
+
+    function openComparatorModal() {
+      if (_comparableItems.length < 2) return;
+      const opts = _comparableItems.map((it, i) => `<option value="${i}">${esc(it.title)}</option>`).join('');
+      openSiteModal('Comparateur rapide — 2 Hôtels / Formules', `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px">
+          <div class="field"><label>Choix A</label><select id="cmpA" onchange="renderCmpTable()">${opts}</select></div>
+          <div class="field"><label>Choix B</label><select id="cmpB" onchange="renderCmpTable()">${opts}</select></div>
+        </div>
+        <div id="cmpTableWrap"></div>`);
+      document.getElementById('cmpB').selectedIndex = 1;
+      renderCmpTable();
+    }
+
+    function renderCmpTable() {
+      const a = _comparableItems[Number(document.getElementById('cmpA').value) || 0];
+      const b = _comparableItems[Number(document.getElementById('cmpB').value) || 1];
+      if (!a || !b) return;
+      const row = (lbl, va, vb) => `<tr><td style="font-weight:700">${esc(lbl)}</td><td>${va}</td><td>${vb}</td></tr>`;
+      document.getElementById('cmpTableWrap').innerHTML = `<div class="tariff-table-wrap"><table class="tariff-table">
+        <thead><tr><th>Critère</th><th>${esc(a.title)}</th><th>${esc(b.title)}</th></tr></thead>
+        <tbody>
+          ${row('Catégorie / Régime', esc(a.badge + ' · ' + a.meal), esc(b.badge + ' · ' + b.meal))}
+          ${row('Distance / Accès', esc(a.distance || '—'), esc(b.distance || '—'))}
+          ${row('Chambre Double / pax', `<strong class="visa-price-val">${a.double ? fmtDH(a.double) : '—'}</strong>`, `<strong class="visa-price-val">${b.double ? fmtDH(b.double) : '—'}</strong>`)}
+          ${row('Chambre Triple / pax', `<strong class="visa-price-val">${a.triple ? fmtDH(a.triple) : '—'}</strong>`, `<strong class="visa-price-val">${b.triple ? fmtDH(b.triple) : '—'}</strong>`)}
+          ${row('Chambre Single', `<strong class="visa-price-val">${a.single ? fmtDH(a.single) : '—'}</strong>`, `<strong class="visa-price-val">${b.single ? fmtDH(b.single) : '—'}</strong>`)}
+        </tbody>
+      </table></div>`;
+    }
+
+    function shareSimulationWhatsApp() {
+      const calc = computeCurrentGrandTotal();
+      const lines = [
+        `Salam Agence Travelino,`,
+        `Simulation : *${_activeOffer.name}*`,
+        `Formule : ${_selectedRow?.label || ''} (${_selectedRow?.depart || ''})`,
+        `Composition : ${_comp.adults} Adl, ${_comp.enf511} Enf(5-11), ${_comp.enf24} Enf(2-4), ${_comp.bebes} BB`,
+        `Chambre : ${calc.rooming.recommendation}`,
+        calc.addonsChosen.length ? `Options : ${calc.addonsChosen.map(a => a.label).join(', ')}` : '',
+        `Total estimé : *${fmtDH(calc.grandTotal)}*`,
+        `Lien : ${window.location.href}`
+      ].filter(Boolean).join('\n');
+      TravelinoPixelEngine.track('Contact', { content_name: 'Share WA ' + _activeOffer.name, value: calc.grandTotal });
+      window.open(`https://wa.me/212661905496?text=${encodeURIComponent(lines)}`, '_blank', 'noopener');
+    }
+
+    function openWaitlistModal(label, depart) {
+      openSiteModal('Liste d’attente — Alerte disponibilité', `
+        <form onsubmit="event.preventDefault(); const res=pushLeadToCrm({ leadKind:'waitlist', name:document.getElementById('wlName').value.trim(), phone:document.getElementById('wlPhone').value.trim(), serviceType:'Liste d’attente', sourcePage:'voyages.html', offer:'${esc(_activeOffer.name)} — ${esc(label)}', depart:'${esc(depart)}', pax:Number(document.getElementById('wlPax').value)||2, note:document.getElementById('wlNote').value.trim(), successMsg:'Vous êtes inscrit sur la liste d’attente prioritaire !' }, this); if(res) closeSiteModal();" style="display:grid; gap:12px">
+          <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+          <div style="padding:11px 14px; border-radius:12px; background:var(--ice-50); border:1px solid var(--ice-line); font-size:13px">
+            <strong>${esc(label)}</strong> · Départ complet (${esc(depart)}). Laissez vos coordonnées pour être averti en priorité en cas de place libérée.
+          </div>
+          <div class="field"><label>Nom complet *</label><input id="wlName" required /></div>
+          <div class="field"><label>Téléphone / WhatsApp *</label><input id="wlPhone" required placeholder="+212 6..." /></div>
+          <div class="field"><label>Nombre de voyageurs</label><input id="wlPax" type="number" min="1" value="2" /></div>
+          <div class="field"><label>Note</label><textarea id="wlNote" rows="2"></textarea></div>
+          <button type="submit" class="btn btn-navy btn-lg">Activer mon alerte disponibilité</button>
+        </form>`);
+    }
+
+    function openBookingModal() {
+      const calc = computeCurrentGrandTotal();
+      const depPct = Number(siteData.siteConfig?.cmiConfig?.depositPct) || 30;
+      const depositAmt = Math.round(calc.grandTotal * depPct / 100);
+      openSiteModal('Finaliser ma demande de réservation', `
+        <form id="bookingLeadForm" onsubmit="event.preventDefault(); submitBookingLead(this);" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+          <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+          <div style="grid-column:1/-1; padding:12px 14px; border-radius:12px; background:var(--grad-deep); color:#FFFFFF">
+            <div style="font-size:11px; color:var(--blue-300); font-weight:700; text-transform:uppercase">${esc(_activeOffer.name)}</div>
+            <div style="font-size:13.5px; font-weight:700; margin-top:2px">${esc(_selectedRow?.label || '')} · Départ ${esc(_selectedRow?.depart || '')}</div>
+            <div style="font-size:12px; color:#E6F2FF; margin-top:3px">${esc(calc.rooming.recommendation)} · Total : <strong class="oswald-num" style="color:var(--blue-300); font-size:17px">${fmtDH(calc.grandTotal)}</strong></div>
+          </div>
+          <div class="field"><label>Nom complet *</label><input id="bkName" required placeholder="Ex : Ahmed El Mansouri" /></div>
+          <div class="field"><label>Téléphone / WhatsApp *</label><input id="bkPhone" required placeholder="+212 6..." /></div>
+          <div class="field"><label>Email</label><input id="bkEmail" type="email" placeholder="nom@email.com" /></div>
+          <div class="field"><label>Ville / Agence souhaitée</label>
+            <select id="bkCity">
+              <option value="Agadir">Agadir (Siège)</option>
+              <option value="Casablanca">Casablanca (Anfa)</option>
+              <option value="Rabat">Rabat</option>
+              <option value="Marrakech">Marrakech</option>
+              <option value="Autre">Autre ville</option>
+            </select>
+          </div>
+          <div style="grid-column:1/-1; padding:12px; border-radius:12px; background:var(--ice-50); border:1px solid var(--ice-line)">
+            <label style="font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; display:block; margin-bottom:7px">Mode de règlement souhaité</label>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:13px">
+              <label style="display:flex; gap:8px; align-items:center; cursor:pointer"><input type="radio" name="payMode" value="whatsapp_agency" checked onchange="toggleWireField()" /> Confirmation &amp; paiement en agence (Agadir / Casablanca)</label>
+              <label style="display:flex; gap:8px; align-items:center; cursor:pointer"><input type="radio" name="payMode" value="virement" onchange="toggleWireField()" /> Virement bancaire (Joindre reçu — validation comptable)</label>
+              <label style="display:flex; gap:8px; align-items:center; cursor:pointer"><input type="radio" name="payMode" value="cmi_acompte" onchange="toggleWireField()" /> Acompte en ligne Carte CMI ${depPct}% (${fmtDH(depositAmt)}) — API prête</label>
+            </div>
+            <div id="wireUploadWrap" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--ice-line)">
+              <label style="font-size:11px; font-weight:700; color:var(--blue-900); display:block; margin-bottom:4px">Reçu de virement (PDF / JPG / PNG)</label>
+              <input id="bkWireFile" type="file" accept="image/*,application/pdf" style="font-size:12px" />
+              <div style="font-size:11px; color:var(--subtle); margin-top:3px">Statut initial CRM : <strong>En attente de validation comptable</strong></div>
+            </div>
+          </div>
+          <div class="field" style="grid-column:1/-1"><label>Remarques / Préférences</label><textarea id="bkNote" rows="2" placeholder="Ex : chambres communicantes, assistance..."></textarea></div>
+          <div style="grid-column:1/-1"><button type="submit" class="btn btn-primary btn-lg" style="width:100%">Confirmer &amp; transmettre au CRM Travelino</button></div>
+        </form>`);
+    }
+
+    function toggleWireField() {
+      const m = document.querySelector('input[name="payMode"]:checked')?.value;
+      document.getElementById('wireUploadWrap').style.display = m === 'virement' ? 'block' : 'none';
+    }
+
+    function submitBookingLead(formEl) {
+      const calc = computeCurrentGrandTotal();
+      const payMode = document.querySelector('input[name="payMode"]:checked')?.value || 'whatsapp_agency';
+      const fileInput = document.getElementById('bkWireFile');
+      const f = fileInput && fileInput.files && fileInput.files[0];
+      const wireReceipt = (payMode === 'virement' && f)
+        ? { fileName: f.name, fileSize: f.size, fileType: f.type || 'application/octet-stream', uploadedAt: new Date().toLocaleString('fr-FR'), status: 'En attente de validation comptable' }
+        : (payMode === 'virement' ? { fileName: 'Reçu à transmettre', fileSize: 0, fileType: 'pending', uploadedAt: new Date().toLocaleString('fr-FR'), status: 'En attente de validation comptable' } : null);
+
+      const res = pushLeadToCrm({
+        leadKind: 'reservation',
+        name: document.getElementById('bkName').value.trim(),
+        phone: document.getElementById('bkPhone').value.trim(),
+        email: document.getElementById('bkEmail').value.trim(),
+        city: document.getElementById('bkCity').value,
+        serviceType: _activeOffer.cat,
+        sourcePage: `voyages.html?offre=${_activeOffer.slug}`,
+        offer: `${_activeOffer.name} — ${_selectedRow?.label || ''}`,
+        depart: _selectedRow?.depart || '',
+        pax: calc.rooming.totalPax,
+        adults: _comp.adults,
+        enf511: _comp.enf511,
+        enf24: _comp.enf24,
+        bebes: _comp.bebes,
+        budgetEstime: calc.grandTotal,
+        roomsBreakdown: calc.rooming.lines,
+        roomRecommendation: calc.rooming.recommendation,
+        selectedAddons: calc.addonsChosen,
+        paymentMethod: payMode,
+        wireReceipt,
+        note: document.getElementById('bkNote').value.trim(),
+        successMsg: wireReceipt ? 'Réservation reçue ! Reçu enregistré « En attente de validation comptable ».' : 'Demande transmise ! Un conseiller Agence Travelino vous rappelle sous 15 min.'
+      }, formEl);
+      if (res) closeSiteModal();
+    }
+
+    function initDetailView() {
+      _activeOffer = getOfferBySlug(activeSlug);
+      document.title = `${_activeOffer.name} — Agence Travelino`;
+      document.getElementById('voyBreadcrumb').innerHTML = `<a href="./site.html">Accueil</a><span>/</span><a href="./voyages.html">Nos Voyages</a><span>/</span><span>${esc(_activeOffer.cat)}</span>`;
+      document.getElementById('voyBannerTitle').textContent = _activeOffer.name;
+      document.getElementById('voyBannerSub').textContent = _activeOffer.summary;
+      document.getElementById('detailTopMeta').innerHTML = `
+        <span class="badge-blue">${esc(_activeOffer.durationLabel)}</span>
+        <span class="badge-ice">${esc(_activeOffer.airline)}</span>
+        <span class="badge-ice">${esc(_activeOffer.routeAR)}</span>
+        <span class="badge-navy">${esc(_activeOffer.baggage)}</span>`;
+
+      document.getElementById('detailView').style.display = 'block';
+      document.getElementById('catalogView').style.display = 'none';
+
+      renderReelSlot();
+      renderOfferPanel();
+
+      // Resolved Services Inclus
+      const incLines = resolveTemplateVars(_activeOffer.included || [], _activeOffer);
+      document.getElementById('offerIncludedBox').innerHTML = `
+        <h3 class="heading-wrap-safe" style="font-size:19px; color:var(--blue-900); margin-bottom:10px">Services Inclus dans ce forfait</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px">
+          ${incLines.map(ln => `<div style="padding:10px 12px; border-radius:11px; background:var(--ice-50); border:1px solid var(--ice-line); font-size:12.5px; font-weight:600; color:var(--blue-900)">▪ ${esc(ln)}</div>`).join('')}
+        </div>`;
+
+      // Offer FAQ
+      document.getElementById('offerFaqBox').innerHTML = `
+        <h3 class="heading-wrap-safe" style="font-size:19px; color:var(--blue-900); margin-bottom:10px">Questions fréquentes &amp; conditions</h3>
+        <div class="faq-list">
+          <details class="faq-item" open><summary>Quelle est la règle de calcul pour les familles avec enfants ?</summary><p>Pour 2 Adultes + 1 Enfant (5–11 ans) + 1 Enfant (2–4 ans), la formule officielle est : <strong>1 Chambre Double + Lit Supplémentaire + Lit Bébé</strong>. En chambre partagée avec 1 seul adulte, un minimum de 2 tarifs Adulte est appliqué.</p></details>
+          <details class="faq-item"><summary>Puis-je régler par virement bancaire ou acompte CMI ?</summary><p>Oui. Vous pouvez joindre votre reçu de virement directement dans le formulaire de réservation (statut initial : <em>En attente de validation comptable</em>), régler en agence (Agadir / Casablanca) ou pré-réserver votre acompte CMI.</p></details>
+          <details class="faq-item"><summary>Quand reçois-je mon Billet (BLT) et mon Voucher (VCH) ?</summary><p>Dès validation du solde intégral, vos documents officiels (BLT, VCH, BVG, PLN, FCT) sont disponibles dans votre <strong><a href="./suivi.html" style="color:var(--blue-600); text-decoration:underline">Espace Voyageur</a></strong>.</p></details>
+        </div>`;
+
+      TravelinoPixelEngine.track('ViewContent', {
+        value: _activeOffer.crmLivePrice || _activeOffer.priceFrom || 0,
+        content_name: _activeOffer.name,
+        content_category: _activeOffer.cat,
+        content_id: _activeOffer.slug
+      });
+      injectSchemaOrgJsonLd([{
+        '@type': 'Product',
+        name: _activeOffer.name,
+        description: _activeOffer.summary,
+        image: _activeOffer.img,
+        offers: { '@type': 'Offer', priceCurrency: 'MAD', price: String(_activeOffer.crmLivePrice || _activeOffer.priceFrom || 0), availability: 'https://schema.org/InStock' }
+      }]);
+    }
+
+    function initPage() {
+      _allOffers = getAllPublicOffers();
+      if (activeSlug) {
+        initDetailView();
+      } else {
+        document.getElementById('catalogView').style.display = 'block';
+        document.getElementById('detailView').style.display = 'none';
+        populateCascadeDropdowns();
+        renderCatalog();
+      }
+    }
+
+    window._onReelPrefChange = () => { if (_activeOffer) renderReelSlot(); };
+    window._onSiteDataRefresh = initPage;
     mountSiteChrome('voyages');
-
-    const sp = new URLSearchParams(window.location.search);
-    if (sp.get('dest') && TARIFF_MATRICES[sp.get('dest').toUpperCase()]) currentDest = sp.get('dest').toUpperCase();
-    else if (sp.get('cat')) {
-      const c = sp.get('cat');
-      if (c.includes('Omra')) currentDest = 'OMR';
-      else if (c.includes('Nationaux')) currentDest = 'NRD';
-    }
-    if (sp.get('q')) {
-      const qv = sp.get('q').toLowerCase();
-      if (qv.includes('istanb')) currentDest = 'IST';
-      else if (qv.includes('dub')) currentDest = 'DXB';
-      else if (qv.includes('tunis')) currentDest = 'TUN';
-      else if (qv.includes('omra')) currentDest = 'OMR';
-      else if (qv.includes('nord') || qv.includes('maroc')) currentDest = 'NRD';
-      else { setViewMode('cards'); document.getElementById('searchQuery').value = sp.get('q'); }
-    }
-    setDestView(currentDest);
-    if (sp.get('pack')) openPackSimulator(sp.get('pack'));
+    initPage();
   </script>
 </body>
 </html>

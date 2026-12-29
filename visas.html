@@ -3,122 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Service Visas Express — Agence Travelino</title>
-  <meta name="description" content="Tableau comparatif complet des visas : Émirats, Arabie Saoudite / Omra, Égypte, Bahreïn, Qatar, Indonésie. Tarifs clairs, délais et pièces." />
+  <title>Visas Express B2C — Agence Travelino</title>
+  <meta name="description" content="Demande de visas touristiques et e-visas B2C avec Agence Travelino : Émirats, Arabie Saoudite, Égypte, Qatar, Indonésie." />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/site/site.css" />
 </head>
 <body>
   <div id="siteChromeTop"></div>
-
   <main>
     <section class="page-banner">
       <div class="container">
-        <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Visas Express</span></div>
-        <h1>Catalogue &amp; tableau comparatif des visas</h1>
-        <p>Comparez en un coup d’œil la nomination officielle, le délai, le centre de dépôt et le tarif public par pays.</p>
+        <div class="breadcrumb"><a href="./site.html">Accueil</a><span>/</span><a href="./services.html">Services</a><span>/</span><span>Visas</span></div>
+        <h1 class="heading-wrap-safe">Visas Express B2C</h1>
+        <p>Libellés clairs sans préfixe pays redondant, délais vérifiés et envoi direct au module Visas du CRM.</p>
       </div>
     </section>
-
     <section class="section">
       <div class="container">
-        <div class="filter-bar">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
-            <div class="filter-chips" id="visaCountryChips"></div>
-            <div class="view-toggle">
-              <button type="button" class="view-btn active" id="vBtnTable" onclick="setVisaView('table')">Tableau</button>
-              <button type="button" class="view-btn" id="vBtnCards" onclick="setVisaView('cards')">Cartes</button>
-            </div>
-          </div>
-          <div class="filter-row" style="grid-template-columns: 1.8fr 0.7fr">
-            <div class="field"><label>Rechercher un visa</label><input id="visaSearch" type="text" placeholder="Dubaï 30j, Omra Nusuk, Khitab Daman, Multi-entrées..." oninput="renderVisas()" /></div>
-            <div class="field">
-              <label>Trier par prix</label>
-              <select id="visaSort" onchange="renderVisas()">
-                <option value="default">Par pays</option>
-                <option value="asc">Prix croissant</option>
-                <option value="desc">Prix décroissant</option>
-              </select>
-            </div>
+        <div class="section-head">
+          <div class="filter-chips" id="vzChips"></div>
+          <a href="./services.html" class="btn btn-ghost btn-sm btn-pill">Tous les services →</a>
+        </div>
+        <div class="surface-box" style="padding:0; overflow:hidden">
+          <div class="tariff-table-wrap">
+            <table class="tariff-table">
+              <thead><tr><th>Type de Visa</th><th>Pays</th><th>Centre</th><th>Délai</th><th>Tarif B2C</th><th>Action</th></tr></thead>
+              <tbody id="vzBody"></tbody>
+            </table>
           </div>
         </div>
-        <div id="visasCount" style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:14px"></div>
-        <div id="visasTableWrap" class="tariff-card"></div>
-        <div class="visa-grid" id="visasGrid" style="display:none"></div>
       </div>
     </section>
   </main>
-
   <div id="siteChromeBottom"></div>
-
   <script src="./assets/site/site.js"></script>
   <script>
-    let currentVisaCountry = 'ALL';
-    let currentVisaView = 'table';
-
-    function setVisaView(mode) {
-      currentVisaView = mode === 'cards' ? 'cards' : 'table';
-      document.getElementById('vBtnTable').classList.toggle('active', currentVisaView === 'table');
-      document.getElementById('vBtnCards').classList.toggle('active', currentVisaView === 'cards');
-      document.getElementById('visasTableWrap').style.display = currentVisaView === 'table' ? 'block' : 'none';
-      document.getElementById('visasGrid').style.display = currentVisaView === 'cards' ? 'grid' : 'none';
-      renderVisas();
+    let _vzF = 'Tous';
+    function renderVz() {
+      const list = siteData.visas || FALLBACK_VISAS;
+      const countries = ['Tous', ...Array.from(new Set(list.map(v => v.country).filter(Boolean)))];
+      document.getElementById('vzChips').innerHTML = countries.map(c => `<button type="button" class="chip ${_vzF===c?'active':''}" onclick="_vzF='${esc(c)}'; renderVz();">${esc(c)}</button>`).join('');
+      document.getElementById('vzBody').innerHTML = list.filter(v => _vzF==='Tous' || v.country===_vzF).map(v => `
+        <tr>
+          <td><strong style="color:var(--blue-900)">${esc(v.cleanLabel || v.autoName || v.type)}</strong></td>
+          <td><span class="badge-ice">${esc(v.country)}</span></td>
+          <td style="font-size:12.5px; color:var(--muted)">${esc(v.centre || 'Officiel')}</td>
+          <td><span class="badge-blue">${esc(v.delay || '48h')}</span></td>
+          <td><span class="visa-price-val">${v.b2c ? fmtDH(v.b2c) : 'DEVIS'}</span></td>
+          <td><button type="button" class="btn btn-primary btn-sm btn-pill" onclick="openVisaLeadModal('${esc(v.id)}')">Demander</button></td>
+        </tr>`).join('');
     }
-
-    function renderVisas() {
-      const visas = siteData.visas || [];
-      const countries = Array.from(new Set(visas.map(v => v.country).filter(Boolean)));
-      document.getElementById('visaCountryChips').innerHTML =
-        `<button type="button" class="chip ${currentVisaCountry==='ALL'?'active':''}" onclick="currentVisaCountry='ALL'; renderVisas()">${I18N[currentLang].f_all} (${visas.length})</button>` +
-        countries.map(co => `<button type="button" class="chip ${currentVisaCountry===co?'active':''}" onclick="currentVisaCountry='${co.replace(/'/g,"\\'")}'; renderVisas()">${esc(co)}</button>`).join('');
-
-      const q = (document.getElementById('visaSearch')?.value || '').toLowerCase().trim();
-      const sort = document.getElementById('visaSort')?.value || 'default';
-      let list = visas.filter(v => {
-        if (currentVisaCountry !== 'ALL' && v.country !== currentVisaCountry) return false;
-        if (q && !((v.autoName || '') + ' ' + (v.type || '') + ' ' + (v.country || '') + ' ' + (v.centre || '')).toLowerCase().includes(q)) return false;
-        return true;
-      });
-      if (sort === 'asc') list = list.slice().sort((a, b) => (a.b2c || 9e9) - (b.b2c || 9e9));
-      else if (sort === 'desc') list = list.slice().sort((a, b) => (b.b2c || 0) - (a.b2c || 0));
-
-      document.getElementById('visasCount').textContent = `${list.length} type(s) de visa affiché(s)`;
-      if (currentVisaView === 'table') {
-        if (!list.length) {
-          document.getElementById('visasTableWrap').innerHTML = `<div style="padding:32px; text-align:center; color:var(--muted)">Aucun visa ne correspond à votre recherche.</div>`;
-          return;
-        }
-        const rows = list.map(v => `
-          <tr data-visa-id="${esc(v.id)}">
-            <td><div style="font-size:13px; color:var(--navy); font-weight:800">${esc(v.autoName || v.type)}</div><div style="font-size:11px; color:var(--subtle); font-weight:600; margin-top:2px">${(v.docs||[]).slice(0,3).map(esc).join(' · ')}</div></td>
-            <td><span class="badge-white" style="border:1px solid var(--line)">${esc(v.country)}</span></td>
-            <td><span class="tag">${esc(v.delay || '3-5j')}</span></td>
-            <td style="font-size:12px; color:var(--muted)">${esc(v.centre || 'En ligne')}</td>
-            <td><button type="button" class="price-btn best" onclick="openVisaModal('${esc(v.id)}')">${v.b2c ? fmtDH(v.b2c) : 'Devis'}</button></td>
-            <td><button type="button" class="btn btn-navy btn-sm" onclick="openVisaModal('${esc(v.id)}')">Demander</button></td>
-          </tr>`).join('');
-        document.getElementById('visasTableWrap').innerHTML = `
-          <div class="tariff-table-wrap">
-            <table class="tariff-table">
-              <thead><tr><th>Type de Visa (Nomination Officielle) &amp; Pièces</th><th>Pays</th><th>Délai</th><th>Centre</th><th>Tarif Public</th><th>Action</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>`;
-        return;
-      }
-      document.getElementById('visasGrid').innerHTML = list.length
-        ? list.map(renderVisaCardHtml).join('')
-        : `<div style="grid-column:1/-1; padding:36px; text-align:center; background:#fff; border:1px dashed var(--line); border-radius:18px; color:var(--muted);">Aucun visa ne correspond à votre recherche.</div>`;
-    }
-
-    window._onSiteDataRefresh = renderVisas;
-    mountSiteChrome('visas');
-    const sp = new URLSearchParams(window.location.search);
-    if (sp.get('country')) currentVisaCountry = sp.get('country');
-    renderVisas();
-    if (sp.get('visa')) openVisaModal(sp.get('visa'));
+    window._onSiteDataRefresh = renderVz;
+    mountSiteChrome('services');
+    renderVz();
   </script>
 </body>
 </html>

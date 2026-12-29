@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Suivi de Réservation &amp; Espace B2B — Agence Travelino</title>
-  <meta name="description" content="Suivez l'avancement de votre dossier de voyage Travelino ou déposez votre demande de partenariat B2B (agences et tour-opérateurs)." />
+  <title>Suivi de mon dossier (Espace Voyageur) — Agence Travelino</title>
+  <meta name="description" content="Portail Voyageur sécurisé Agence Travelino : consultez votre paiement, compte à rebours du départ et téléchargez vos documents validés (BVG, PLN, VCH, BLT, FCT)." />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/site/site.css" />
 </head>
 <body>
@@ -16,58 +17,163 @@
   <main>
     <section class="page-banner">
       <div class="container">
-        <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Suivi &amp; Espace B2B</span></div>
-        <h1>Suivi client &amp; Partenariat B2B</h1>
-        <p>Consultez l’état de votre réservation en toute confidentialité, ou rejoignez notre réseau d’agences partenaires au Maroc et à l’international.</p>
+        <div class="breadcrumb"><a href="./site.html">Accueil</a><span>/</span><span>Suivi de mon dossier</span></div>
+        <h1 class="heading-wrap-safe">Espace Voyageur — Suivi de mon dossier</h1>
+        <p>Accès sécurisé CNDP par code dossier (<code>CLT...</code> ou <code>RES-...</code>) et les 4 derniers chiffres de votre téléphone ou passeport.</p>
       </div>
     </section>
 
     <section class="section">
-      <div class="container">
-        <div class="two-col-grid">
-          <div class="surface-box" id="suivi">
-            <div class="eyebrow">ESPACE CLIENT</div>
-            <h2 class="section-title" style="font-size:24px">Suivi de réservation</h2>
-            <p class="section-sub" style="margin-top:6px">Entrez votre référence dossier (ex: <strong>RES-001</strong> ou <strong>RES-NAT-01</strong>) et les 4 derniers chiffres de votre téléphone.</p>
-            <form onsubmit="lookupReservation(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:18px;">
-              <div class="field"><label data-i18n="trk_ref">Réf. Dossier *</label><input id="trkRef" required placeholder="RES-NAT-01" /></div>
-              <div class="field"><label data-i18n="trk_tel">4 derniers chiffres tél. *</label><input id="trkTel" required maxlength="4" placeholder="0001" /></div>
-              <div style="grid-column:1/-1;"><button type="submit" class="btn btn-navy btn-lg" data-i18n="trk_btn">Consulter mon dossier</button></div>
-            </form>
-            <div id="trkOutput"></div>
-            <div style="margin-top:16px; font-size:12px; color:var(--subtle); border-top:1px solid var(--line); padding-top:12px">
-              Protection CNDP : seuls le statut, la date de départ, l’état du paiement et la disponibilité des documents sont affichés.
+      <div class="container" style="max-width:860px">
+        <div class="surface-box">
+          <form onsubmit="event.preventDefault(); lookupDossier();" style="display:grid; grid-template-columns:1.2fr 1fr auto; gap:12px; align-items:end">
+            <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+            <div class="field">
+              <label for="trRef">N° Dossier (CLT ou RES)</label>
+              <input id="trRef" required placeholder="Ex : CLT001 ou RES-1001" />
             </div>
-          </div>
-
-          <div class="surface-box" id="b2b">
-            <div class="eyebrow">RÉSEAU AGENCES &amp; TO</div>
-            <h2 class="section-title" style="font-size:24px">Devenir partenaire B2B</h2>
-            <p class="section-sub" style="margin-top:6px">Revendez nos packs ou proposez vos produits : votre demande est transmise directement au service B2B Travelino.</p>
-            <form onsubmit="submitB2bLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:18px;">
-              <div class="field"><label data-i18n="b2b_ag">Nom de l’agence *</label><input id="b2bAgency" required /></div>
-              <div class="field"><label>ICE *</label><input id="b2bIce" required placeholder="15 chiffres" /></div>
-              <div class="field"><label data-i18n="b2b_city">Ville *</label><input id="b2bCity" required placeholder="Casablanca, Agadir..." /></div>
-              <div class="field">
-                <label data-i18n="b2b_role">Collaboration</label>
-                <select id="b2bRole">
-                  <option value="Revendeur B2B">Revendeur B2B</option>
-                  <option value="Fournisseur / TO">Fournisseur / TO</option>
-                  <option value="Revendeur & Fournisseur">Les deux</option>
-                </select>
-              </div>
-              <div class="field"><label data-i18n="lbl_phone">Téléphone *</label><input id="b2bPhone" required placeholder="+212 6..." /></div>
-              <div class="field"><label>Email *</label><input id="b2bEmail" type="email" required placeholder="contact@agence.ma" /></div>
-              <div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary btn-lg" data-i18n="b2b_send">Envoyer la demande B2B</button></div>
-            </form>
-          </div>
+            <div class="field">
+              <label for="trVerify">4 derniers chiffres Tél. ou Passeport</label>
+              <input id="trVerify" required maxlength="10" placeholder="Ex : 5496" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="min-height:42px">Consulter</button>
+          </form>
+          <div style="font-size:11.5px; color:var(--subtle); margin-top:10px">Aucune donnée personnelle sensible (passeport complet ou téléphone complet) n’est exposée publiquement sur ce portail.</div>
         </div>
+
+        <div id="trackingResult" style="margin-top:20px"></div>
       </div>
     </section>
   </main>
 
   <div id="siteChromeBottom"></div>
+
   <script src="./assets/site/site.js"></script>
-  <script>mountSiteChrome('suivi');</script>
+  <script>
+    let _foundDossier = null;
+
+    function parseFrDate(str) {
+      const m = String(str || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (!m) return null;
+      return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    }
+
+    function lookupDossier() {
+      loadSyncedData();
+      const rawRef = document.getElementById('trRef').value.trim();
+      const refCompact = rawRef.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const verify = document.getElementById('trVerify').value.trim().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const list = siteData.tracking || [];
+
+      const match = list.find(t => {
+        const refOk = (t.cltCompact && t.cltCompact === refCompact) || (String(t.id || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() === refCompact);
+        const verOk = (t.phoneLast4 && verify.endsWith(t.phoneLast4)) || (t.passportLast4 && verify.endsWith(t.passportLast4));
+        return refOk && verOk;
+      });
+
+      const out = document.getElementById('trackingResult');
+      if (!match) {
+        _foundDossier = null;
+        out.innerHTML = `<div class="surface-box" style="text-align:center; padding:32px">
+          <span class="badge-full">Dossier introuvable</span>
+          <h3 class="heading-wrap-safe" style="color:var(--blue-900); font-size:20px; margin-top:10px">Vérifiez votre numéro CLT/RES et vos 4 derniers chiffres</h3>
+          <p style="font-size:13px; color:var(--muted); margin:8px 0 14px">Si votre réservation vient d’être confirmée en agence, contactez notre support WhatsApp.</p>
+          <a href="https://wa.me/212661905496" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Contacter le support WhatsApp</a>
+        </div>`;
+        return;
+      }
+
+      _foundDossier = match;
+      const pct = match.totalMad > 0 ? Math.min(100, Math.round((match.paidMad / match.totalMad) * 100)) : 0;
+      const depDate = parseFrDate(match.depart);
+      let countdownTxt = 'Date à confirmer';
+      if (depDate) {
+        const diff = Math.ceil((depDate - new Date()) / 86400000);
+        countdownTxt = diff > 0 ? `J-${diff}` : (diff === 0 ? 'Départ Aujourd’hui' : 'Voyage effectué');
+      }
+      const docs = match.docs || {};
+      const docDefs = [
+        { key: 'BVG', label: 'Bon de Voyage (BVG)', ready: Boolean(docs.BVG) },
+        { key: 'PLN', label: 'Planning / Programme (PLN)', ready: Boolean(docs.PLN) },
+        { key: 'VCH', label: 'Voucher Hôtel (VCH)', ready: Boolean(docs.VCH) },
+        { key: 'BLT', label: 'Billet d’avion (BLT)', ready: Boolean(docs.BLT) },
+        { key: 'FCT', label: 'Facture Légale (FCT)', ready: Boolean(docs.FCT) }
+      ];
+
+      out.innerHTML = `
+        <div class="surface-box anim-fade-up" style="display:flex; flex-direction:column; gap:16px">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px">
+            <div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px">
+                <span class="badge-navy">${esc(match.cltCode)}</span>
+                <span class="badge-blue">${esc(match.payLabel)}</span>
+                <span class="badge-ice">${esc(countdownTxt)}</span>
+              </div>
+              <h2 class="heading-wrap-safe" style="font-size:23px; color:var(--blue-900)">${esc(match.pack)}</h2>
+              <div style="font-size:13px; color:var(--muted); margin-top:2px">Voyageur : <strong>${esc(match.clientMasked)}</strong> · ${match.pax} pax · Départ : <strong>${esc(match.depart || '—')}</strong>${match.retour ? ' → ' + esc(match.retour) : ''}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:10.5px; color:var(--subtle); text-transform:uppercase; font-weight:700">Total dossier</div>
+              <div class="oswald-num" style="font-size:28px; color:var(--blue-900)">${fmtDH(match.totalMad)}</div>
+            </div>
+          </div>
+
+          <div style="padding:14px; border-radius:14px; background:var(--ice-50); border:1px solid var(--ice-line)">
+            <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; color:var(--blue-900); margin-bottom:6px">
+              <span>Avancement du règlement (${pct}%)</span>
+              <span>Payé : ${fmtDH(match.paidMad)} · Reste : ${fmtDH(match.resteMad)}</span>
+            </div>
+            <div class="pay-progress"><div class="pay-progress-fill" style="width:${pct}%"></div></div>
+          </div>
+
+          <div>
+            <h3 class="heading-wrap-safe" style="font-size:17px; color:var(--blue-900); margin-bottom:10px">Documents officiels</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px">
+              ${docDefs.map(d => `
+                <div style="padding:12px; border-radius:12px; border:1px solid var(--ice-line); background:${d.ready ? '#FFFFFF' : 'var(--ice-50)'}; display:flex; flex-direction:column; gap:8px">
+                  <div style="display:flex; justify-content:space-between; align-items:center">
+                    <strong style="font-size:12.5px; color:var(--blue-900)">${esc(d.key)}</strong>
+                    <span class="${d.ready?'badge-blue':'badge-full'}" style="font-size:9.5px">${d.ready ? 'Disponible' : 'Après solde'}</span>
+                  </div>
+                  <div style="font-size:12px; color:var(--muted)">${esc(d.label)}</div>
+                  ${d.ready ? `<button type="button" class="btn btn-ghost btn-sm" onclick="printTravelerDoc('${d.key}','${esc(d.label)}')">Visualiser / PDF</button>` : `<span style="font-size:11px; color:var(--subtle)">Débloqué dès règlement intégral</span>`}
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function printTravelerDoc(code, label) {
+      if (!_foundDossier) return;
+      const d = _foundDossier;
+      openSiteModal(`${code} — ${d.cltCode}`, `
+        <div id="printableDocSheet" style="border:1px solid var(--ice-line); border-radius:14px; padding:22px; background:#FFFFFF">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--blue-900); padding-bottom:12px; margin-bottom:14px">
+            <div>
+              <strong style="font-family:var(--font-heading); font-size:22px; color:var(--blue-900)">AGENCE TRAVELINO</strong>
+              <div style="font-size:11.5px; color:var(--muted)">Agadir (Siège) &amp; Casablanca · RC 59811 · ICE 003502262000055</div>
+            </div>
+            <span class="badge-navy">${esc(code)} · ${esc(d.cltCode)}</span>
+          </div>
+          <h3 class="heading-wrap-safe" style="font-size:19px; color:var(--blue-900); margin-bottom:10px">${esc(label)}</h3>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13px; color:var(--ink)">
+            <div><strong>Dossier :</strong> ${esc(d.cltCode)} (${esc(d.id)})</div>
+            <div><strong>Client :</strong> ${esc(d.clientMasked)} (${d.pax} pax)</div>
+            <div><strong>Programme :</strong> ${esc(d.pack)}</div>
+            <div><strong>Hôtel :</strong> ${esc(d.hotel || 'Selon confirmation')}</div>
+            <div><strong>Départ :</strong> ${esc(d.depart || '—')}</div>
+            <div><strong>Statut Paiement :</strong> ${esc(d.payLabel)}</div>
+            <div><strong>Total :</strong> ${fmtDH(d.totalMad)}</div>
+            <div><strong>Payé / Reste :</strong> ${fmtDH(d.paidMad)} / ${fmtDH(d.resteMad)}</div>
+          </div>
+          <div style="margin-top:16px; display:flex; gap:8px">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Imprimer / Sauvegarder PDF</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="closeSiteModal()">Fermer</button>
+          </div>
+        </div>`);
+    }
+
+    mountSiteChrome('suivi');
+  </script>
 </body>
 </html>

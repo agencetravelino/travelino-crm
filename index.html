@@ -1179,6 +1179,7 @@
       { id: 'clients', group: 'COMMERCIAL', label: 'Clients', labelAr: 'العملاء', route: '/clients', icon: 'users' },
       { id: 'agences', group: 'COMMERCIAL', label: 'Agences B2B', labelAr: 'الوكالات (B2B)', route: '/agences', icon: 'building-2' },
       { id: 'packs', group: 'COMMERCIAL', label: 'Packages', labelAr: 'الباقات', route: '/packs', icon: 'package' },
+      { id: 'website', group: 'COMMERCIAL', label: 'Site Web & Pixels', labelAr: 'الموقع والبيكسل', route: '/website', icon: 'globe' },
       { id: 'reservations', group: 'OPÉRATIONS', label: 'Réservations', labelAr: 'الحجوزات', route: '/reservations', icon: 'calendar-check' },
       { id: 'billetterie', group: 'OPÉRATIONS', label: 'Billetterie', labelAr: 'التذاكر', route: '/billetterie', icon: 'plane' },
       { id: 'departs', group: 'OPÉRATIONS', label: 'Rooming & Départs', labelAr: 'الغرف والرحلات', route: '/departs', icon: 'bed-double' },
@@ -18399,7 +18400,7 @@
       'refBaggages', 'refSpecialRequests', 'refRoles', 'rolePermissions', 'grandLivre', 'companyProfile', 'branches', 'refFitServiceTypes', 'refFitSuppliers',
       'users', 'seatBlocks', 'depCosts', 'fixedCharges', 'officeChangesTransfers', 'cashClosures',
       'b2bCompensations', 'fraisSuppCatalog', 'departureMeta', 'academyVideos', 'academyWatched', 'activeBranchFilter',
-      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', 'refDmcServices', 'refIncludedPhrases', 'officeChangesMeta', 'officeChangesScans', 'amortizations', 'comptaObjectives', 'websiteSync', 'chequeDepositCaisseId', '_stateRev'
+      'coloadingOverrides', 'commSettings', 'rapportsTvaRegime', 'refDmcServices', 'refIncludedPhrases', 'officeChangesMeta', 'officeChangesScans', 'amortizations', 'comptaObjectives', 'websiteSync', 'marketingPixels', 'chequeDepositCaisseId', '_stateRev'
     , '_seedPackCasesV2', '_driveRealDataSeedV3', '_driveVisaCatalogV1', '_driveRealPostersV1', '_drivePlacesPhotosV1', '_fixClientSourceB2cB2bV1', '_fixRealClientCoordsV1', '_seedAssignedBilletsV1', 'refPickupRegions'];
     function getActiveCrmUserLabel() {
       return (state.currentUser && String(state.currentUser).trim()) || (state.currentRole && String(state.currentRole).trim()) || 'Agence Travelino';
@@ -18407,103 +18408,253 @@
     let _crmSaveTimer = null;
     const PUBLIC_SITE_SYNC_KEY = 'travelino_public_site_sync_v1';
     const PUBLIC_SITE_LEADS_KEY = 'travelino_site_leads_queue_v1';
+    const PUBLIC_SITE_PIXEL_LOG_KEY = 'travelino_site_pixel_events_v1';
+    const TRAVELINO_SYNC_CHANNEL_NAME = 'travelino_ecosystem_sync';
+    let _travelinoBc = null;
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        _travelinoBc = new BroadcastChannel(TRAVELINO_SYNC_CHANNEL_NAME);
+        _travelinoBc.onmessage = (ev) => {
+          const msg = ev && ev.data;
+          if (!msg) return;
+          if (msg.type === 'LEAD_CREATED' || msg.type === 'B2B_OPTION_CREATED' || msg.type === 'WAITLIST_CREATED') {
+            ingestPendingSiteLeads(false);
+          } else if (msg.type === 'PIXEL_EVENT') {
+            ingestPixelEventsFromStorage(true);
+          }
+        };
+      }
+    } catch (e) {}
+
+    function ensureMarketingPixelsDefaults() {
+      if (!state.marketingPixels || typeof state.marketingPixels !== 'object') {
+        state.marketingPixels = {};
+      }
+      const mp = state.marketingPixels;
+      if (mp.metaPixelId === undefined) mp.metaPixelId = '';
+      if (mp.metaPixelActive === undefined) mp.metaPixelActive = false;
+      if (mp.metaCapiEndpoint === undefined) mp.metaCapiEndpoint = '';
+      if (mp.metaCapiTestCode === undefined) mp.metaCapiTestCode = '';
+      if (mp.metaCapiActive === undefined) mp.metaCapiActive = false;
+      if (mp.metaCapiSecretLocal === undefined) mp.metaCapiSecretLocal = '';
+      if (mp.tiktokPixelId === undefined) mp.tiktokPixelId = '';
+      if (mp.tiktokActive === undefined) mp.tiktokActive = false;
+      if (mp.snapPixelId === undefined) mp.snapPixelId = '';
+      if (mp.snapActive === undefined) mp.snapActive = false;
+      if (mp.gtmId === undefined) mp.gtmId = '';
+      if (mp.gtmActive === undefined) mp.gtmActive = false;
+      if (mp.ga4Id === undefined) mp.ga4Id = '';
+      if (mp.ga4Active === undefined) mp.ga4Active = false;
+      if (mp.gadsId === undefined) mp.gadsId = '';
+      if (mp.gadsConvLabel === undefined) mp.gadsConvLabel = '';
+      if (mp.gadsActive === undefined) mp.gadsActive = false;
+      if (!Array.isArray(mp.customScripts)) mp.customScripts = [];
+      if (!Array.isArray(mp.eventLog)) mp.eventLog = [];
+      return mp;
+    }
+
+    function slugifyTravelino(str) {
+      return String(str || '').toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64) || 'offre';
+    }
+
+    function stripVisaCountryPrefix(rawName, country, dest) {
+      let s = String(rawName || '').trim();
+      const pats = [];
+      if (country) pats.push(String(country).trim());
+      if (dest) pats.push(String(dest).trim());
+      pats.forEach(p => {
+        if (!p) return;
+        const esc = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        s = s.replace(new RegExp('^\\[?' + esc + '\\]?\\s*(?:\\([A-Z]{2,4}\\))?\\s*[-—:·|]?\\s*', 'i'), '');
+      });
+      s = s.replace(/^\([A-Z]{2,4}\)\s*[-—:·|]?\s*/i, '');
+      s = s.replace(/^[A-Z]{2,4}\s*[-—:]\s*/i, '');
+      return s.trim() || String(rawName || '').trim();
+    }
 
     function ensureWebsiteSyncContentDefaults() {
       if (!state.websiteSync || typeof state.websiteSync !== 'object') {
-        state.websiteSync = { domain: './site.html', lastSync: '—', publishVisasB2C: true, publishedPacks: {}, incomingLeads: [] };
+        state.websiteSync = { domain: 'travelino.site', lastSync: '—', publishVisasB2C: true, publishedPacks: {}, incomingLeads: [] };
       }
       const ws = state.websiteSync;
+      if (!ws.domain) ws.domain = 'travelino.site';
+      if (ws.publishVisasB2C === undefined) ws.publishVisasB2C = true;
+      if (ws.enforceCutoffJ9 === undefined) ws.enforceCutoffJ9 = true;
+      if (ws.reelsEnabled === undefined) ws.reelsEnabled = true;
+      if (!ws.routingMode) ws.routingMode = 'geo_branch';
+      if (!ws.slaMinutes) ws.slaMinutes = 15;
+      if (!ws.publishedPacks || typeof ws.publishedPacks !== 'object') ws.publishedPacks = {};
+      if (!Array.isArray(ws.incomingLeads)) ws.incomingLeads = [];
+      if (!Array.isArray(ws.b2bOptions)) ws.b2bOptions = [];
+      if (!Array.isArray(ws.waitlist)) ws.waitlist = [];
+      if (!ws.cmiConfig || typeof ws.cmiConfig !== 'object') {
+        ws.cmiConfig = { enabled: true, mode: 'simulation_prete', merchantId: 'CMI-TRAVELINO-MA', depositPct: 30 };
+      }
+      if (!ws.cloudConfig || typeof ws.cloudConfig !== 'object') {
+        ws.cloudConfig = { provider: 'local_hybrid', supabaseUrl: '', supabaseAnonKey: '', webhookUrl: ws.webhookUrl || '' };
+      }
+      if (!ws.publishedServices || typeof ws.publishedServices !== 'object') {
+        ws.publishedServices = {
+          visas_b2c: { active: true, label: 'Visas Express B2C', fromPrice: 900, summary: 'Émirats, Arabie Saoudite / Omra, Égypte, Qatar, Bahreïn, Indonésie — dossiers vérifiés & suivi.' },
+          billetterie_seche: { active: true, label: 'Billetterie Sèche & Vols', fromPrice: 650, summary: 'Émission GDS IATA directe sur RAM, Air Arabia, Saudia, Turkish Airlines, Emirates, Nouvelair.' },
+          hotels_carte: { active: true, label: 'Hôtels à la Carte', fromPrice: 550, summary: 'Tarifs contractuels DMC sur Istanbul, Dubaï, Médine, Makkah, Sousse, Marrakech et Dakhla.' },
+          excursions_activites: { active: true, label: 'Excursions & Activités', fromPrice: 250, summary: 'Safari Désert BBQ, Croisière Bosphore, Sapanca, Îles des Princes et forfaits multi-jours.' },
+          transferts_vip: { active: true, label: 'Transferts Privés & Groupes', fromPrice: 300, summary: 'Mercedes Vito, Sprinter VIP et Autocars Grand Tourisme 51 places (Aéroports & Circuits).' },
+          assurances_voyage: { active: true, label: 'Assurance Voyage', fromPrice: 180, summary: 'Assistance médicale, rapatriement et bagages conforme aux exigences consulaires.' },
+          location_voiture: { active: true, label: 'Location de Voiture', fromPrice: 290, summary: 'Véhicules économiques, SUV et berlines avec livraison aéroport Agadir, Casablanca & Marrakech.' },
+          sur_mesure_fit: { active: true, label: 'Voyages Sur-Mesure (FIT)', fromPrice: 0, summary: 'Lune de miel, famille VIP, séminaires corporate et combinés multi-destinations sur devis 2h.' }
+        };
+      }
       if (!ws.stats || typeof ws.stats !== 'object') {
-        ws.stats = { travelers: '2 999+', trips: '208+', rating: '4.9 / 5', cities: '2 VILLES' };
+        ws.stats = { travelers: '2 999+', trips: '208+', rating: '4.9 / 5', cities: '2 VILLES', reviewCount: '242' };
       }
       if (!Array.isArray(ws.heroSlides) || !ws.heroSlides.length) {
         ws.heroSlides = [
-          { label: 'Istanbul RAM', img: './assets/site/hero_istanbul.jpg', eyebrow: 'TURQUIE · BEST-SELLER', title: 'Istanbul — 8 Jours / 7 Nuits avec Royal Air Maroc', sub: 'Vol direct Casablanca, bagages complets, excursions incluses et choix d’hôtels 4★ & 5★.', price: '8 050 DH', meta: 'par personne · Départs confirmés' },
-          { label: 'Dubaï RAM', img: './assets/site/hero_dubai.jpg', eyebrow: 'ÉMIRATS · VISA INCLUS', title: 'Dubaï — Luxe, Marina & Safari Désert BBQ', sub: 'Vols directs, visa Émirats inclus, City Tour et hébergements sélectionnés.', price: '10 900 DH', meta: 'par personne · Visa inclus' },
-          { label: 'Omra 1448H', img: './assets/site/hero_omra.jpg', eyebrow: 'OMRA CHAÂBANE & RAMADAN', title: 'Omra 1448H — Départs directs Casablanca', sub: 'Saudia, Flynas et Royal Air Maroc · Hôtels proches des deux Lieux Saints.', price: '14 200 DH', meta: 'par personne · Accompagnement complet' },
-          { label: 'Tunisie Sousse', img: './assets/site/hero_tunisie.jpg', eyebrow: 'TUNISIE · DEMI-PENSION', title: 'Tunisie Sousse — 8 Jours / 7 Nuits avec Nouvelair', sub: 'Départ Rabat-Salé, demi-pension incluse et sélection d’hôtels en bord de mer.', price: '5 900 DH', meta: 'par personne · Vols A/R inclus' },
-          { label: 'National Maroc', img: './assets/site/hero_merzouga.jpg', eyebrow: 'CIRCUITS NATIONAUX MAROC', title: 'Nord, Rif & Merzouga — Plusieurs villes de départ', sub: 'Ramassage Agadir, Marrakech, Casa, Rabat, Fès & Meknès · Autocar grand tourisme.', price: '1 150 DH', meta: 'par personne · CIN uniquement' }
+          { label: 'Istanbul RAM', slug: 'istanbul-ram', img: './assets/site/places/istanbul2.webp', poster: './assets/site/real/ist_poster.webp', eyebrow: 'TURQUIE · BEST-SELLER', title: 'Istanbul — Royal Air Maroc', sub: '8 Jours / 7 Nuits · Départ Casablanca · 56 kg bagages · 3 jours d’excursions incluses', price: '8 050 DH', oldPrice: '9 500 DH', meta: 'par personne · Switch par hôtel' },
+          { label: 'Dubaï RAM', slug: 'dubai-ram', img: './assets/site/places/dubai.webp', poster: './assets/site/real/dxb_poster.webp', eyebrow: 'DUBAÏ · VOL DIRECT RAM', title: 'Dubaï — Royal Air Maroc', sub: '8 Jours / 7 Nuits · Vol direct AT246/247 · Visa inclus · City Tour & Safari Désert BBQ', price: '10 900 DH', oldPrice: '', meta: 'par personne · Visa inclus' },
+          { label: 'Omra 1448H', slug: 'omra-1448h', img: './assets/site/hero_omra.webp', poster: './assets/site/real/omr_poster.webp', eyebrow: 'OMRA CHAÂBANE & RAMADAN 1448H', title: 'Omra 1448H — Chaâbane & Ramadan', sub: 'Départs directs Casablanca · Saudia, Flynas, Royal Air Maroc · Hôtels proches du Haram', price: '14 200 DH', oldPrice: '', meta: 'par personne · Accompagnement complet' },
+          { label: 'Omra + Dubaï', slug: 'omra-dubai', img: './assets/site/places/dubai2.webp', poster: './assets/site/real/omr_rmd_poster.webp', eyebrow: 'OMRA + DUBAÏ · EMIRATES', title: 'Omra + Dubaï — Emirates (14 Nuits)', sub: '4N Dubaï + 4N Médine + 5N Makkah + 1N offerte à Dubaï · Vols Emirates & Safari inclus', price: '24 800 DH', oldPrice: '', meta: 'par personne · Combiné premium' },
+          { label: 'Omra + Istanbul', slug: 'omra-istanbul', img: './assets/site/places/istanbul.webp', poster: './assets/site/real/ist_poster.webp', eyebrow: 'OMRA + ISTANBUL · TURKISH AIRLINES', title: 'Omra + Istanbul — Turkish Airlines', sub: '4N Istanbul (Sorriso ou Ramada Sultanahmet) + 6N Makkah + 4N Médine · Vols Turkish', price: '15 900 DH', oldPrice: '', meta: 'par personne · 14 Nuits' },
+          { label: 'Tunisie Sousse', slug: 'tunisie-sousse', img: './assets/site/hero_tunisie.webp', poster: './assets/site/real/tun_poster.webp', eyebrow: 'TUNISIE · DEMI-PENSION', title: 'Tunisie Sousse — Nouvelair', sub: 'Départ Rabat-Salé · Vol A/R Nouvelair (35 kg) · Demi-pension · Hôtels 3★, 4★ & 5★', price: '5 900 DH', oldPrice: '', meta: 'par personne · Vols A/R inclus' },
+          { label: 'Merzouga Maroc', slug: 'national-maroc', img: './assets/site/places/merzouga.webp', poster: './assets/site/real/mrz_poster.webp', eyebrow: 'VOYAGE NATIONAL · MAROC', title: 'Maroc National — Merzouga & Nord', sub: 'Multi-départs (Casa & Rabat, Agadir & Marrakech, Tanger & Tétouan, Fès & Meknès)', price: '749 DH', oldPrice: '980 DH', meta: 'par personne · CIN uniquement' },
+          { label: 'Malaisie & Bali', slug: 'malaisie-bali', img: './assets/site/places/bali.webp', poster: './assets/site/real/klb_poster.webp', eyebrow: 'ASIE · 4★ & 5★', title: 'Kuala Lumpur & Bali — 15 Jours', sub: 'Malaisie & Indonésie · 13 nuitées · Hôtels 4★ & 5★ · Nature, culture & plages', price: '21 300 DH', oldPrice: '24 500 DH', meta: 'par personne · Vols A/R inclus' }
+        ];
+      }
+      if (!Array.isArray(ws.stories) || !ws.stories.length) {
+        ws.stories = [
+          { id: 'STR-01', title: 'Istanbul 8J/7N — Bosphore & Balat', dest: 'IST', packSlug: 'istanbul-ram', posterWebp: './assets/site/places/istanbul2.webp', videoUrl: '', durationSec: 28, active: true, highlights: 'Vol direct RAM · 56 kg bagages · 3 jours visites' },
+          { id: 'STR-02', title: 'Dubaï Marina & Safari Désert BBQ', dest: 'DXB', packSlug: 'dubai-ram', posterWebp: './assets/site/places/dubai.webp', videoUrl: '', durationSec: 24, active: true, highlights: 'Vol AT246 · Visa inclus · Hôtels 3★ à 5★' },
+          { id: 'STR-03', title: 'Omra 1448H — Médine & Makkah', dest: 'OMR', packSlug: 'omra-1448h', posterWebp: './assets/site/hero_omra.webp', videoUrl: '', durationSec: 32, active: true, highlights: 'Hôtels proches du Haram · Encadrement Travelino' },
+          { id: 'STR-04', title: 'Combiné Omra + Istanbul Turkish', dest: 'OMR', packSlug: 'omra-istanbul', posterWebp: './assets/site/places/istanbul.webp', videoUrl: '', durationSec: 26, active: true, highlights: '4N Istanbul + 6N Makkah + 4N Médine' },
+          { id: 'STR-05', title: 'Tunisie Sousse — Bord de mer DP', dest: 'TUN', packSlug: 'tunisie-sousse', posterWebp: './assets/site/hero_tunisie.webp', videoUrl: '', durationSec: 20, active: true, highlights: 'Vol direct Rabat · Demi-pension' },
+          { id: 'STR-06', title: 'Week-end Merzouga — Dunes & Bivouac', dest: 'NRD', packSlug: 'national-maroc', posterWebp: './assets/site/places/merzouga.webp', videoUrl: '', durationSec: 22, active: true, highlights: 'Multi-départs Maroc · CIN uniquement' }
         ];
       }
       if (!Array.isArray(ws.reviews) || !ws.reviews.length) {
         ws.reviews = [
-          { initials: 'AC', name: 'Amine Chraibi', branch: 'Agence Agadir', trip: 'Omra + Dubaï', text: 'Le combiné Omra + Dubaï avec Emirates était tout simplement parfait. Vol confortable, transferts ponctuels et accompagnement chaleureux.' },
-          { initials: 'NB', name: 'Nadia Berrada', branch: 'Agence Casablanca', trip: 'Tunisie Sousse', text: 'Super vacances en famille à Sousse ! Le calcul tarif famille était très clair dès la réservation. Merci à toute l’équipe Travelino.' },
-          { initials: 'OI', name: 'Omar Idrissi', branch: 'Agence Agadir', trip: 'Omra + Istanbul', text: 'Très belle expérience Omra + Istanbul : deux destinations en un seul voyage sans stress. Équipe professionnelle et transparente.' },
-          { initials: 'FM', name: 'Fatima Zahra M.', branch: 'Agence Agadir', trip: 'Istanbul RAM', text: 'Troisième voyage avec Travelino et toujours la même qualité de service. Suivi continu avant et pendant tout le séjour.' }
+          { initials: 'NB', name: 'Nadia Berrada', rating: 5, branch: 'Agence Casablanca', trip: 'Tunisie Sousse · Nouvelair', date: 'Il y a 1 mois', text: 'Super vacances en famille à El Ksar Resort Sousse ! Le calcul tarif famille était très clair dès la réservation.' },
+          { initials: 'OI', name: 'Omar Idrissi', rating: 5, branch: 'Agence Agadir', trip: 'Omra + Istanbul · Turkish', date: 'Il y a 2 mois', text: 'Deux destinations en un seul voyage sans stress. Équipe professionnelle, honnête et transparente du départ au retour.' },
+          { initials: 'FZ', name: 'Fatima Zahra M.', rating: 5, branch: 'Agence Agadir', trip: 'Istanbul · Grand Asiyan 4★', date: 'Il y a 2 mois', text: 'Troisième voyage avec Travelino et toujours la même qualité de service, de ponctualité et de suivi WhatsApp.' },
+          { initials: 'HA', name: 'Hicham Alaoui', rating: 5, branch: 'Agence Casablanca', trip: 'Désert Merzouga · Week-end', date: 'Il y a 3 mois', text: 'Organisation top depuis Casa Voyageurs, autocar confortable, hôtel 4★ propre et très bonne ambiance de groupe.' },
+          { initials: 'AC', name: 'Amine Chraibi', rating: 5, branch: 'Agence Agadir', trip: 'Omra + Dubaï · Emirates', date: 'Il y a 1 mois', text: 'Le combiné Omra + Dubaï avec Emirates était tout simplement parfait. Transferts ponctuels et accompagnement chaleureux.' },
+          { initials: 'SB', name: 'Salma Bennani', rating: 5, branch: 'Agence Casablanca', trip: 'Dubaï RAM · Safari BBQ', date: 'Il y a 3 semaines', text: 'Visa Émirats reçu en 48h, hôtel très bien situé et safari désert inoubliable. Je recommande vivement Travelino.' },
+          { initials: 'YT', name: 'Youssef Tazi', rating: 5, branch: 'Agence Agadir', trip: 'Malaisie & Bali 15J', date: 'Il y a 2 mois', text: 'Itinéraire Kuala Lumpur et Bali millimétré, hôtels magnifiques et assistance réactive à chaque escale.' },
+          { initials: 'KE', name: 'Khadija El Fassi', rating: 5, branch: 'Agence Casablanca', trip: 'Omra 1448H · Saudia', date: 'Il y a 1 mois', text: 'Distance exacte du Haram respectée, encadrement spirituel rassurant et transparence totale sur tous les documents.' }
         ];
       }
+      ws.reviews.forEach(rv => { if (rv && rv.rating === undefined) rv.rating = 5; });
       if (!Array.isArray(ws.blogPosts) || !ws.blogPosts.length) {
         ws.blogPosts = [
-          { id: 'BLG-1', tag: 'Guide Turquie', img: './assets/site/hero_istanbul.jpg', title: 'Première fois à Istanbul : 5 quartiers incontournables & conseils budget', summary: 'Sultanahmet, Balat, Taksim, Ortaköy et Kadıköy — comment optimiser vos 7 nuits et vos excursions.' },
-          { id: 'BLG-2', tag: 'Omra 1448H', img: './assets/site/hero_omra.jpg', title: 'Préparer sa Omra sereinement : bagages, visa Nusuk et choix d’hôtels', summary: 'Toutes les étapes clés avant le départ depuis Casablanca : documents, distance Haram et conseils pratiques.' },
-          { id: 'BLG-3', tag: 'Dubaï Express', img: './assets/site/hero_dubai.jpg', title: 'Visa Émirats & Safari Désert : le guide pratique 2027 pour familles', summary: 'Documents requis, délais d’obtention 48-72h et activités idéales pour parents et enfants.' },
-          { id: 'BLG-4', tag: 'Maroc National', img: './assets/site/hero_merzouga.jpg', title: 'Merzouga & Nord Maroc : choisir son groupe de départ et son itinéraire', summary: 'Ramassage Agadir, Marrakech, Casa, Rabat, Fès : tout savoir pour un week-end réussi avec CIN uniquement.' }
+          { id: 'BLG-1', tag: 'Guide Turquie', readMin: 5, img: './assets/site/places/istanbul2.webp', relatedSlug: 'istanbul-ram', published: true, title: 'Première fois à Istanbul : 5 quartiers incontournables & budget 2027', summary: 'Sultanahmet, Balat, Taksim, Ortaköy et Kadıköy — optimiser vos 7 nuits et vos excursions incluses.', content: 'Istanbul se découvre idéalement entre la rive historique (Sultanahmet, Sainte-Sophie, Grand Bazar) et les quartiers animés (Balat, Taksim, Ortaköy). Prévoyez votre carte Istanbulkart pour le tramway T1 et profitez de la croisière sur le Bosphore en fin de journée. Avec nos packs Royal Air Maroc 56 kg bagages, vous voyagez l’esprit tranquille avec hôtels 3★ ou 4★ sélectionnés et 3 jours de visites accompagnées.' },
+          { id: 'BLG-2', tag: 'Omra 1448H', readMin: 6, img: './assets/site/hero_omra.webp', relatedSlug: 'omra-1448h', published: true, title: 'Préparer sa Omra sereinement : visa Nusuk, bagages & distance du Haram', summary: 'Toutes les étapes clés avant le départ depuis Casablanca : documents, distance réelle et conseils pratiques.', content: 'Avant de réserver votre Omra 1448H, comparez toujours la distance réelle de chaque hôtel par rapport au Masjid Al-Haram et au Masjid An-Nabawi en mètres et en minutes à pied. Vérifiez la validité du passeport (≥ 6 mois), la compagnie aérienne (Saudia, Flynas, Royal Air Maroc) et la formule repas adaptée (LS ou PDJ). Notre équipe encadre chaque départ de bout en bout.' },
+          { id: 'BLG-3', tag: 'Dubaï Express', readMin: 4, img: './assets/site/places/dubai.webp', relatedSlug: 'dubai-ram', published: true, title: 'Visa Émirats & Safari Désert : le guide pratique 2027 pour familles', summary: 'Documents requis, délais d’obtention 24-48h et activités idéales pour parents et enfants.', content: 'Le visa touristique Émirats s’obtient rapidement sur simple scan de passeport et photo fond blanc. Côté hébergement, privilégiez Barsha Heights / Tecom ou Business Bay pour rester proche du métro et des grandes attractions (Burj Khalifa, Dubai Mall, Miracle Garden, Global Village). Les familles avec 2 enfants profitent de notre formule transparente sans frais cachés.' },
+          { id: 'BLG-4', tag: 'Maroc National', readMin: 4, img: './assets/site/places/merzouga.webp', relatedSlug: 'national-maroc', published: true, title: 'Merzouga & Nord Maroc : choisir son groupe de départ multi-villes', summary: 'Ramassage Casa & Rabat, Agadir & Marrakech, Tanger & Tétouan, Fès & Meknès avec CIN uniquement.', content: 'Nos circuits nationaux réunissent plusieurs zones de ramassage vers la même destination avec des autocars Grand Tourisme climatisés. Sélectionnez simplement votre région de départ pour consulter vos points de rendez-vous exacts, horaires et tarifs actualisés.' },
+          { id: 'BLG-5', tag: 'Combiné Omra', readMin: 5, img: './assets/site/places/istanbul.webp', relatedSlug: 'omra-istanbul', published: true, title: 'Omra + Istanbul ou Omra + Dubaï : quel combiné choisir ?', summary: 'Comparatif complet Turkish Airlines vs Emirates, durée des escales et budget par chambre.', content: 'Le combiné Omra + Istanbul avec Turkish Airlines offre un excellent rapport qualité-prix (14 nuits, Hôtel Sorriso ou Ramada Sultanahmet). Le combiné Omra + Dubaï avec Emirates mise sur le confort premium avec 4 nuits Dubaï, 4 nuits Médine, 5 nuits Makkah et 1 nuit offerte à Dubaï.' },
+          { id: 'BLG-6', tag: 'Conseils Visa', readMin: 3, img: './assets/site/places/egypt.webp', relatedSlug: 'services', published: true, title: 'Passeport ≥ 6 mois & dossier bancaire IGOC : checklist avant départ', summary: 'Évitez les refus de visa et préparez vos justificatifs de voyage en toute conformité.', content: 'La plupart des destinations internationales exigent un passeport valide au moins 6 mois après la date de retour. Vérifiez l’orthographe exacte du nom sur vos billets et conservez vos reçus officiels Travelino (BVG, FCT, VCH, BLT) accessibles dans votre Espace Voyageur.' }
         ];
       }
+      ensureMarketingPixelsDefaults();
       return ws;
     }
 
     function openSiteContentEditorModal() {
+      state.activeModule = 'website';
+      state.websiteAdminTab = 'content';
+      closeModal();
+      renderApp();
+    }
+
+    function resolvePackIncludedVars(p) {
+      const defFl = (typeof getEffectiveDepartureFlight === 'function') ? getEffectiveDepartureFlight(p, null) : null;
+      const depCode = defFl?.aller?.from || 'CMN';
+      const arrCode = defFl?.aller?.to || (p.dest || 'IST');
+      const cityFromMap = { CMN: 'Casablanca', RBA: 'Rabat', AGA: 'Agadir', RAK: 'Marrakech', TNG: 'Tanger', FEZ: 'Fès' };
+      const cityDep = cityFromMap[depCode] || depCode;
+      const airline = defFl?.aller?.airline || (p.name && /AIR ARABIA/i.test(p.name) ? 'Air Arabia' : (/NOUVELAIR/i.test(p.name||'') ? 'Nouvelair' : (/EMIRATES/i.test(p.name||'') ? 'Emirates' : (/TURKISH/i.test(p.name||'') ? 'Turkish Airlines' : (/SAUDIA/i.test(p.name||'') ? 'Saudia' : (/FLYNAS/i.test(p.name||'') ? 'Flynas' : 'Royal Air Maroc'))))));
+      const routeAR = `${depCode} - ${arrCode} - ${depCode}`;
+      const bagStr = (typeof formatBaggageSummary === 'function' && typeof getDepartureBaggageObj === 'function')
+        ? formatBaggageSummary(getDepartureBaggageObj(p, null))
+        : (p.baggage || '23 KG + 10 KG Cabine');
+      const rawLines = Array.isArray(p.included) && p.included.length
+        ? p.included
+        : [
+            "BILLET d'avion A/R DÉPART {{VILLE_DEPART}} {{ROUTE_AR}} AVEC {{COMPAGNIE}}",
+            "BAGAGE {{BAGAGES}}",
+            "Transferts Aéroport / Hôtel / Aéroport",
+            "Assistance francophone & arabophone sur place"
+          ];
+      return rawLines.slice(0, 12).map(ln => String(ln || '')
+        .replace(/\{\{VILLE_DEPART\}\}/g, cityDep)
+        .replace(/\{\{ROUTE_AR\}\}/g, routeAR)
+        .replace(/\{\{COMPAGNIE\}\}/g, airline)
+        .replace(/\{\{BAGAGES\}\}/g, bagStr)
+      );
+    }
+
+    function computePackPublicAvailability(p, depDateStr) {
       const ws = ensureWebsiteSyncContentDefaults();
-      openModal('Contenu Éditorial — Site Web (site.html)', `
-        <div class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div><label class="text-[10px] font-bold text-slate-500 block">Voyageurs</label><input id="wsStTrav" value="${escapeHtml(ws.stats.travelers)}" class="crm-input w-full bg-white font-bold" /></div>
-            <div><label class="text-[10px] font-bold text-slate-500 block">Voyages</label><input id="wsStTrips" value="${escapeHtml(ws.stats.trips)}" class="crm-input w-full bg-white font-bold" /></div>
-            <div><label class="text-[10px] font-bold text-slate-500 block">Note Google</label><input id="wsStRate" value="${escapeHtml(ws.stats.rating)}" class="crm-input w-full bg-white font-bold" /></div>
-            <div><label class="text-[10px] font-bold text-slate-500 block">Villes</label><input id="wsStCities" value="${escapeHtml(ws.stats.cities)}" class="crm-input w-full bg-white font-bold" /></div>
-          </div>
-          <div>
-            <label class="text-[10px] font-bold text-slate-500 block mb-1">URL Webhook / API Externe (optionnel — pour réception leads multi-appareils)</label>
-            <input id="wsWebhookUrl" value="${escapeHtml(ws.webhookUrl || '')}" placeholder="https://hook.eu1.make.com/... ou endpoint API" class="crm-input w-full bg-white font-mono text-[11px]" />
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-            <div class="font-extrabold text-slate-800">Avis Google 5★ affichés (${ws.reviews.length})</div>
-            ${ws.reviews.map((rv, i) => `
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
-                <input id="wsRvName_${i}" value="${escapeHtml(rv.name)}" class="crm-input sm:col-span-3 py-1 bg-white font-bold" />
-                <input id="wsRvTrip_${i}" value="${escapeHtml(rv.trip||'')}" class="crm-input sm:col-span-2 py-1 bg-white" />
-                <input id="wsRvTxt_${i}" value="${escapeHtml(rv.text)}" class="crm-input sm:col-span-7 py-1 bg-white" />
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `, `<button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button><button type="button" onclick="const ws=ensureWebsiteSyncContentDefaults(); ws.stats={travelers:document.getElementById('wsStTrav').value,trips:document.getElementById('wsStTrips').value,rating:document.getElementById('wsStRate').value,cities:document.getElementById('wsStCities').value}; ws.webhookUrl=document.getElementById('wsWebhookUrl').value.trim(); ws.reviews.forEach((rv,i)=>{rv.name=document.getElementById('wsRvName_'+i).value; rv.trip=document.getElementById('wsRvTrip_'+i).value; rv.text=document.getElementById('wsRvTxt_'+i).value;}); syncPublicSiteStorage(); flushCrmStateNow(); closeModal(); showToast('Contenu du site web mis à jour et synchronisé','success'); renderApp();" class="btn-primary">Enregistrer &amp; Synchroniser</button>`);
+      const blocks = (state.seatBlocks || []).filter(b => b && b.pack === p.name && (!depDateStr || b.depart === depDateStr));
+      const bookedResPax = (state.reservations || []).filter(r => !isResCancelled(r) && r.pack === p.name && (!depDateStr || r.depart === depDateStr))
+        .reduce((a, r) => a + Math.max(1, (r.travelers || []).length), 0);
+      const heldB2bPax = (ws.b2bOptions || []).filter(o => o && o.status === 'Active' && o.packName === p.name && (!depDateStr || o.depart === depDateStr) && Date.now() < Number(o.expiresAtTs || 0))
+        .reduce((a, o) => a + (Number(o.seats) || 0), 0);
+      let totalSeats = blocks.length ? blocks.reduce((a, b) => a + (Number(b.totalSeats) || 0), 0) : (Number(ws.publishedPacks?.[p.name]?.seatsLeft) || 14);
+      let remaining = blocks.length ? Math.max(0, totalSeats - bookedResPax - heldB2bPax) : Math.max(0, totalSeats - heldB2bPax);
+      const isAir = p.cat !== 'Packs Nationaux' || (p.nationalTransport?.transportType === 'vol_domestique' || p.nationalTransport?.transportType === 'combine');
+      let cutoffJ9 = false;
+      if (isAir && ws.enforceCutoffJ9 !== false && depDateStr && /^\d{2}\/\d{2}\/\d{4}$/.test(depDateStr)) {
+        const [dd, mm, yy] = depDateStr.split('/').map(Number);
+        const depDt = new Date(yy, mm - 1, dd);
+        const diffDays = (depDt.getTime() - Date.now()) / 86400000;
+        if (diffDays >= -1 && diffDays < 9) cutoffJ9 = true;
+      }
+      if (cutoffJ9) return { seatsTotal: totalSeats, seatsLeft: 0, cutoffJ9: true, availStatus: 'Complet' };
+      const availStatus = remaining <= 0 ? 'Complet' : (remaining <= 5 ? 'Dernières places' : 'Disponible');
+      return { seatsTotal: totalSeats, seatsLeft: remaining, cutoffJ9: false, availStatus };
     }
 
     function buildPublicSitePayload() {
       const ws = ensureWebsiteSyncContentDefaults();
+      const mp = ensureMarketingPixelsDefaults();
       const packs = (state.packs || []).filter(p => p && p.status !== 'Brouillon' && p.publishedOnSite !== false).map(p => {
         const wsCfg = (ws.publishedPacks && ws.publishedPacks[p.name]) || {};
+        const exp = (typeof ensurePackExploitationFields === 'function' ? (ensurePackExploitationFields(p) || p) : p) || { exploitationType: 'propre', openToB2B: true, b2bCommMode: 'fixed', b2bCommValue: 300 };
         const hotels = (p.hotelGrid || []).map(h => {
           const mealShort = typeof formatMealShort === 'function' ? formatMealShort(h.meals !== undefined ? h.meals : h.board) : (h.board || 'PDJ');
           const mealFull = typeof formatMealArray === 'function' ? formatMealArray(h.meals !== undefined ? h.meals : h.board) : (h.board || 'Petit-déj.');
+          const hCat = (state.hotelsCatalog || []).find(hc => hc && String(hc.name || '').toUpperCase() === String(h.name || '').toUpperCase()) || {};
           return {
             name: h.name || 'Hôtel',
-            stars: h.stars || '',
+            city: h.city || hCat.city || '',
+            stars: h.stars || hCat.stars || '',
             mealShort,
             mealFull,
+            distanceHaramMeters: Number(h.distanceHaramMeters || hCat.distanceHaramMeters || 0),
+            walkMinutes: Number(h.walkMinutes || hCat.walkMinutes || 0),
+            metroInfo: h.metroInfo || hCat.metroInfo || '',
             single: Number(h.single) || 0,
             double: Number(h.double) || 0,
             triple: Number(h.triple) || 0,
             quad: Number(h.quad) || 0,
+            quint: Number(h.quint) || 0,
             enf4_11: Number(h.enf4_11 ?? h.enf411) || 0,
             enf2_4: Number(h.enf2_4 ?? h.enf24) || 0,
             bebe: Number(h.bebe) || 0
           };
         });
         const minDouble = hotels.length
-          ? Math.min(...hotels.map(h => h.double || h.single || 999999))
+          ? Math.min(...hotels.map(h => h.double || h.quad || h.single || 999999))
           : (p.cat === 'Packs Nationaux' && p.nationalTransport?.departureGroups?.length
             ? Math.min(...p.nationalTransport.departureGroups.map(g => Number(g.priceDouble) || 999999))
             : parseInt(String(p.price || '0').replace(/[^0-9]/g, ''), 10) || 0);
-        const excs = (p.excursions || []).slice(0, 12).map((e, i) => ({
+        const excs = (p.excursions || []).slice(0, 14).map((e, i) => ({
           id: 'ex_' + p.id + '_' + i,
           name: String(e.name || e).trim(),
           price: Number(e.salePrice ?? e.price) || 0
         }));
-        const forfaits = (p.excursionForfaits || []).slice(0, 6).map((ff, i) => ({
+        const forfaits = (p.excursionForfaits || []).slice(0, 8).map((ff, i) => ({
           id: ff.id || ('ff_' + p.id + '_' + i),
           title: ff.title || ff.name || 'Forfait excursions',
           items: Array.isArray(ff.items) ? ff.items : [],
@@ -18516,58 +18667,165 @@
               return { id: g.id, name: g.name, mode: g.mode, capacity: cap, seatsLeft: Math.max(0, cap - st.total), pickupCities: g.pickupCities || [], priceDouble: Number(g.priceDouble) || 0, priceSingle: Number(g.priceSingle) || 0, priceChild: Number(g.priceChild) || 0 };
             })
           : [];
+        const depRows = (p.departures || []).slice(0, 20).map(d => {
+          const av = computePackPublicAvailability(p, d.depart);
+          return {
+            depart: d.depart,
+            retour: d.retour || '',
+            nights: d.nights || p.durationNights || 7,
+            statut: av.availStatus,
+            cutoffJ9: av.cutoffJ9,
+            seatsLeft: av.seatsLeft,
+            label: d.label || '',
+            airline: d.airline || '',
+            priceOns: Number(d.priceOns) || 0,
+            priceAsiyan: Number(d.priceAsiyan) || 0
+          };
+        });
+        const nmU = String(p.name || '').toUpperCase();
+        let slug = wsCfg.slug || slugifyTravelino(p.name);
+        let displayMode = wsCfg.displayMode || (p.cat === 'Packs Nationaux' ? 'national-zones' : (p.dest === 'IST' ? 'hotel-tabs' : (p.dest === 'OMR' || nmU.includes('OMRA') ? 'omra-date-tabs' : 'date-tabs')));
+        let imgWebp = String(p.siteImage || wsCfg.siteImage || '').replace(/\.jpg$/i, '.webp');
+        if (!imgWebp) {
+          if (nmU.includes('ISTANBUL') || p.dest === 'IST') imgWebp = './assets/site/places/istanbul2.webp';
+          else if (nmU.includes('DUBAI') || p.dest === 'DXB') imgWebp = './assets/site/places/dubai.webp';
+          else if (nmU.includes('OMRA') || p.dest === 'OMR') imgWebp = './assets/site/hero_omra.webp';
+          else if (nmU.includes('TUNIS') || p.dest === 'TUN') imgWebp = './assets/site/hero_tunisie.webp';
+          else if (nmU.includes('BALI') || nmU.includes('KUALA')) imgWebp = './assets/site/places/bali.webp';
+          else if (nmU.includes('MERZOUGA') || p.dest === 'MRZ') imgWebp = './assets/site/places/merzouga.webp';
+          else if (p.cat === 'Packs Nationaux') imgWebp = './assets/site/places/nord.webp';
+          else imgWebp = './assets/site/places/istanbul2.webp';
+        }
+        const avTop = computePackPublicAvailability(p, depRows[0]?.depart || '');
         return {
           id: p.id,
+          slug,
           name: p.name,
           cat: p.cat || 'Packs Internationaux',
           dest: p.dest || 'IST',
-          siteImage: p.siteImage || wsCfg.siteImage || '',
+          displayMode,
+          siteImage: imgWebp,
+          reelEnabled: wsCfg.reelEnabled !== false && ws.reelsEnabled !== false,
+          sliderOrder: Number(wsCfg.sliderOrder) || 99,
           durationNights: Number(p.durationNights) || 7,
           priceNum: minDouble < 999999 ? minDouble : 0,
-          departures: (p.departures || []).slice(0, 20).map(d => ({ depart: d.depart, retour: d.retour || '', nights: d.nights || p.durationNights || 7, statut: d.statut || '', label: d.label || '', airline: d.airline || '', priceOns: Number(d.priceOns) || 0, priceAsiyan: Number(d.priceAsiyan) || 0 })),
+          b2bOpen: exp.openToB2B !== false && exp.exploitationType !== 'revente',
+          b2bCommMode: exp.b2bCommMode || 'fixed',
+          b2bCommValue: Number(exp.b2bCommValue) || 300,
+          departures: depRows,
           cities: (p.cities || []).map(c => ({ city: c.city, nights: Number(c.nights) || 0, stayType: c.stayType || 'nuitee' })),
           hotels,
           excursions: excs,
           excursionForfaits: forfaits,
-          included: (p.included || []).slice(0, 10),
+          includedResolved: resolvePackIncludedVars(p),
           excluded: (p.excluded || []).slice(0, 8),
           itinerary: (p.itinerary || []).slice(0, 15).map(it => ({ day: it.day || '', badge: it.badge || '', title: it.title || '', titleAr: it.titleAr || '', desc: it.desc || '', descAr: it.descAr || '' })),
           nationalGroups: natGroups,
           promo: wsCfg.promo || '',
-          seatsLeft: Number(wsCfg.seatsLeft) || 8
+          seatsLeft: avTop.seatsLeft,
+          availStatus: avTop.availStatus,
+          cutoffJ9: avTop.cutoffJ9
         };
       });
-      const visas = (ws.publishVisasB2C !== false) ? (state.refVisaCatalog || []).map(v => ({
-        id: v.id,
-        dest: v.dest || '',
-        country: v.country || '',
-        autoName: typeof getVisaAutoName === 'function' ? getVisaAutoName(v) : (v.type || v.id),
-        type: v.type || '',
-        b2c: Number(v.b2c) || 0,
-        delay: v.delay || '3 - 5 jours',
-        centre: v.centre || 'En ligne / Agence',
-        docs: Array.isArray(v.docs) ? v.docs : ['Passeport valide ≥ 6 mois', 'Photo biométrique']
-      })) : [];
-      // Sanitized CNDP-safe reservation tracking snapshot (NO passport, NO full phone, NO buy prices!)
-      const tracking = (state.reservations || []).slice(0, 150).map(r => {
+
+      const visas = (ws.publishVisasB2C !== false && ws.publishedServices?.visas_b2c?.active !== false) ? (state.refVisaCatalog || []).map(v => {
+        const autoNm = typeof getVisaAutoName === 'function' ? getVisaAutoName(v) : (v.type || v.id);
+        return {
+          id: v.id,
+          dest: v.dest || '',
+          country: v.country || '',
+          autoName: autoNm,
+          cleanLabel: stripVisaCountryPrefix(autoNm, v.country, v.dest),
+          type: v.type || '',
+          b2c: Number(v.b2c) || 0,
+          delay: v.delay || '3 - 5 jours',
+          centre: v.centre || 'En ligne / Agence',
+          docs: Array.isArray(v.docs) ? v.docs : ['Passeport valide ≥ 6 mois', 'Photo biométrique']
+        };
+      }) : [];
+
+      const servicesCatalog = {
+        config: ws.publishedServices,
+        airlines: (state.refAirlines || []).slice(0, 20).map(a => ({ code: a.code || '', name: a.name || a })),
+        airports: (state.refAirports || []).slice(0, 24).map(a => ({ code: a.code || '', city: a.city || '', name: a.name || '' })),
+        hotelsCarte: (state.hotelsCatalog || []).filter(h => h && h.name).slice(0, 18).map(h => ({
+          id: h.id, name: h.name, city: h.city || '', country: h.country || '', stars: h.stars || '4*',
+          meal: h.board || 'PDJ', fromPrice: Number(h.publicPrice || h.double || h.rate || 750) || 750
+        })),
+        excursions: (state.refExcursions || []).slice(0, 16).map(e => ({
+          id: e.id, dest: e.dest || '', city: e.city || '', duration: e.duration || 'Journée',
+          name: e.name || '', details: e.details || '', salePrice: Number(e.salePrice || e.price) || 0
+        })),
+        fitServiceTypes: Array.isArray(state.refFitServiceTypes) ? state.refFitServiceTypes : [],
+        addons: (state.fraisSuppCatalog || []).slice(0, 10).map(a => ({
+          id: a.id || a.label, label: a.label || a.name || 'Option', price: Number(a.price || a.unitPrice || a.defaultPrice) || 250
+        }))
+      };
+
+      // Sanitized CNDP-safe Traveler Portal snapshot (ZERO full passport, ZERO full phone, ZERO buy prices!)
+      const tracking = (state.reservations || []).slice(0, 180).map(r => {
         const f = computeResFinances(r);
-        const digits = String(r.phone || '').replace(/[^0-9]/g, '');
+        const cl = (state.clients || []).find(c => String(c.name || '').toUpperCase() === String(r.client || '').toUpperCase());
+        const digits = String(r.phone || cl?.phone || '').replace(/[^0-9]/g, '');
+        const passClean = String(cl?.passport || cl?.doc || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
         const nameParts = String(r.client || '').trim().split(/\s+/);
         const initials = nameParts.map(x => x ? (x[0] + '***') : '').join(' ');
-        const payLabel = isResCancelled(r) ? 'Annulé' : (f.reste === 0 ? 'Soldé' : (f.paye > 0 ? 'Acompte reçu' : 'En attente de règlement'));
+        const payLabel = isResCancelled(r) ? 'Annulé' : (f.reste === 0 ? 'Soldé' : (f.paye > 0 ? 'Avance reçue' : 'En attente de règlement'));
+        const cltCode = typeof getResCltFolder === 'function' ? getResCltFolder(r) : r.id;
+        const settled = !isResCancelled(r) && f.reste === 0;
         return {
           id: r.id,
+          cltCode: String(cltCode || r.id).replace(/\s+/g, ' ').trim(),
+          cltCompact: String(cltCode || r.id).replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
           phoneLast4: digits.slice(-4),
+          passportLast4: passClean.length >= 4 ? passClean.slice(-4) : '',
           clientMasked: initials,
           pack: r.pack,
+          hotel: r.hotel || '',
+          vol: r.vol || '',
           depart: r.depart || '',
           retour: r.retour || '',
           pax: Math.max(1, (r.travelers || []).length || 1),
           status: r.status || 'Confirmé',
           payLabel,
-          docsReady: Boolean(r.bvg && r.bvg !== '-')
+          totalMad: Number(f.target) || 0,
+          paidMad: Number(f.paye) || 0,
+          resteMad: Number(f.reste) || 0,
+          docs: {
+            BVG: true,
+            PLN: true,
+            VCH: settled && Boolean(r.hotel),
+            BLT: settled && (r.billet === 'Émis' || Boolean(r.vol)),
+            FCT: settled && Boolean(r.facture && r.facture !== '-')
+          },
+          docsReady: settled || Boolean(r.bvg && r.bvg !== '-')
         };
       });
+
+      const b2bPartners = (state.agences || []).filter(a => a && a.isRevendeur).slice(0, 120).map(a => ({
+        id: a.id,
+        name: a.name || '',
+        city: a.city || '',
+        emailLower: String(a.email || '').trim().toLowerCase(),
+        iceLast6: String(a.ice || '').replace(/[^0-9]/g, '').slice(-6)
+      }));
+
+      // Public pixels config ONLY — zero secret tokens exposed!
+      const publicPixels = {
+        metaPixelId: mp.metaPixelActive ? (mp.metaPixelId || '') : '',
+        metaCapiEndpoint: (mp.metaCapiActive && mp.metaCapiEndpoint) ? mp.metaCapiEndpoint : '',
+        metaCapiTestCode: (mp.metaCapiActive && mp.metaCapiTestCode) ? mp.metaCapiTestCode : '',
+        tiktokPixelId: mp.tiktokActive ? (mp.tiktokPixelId || '') : '',
+        snapPixelId: mp.snapActive ? (mp.snapPixelId || '') : '',
+        gtmId: mp.gtmActive ? (mp.gtmId || '') : '',
+        ga4Id: mp.ga4Active ? (mp.ga4Id || '') : '',
+        gadsId: mp.gadsActive ? (mp.gadsId || '') : '',
+        gadsConvLabel: mp.gadsActive ? (mp.gadsConvLabel || '') : '',
+        customScripts: (mp.customScripts || []).filter(cs => cs && cs.active && cs.code)
+      };
+
+      const reviews5Star = (ws.reviews || []).filter(rv => rv && Number(rv.rating ?? 5) === 5);
+
       return {
         syncedAt: new Date().toISOString(),
         syncedLabel: getTodayFr() + ' ' + new Date().toTimeString().slice(0, 5),
@@ -18578,25 +18836,35 @@
           ice: '003502262000055',
           emailB2b: 'b2b@travelino.ma',
           emailContact: 'contact@travelino.ma',
-          phones: ['+212 661 90 54 96', '+212 661 53 76 78', '+212 661 43 35 85', '+212 661 43 87 98', '+212 600 90 01 01'],
+          fixeAgadir: '0528 22 53 98',
+          phones: ['0661 90 54 96', '0661 53 76 78', '0661 43 35 85', '0661 43 87 98', '0600 90 01 01'],
           branches: [
-            { city: 'Agadir', address: 'Rue El Maader, Imm Lkheir, 2ème étage, Bureau 13, Cité Salam, Agadir 80026' },
-            { city: 'Casablanca', address: '96 Boulevard Anfa, Bureau 93, Casablanca' }
+            { city: 'Agadir', role: 'Siège Social', address: 'Rue El Maader, Imm Lkheir, 2e étage, Bur. 13, Cité Salam, Agadir', fix: '0528 22 53 98', rating: '4.9/5' },
+            { city: 'Casablanca', role: 'Succursale', address: "96 Bd Anfa, Rés. Printemps d'Anfa, 9e étage, Bur. 93, Casablanca", fix: '0661 43 35 85', rating: '4.9/5' }
           ]
         },
         siteConfig: {
-          heroTitle: ws.heroTitle || 'Voyagez avec une agence transparente, connectée et humaine',
-          heroSubtitle: ws.heroSubtitle || 'Séjours organisés, Omra 1448H, circuits Maroc et visas express — tarifs réels et disponibilités synchronisées en direct.',
+          reelsEnabled: ws.reelsEnabled !== false,
           publishVisasB2C: ws.publishVisasB2C !== false,
-          webhookUrl: ws.webhookUrl || ''
+          enforceCutoffJ9: ws.enforceCutoffJ9 !== false,
+          cmiConfig: ws.cmiConfig,
+          cloudProvider: ws.cloudConfig?.provider || 'local_hybrid',
+          supabaseUrl: ws.cloudConfig?.supabaseUrl || '',
+          supabaseAnonKey: ws.cloudConfig?.supabaseAnonKey || '',
+          webhookUrl: ws.cloudConfig?.webhookUrl || ws.webhookUrl || ''
         },
         heroSlides: ws.heroSlides,
         stats: ws.stats,
-        reviews: ws.reviews,
-        blogPosts: ws.blogPosts,
+        reviews: reviews5Star,
+        stories: (ws.stories || []).filter(st => st && st.active !== false),
+        blogPosts: (ws.blogPosts || []).filter(bp => bp && bp.published !== false),
         packs,
         visas,
-        tracking
+        servicesCatalog,
+        tracking,
+        b2bPartners,
+        b2bOptionsCount: (ws.b2bOptions || []).filter(o => o.status === 'Active' && Date.now() < Number(o.expiresAtTs || 0)).length,
+        pixels: publicPixels
       };
     }
 
@@ -18605,37 +18873,106 @@
         const payload = buildPublicSitePayload();
         localStorage.setItem(PUBLIC_SITE_SYNC_KEY, JSON.stringify(payload));
         if (state.websiteSync) state.websiteSync.lastSync = payload.syncedLabel;
+        if (_travelinoBc) _travelinoBc.postMessage({ type: 'CATALOG_SYNCED', syncedAt: payload.syncedAt });
         return payload;
       } catch (e) {
         return null;
       }
     }
 
+    function ingestPixelEventsFromStorage(silent = true) {
+      try {
+        const raw = localStorage.getItem(PUBLIC_SITE_PIXEL_LOG_KEY);
+        if (!raw) return 0;
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr) || !arr.length) return 0;
+        const mp = ensureMarketingPixelsDefaults();
+        const existingIds = new Set((mp.eventLog || []).map(x => x.eventId));
+        let added = 0;
+        arr.forEach(ev => {
+          if (!ev || !ev.eventId || existingIds.has(ev.eventId)) return;
+          mp.eventLog.unshift(ev);
+          existingIds.add(ev.eventId);
+          added++;
+        });
+        if (mp.eventLog.length > 250) mp.eventLog = mp.eventLog.slice(0, 250);
+        if (added > 0 && !silent && typeof renderApp === 'function' && state.activeModule === 'website') renderApp();
+        return added;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function assignWebLeadBranchAndAgent(item) {
+      const ws = ensureWebsiteSyncContentDefaults();
+      const hay = `${item.departZone || ''} ${item.city || ''} ${item.sourcePage || ''} ${item.note || ''}`.toUpperCase();
+      let branch = 'Casablanca';
+      if (/AGADIR|INZGANE|MARRAKECH|SUD|DAKHLA|TAROUDANT|ESSAOUIRA/.test(hay)) branch = 'Agadir';
+      else if (/CASA|RABAT|MOHAMMEDIA|TANGER|TETOUAN|FES|MEKNES|NORD|AXE/.test(hay)) branch = 'Casablanca';
+      else {
+        ws._rrBranchIdx = ((Number(ws._rrBranchIdx) || 0) + 1) % 2;
+        branch = ws._rrBranchIdx === 0 ? 'Agadir' : 'Casablanca';
+      }
+      const activeUsers = (state.users || []).filter(u => u && u.active !== false && u.role !== 'Terrain (0 Prix)' && u.role !== 'Accès Limité / Lecture seule');
+      const branchPool = activeUsers.filter(u => String(u.branch || '').toUpperCase().includes(branch.toUpperCase()));
+      const pool = branchPool.length ? branchPool : (activeUsers.length ? activeUsers : [{ name: 'AMINA NADOUI' }]);
+      ws._rrAgentIdx = ((Number(ws._rrAgentIdx) || 0) + 1) % pool.length;
+      const agent = pool[ws._rrAgentIdx].name || 'AMINA NADOUI';
+      return { branch, agent };
+    }
+
+    function isLeadSlaBreached(l) {
+      if (!l || l.stage !== 'Nouveau' || l.convertedResId) return false;
+      const dl = Number(l.slaDeadlineTs || 0);
+      return dl > 0 && Date.now() > dl;
+    }
+
+    function validateLeadWireReceiptToPayment(leadId) {
+      const l = (state.leads || []).find(x => String(x.id) === String(leadId));
+      if (!l || !l.wireReceipt) return showToast('Aucun reçu de virement attaché à ce lead.', 'warn');
+      l.wireReceipt.status = 'Validé comptablement';
+      if (l.convertedResId) {
+        const pay = (state.paiements || []).find(p => p.res === l.convertedResId && /reçu virement web/i.test(String(p.detail || '')));
+        if (pay) { pay.validated = true; pay.encaisse = true; pay.status = 'Validé en compte'; }
+      }
+      saveCrmState();
+      showToast(`Reçu de virement validé pour ${l.name}`, 'success');
+      renderApp();
+    }
+
     function ingestPendingSiteLeads(silent = false) {
       try {
+        ingestPixelEventsFromStorage(true);
         const raw = localStorage.getItem(PUBLIC_SITE_LEADS_KEY);
         if (!raw) return 0;
         const queue = JSON.parse(raw);
         if (!Array.isArray(queue) || !queue.length) return 0;
         if (!Array.isArray(state.leads)) state.leads = [];
-        if (!state.websiteSync) state.websiteSync = { domain: './site.html', incomingLeads: [], publishedPacks: {} };
-        if (!Array.isArray(state.websiteSync.incomingLeads)) state.websiteSync.incomingLeads = [];
+        const ws = ensureWebsiteSyncContentDefaults();
         let added = 0;
         queue.forEach(item => {
           if (!item || item.imported) return;
           item.imported = true;
+          const nowTs = Date.now();
           const nowLbl = getTodayFr() + ' ' + new Date().toTimeString().slice(0, 5);
           const nextId = Math.max(100, ...state.leads.map(l => Number(l.id) || 0)) + 1;
           const leadRef = 'LD-WEB-' + String(nextId).slice(-4);
-          state.leads.unshift({
+          const routing = assignWebLeadBranchAndAgent(item);
+          const attr = item.attribution || {};
+          const leadKind = item.leadKind || 'reservation';
+          const leadObj = {
             id: nextId,
             ref: leadRef,
+            leadKind,
             createdAt: item.date || nowLbl,
+            createdAtTs: nowTs,
+            slaDeadlineTs: nowTs + (Number(ws.slaMinutes) || 15) * 60000,
+            assignedBranch: routing.branch,
             name: String(item.name || 'CLIENT WEB').toUpperCase(),
             phone: String(item.phone || '—'),
             email: String(item.email || ''),
-            source: 'Site Web',
-            webOrigin: item.sourcePage || 'travelino.site (site.html)',
+            source: leadKind === 'b2b_option' ? 'B2B Web' : (attr.utm_source ? `Site Web (${attr.utm_source})` : 'Site Web'),
+            webOrigin: item.sourcePage || 'travelino.site',
             serviceType: item.serviceType || 'Pack Voyage',
             pack: item.offer || '',
             depart: item.depart || '',
@@ -18645,31 +18982,80 @@
             enf24: Number(item.enf24 || 0),
             bebes: Number(item.bebes || 0),
             pax: Number(item.pax || 1),
+            roomsBreakdown: item.roomsBreakdown || [],
+            recommendedRoomConfig: item.recommendedRoomConfig || '',
+            selectedAddons: item.selectedAddons || [],
+            paymentMethod: item.paymentMethod || 'agence',
+            wireReceipt: item.wireReceipt || null,
             budgetEstime: Number(item.budgetEstime || 0),
+            utm_source: attr.utm_source || '',
+            utm_medium: attr.utm_medium || '',
+            utm_campaign: attr.utm_campaign || '',
+            utm_content: attr.utm_content || '',
+            fbclid: attr.fbclid || '',
+            gclid: attr.gclid || '',
+            ttclid: attr.ttclid || '',
+            referrer: attr.referrer || '',
+            eventId: item.eventId || '',
             stage: 'Nouveau',
             lossReason: '',
-            agent: (state.users && state.users[0]?.name) || 'AMINA NADOUI',
+            agent: routing.agent,
             nextRelance: nowLbl,
-            note: item.note || 'Demande reçue depuis le Site Web synchronisé (site.html).',
+            note: item.note || 'Demande reçue depuis le Site Web synchronisé (travelino.site).',
             convertedResId: null,
-            history: [{ time: nowLbl, by: 'Sync Site Web', text: `Lead reçu en direct : ${item.serviceType || 'Pack'} — ${item.offer || ''}` }]
-          });
-          state.websiteSync.incomingLeads.unshift({
-            id: item.id || ('WEB-' + Date.now().toString().slice(-4)),
+            history: [{ time: nowLbl, by: 'Sync Site Web', text: `Lead [${leadKind}] routé vers ${routing.branch} (${routing.agent})${attr.utm_campaign ? ' · Campagne: ' + attr.utm_campaign : ''}${item.wireReceipt ? ' · Reçu virement: En attente de validation comptable' : ''}` }]
+          };
+          state.leads.unshift(leadObj);
+          ws.incomingLeads.unshift({
+            id: leadRef,
+            leadId: nextId,
+            leadKind,
             date: item.date || nowLbl,
-            name: String(item.name || 'CLIENT WEB').toUpperCase(),
-            phone: String(item.phone || '—'),
-            sourcePage: item.sourcePage || 'site.html',
-            offer: item.offer || item.serviceType || 'Demande',
-            pax: Number(item.pax || 1),
+            createdAtTs: nowTs,
+            slaDeadlineTs: leadObj.slaDeadlineTs,
+            assignedBranch: routing.branch,
+            agent: routing.agent,
+            name: leadObj.name,
+            phone: leadObj.phone,
+            sourcePage: leadObj.webOrigin,
+            offer: leadObj.pack || leadObj.serviceType,
+            pax: leadObj.pax,
+            budgetEstime: leadObj.budgetEstime,
+            utm_source: leadObj.utm_source,
+            utm_campaign: leadObj.utm_campaign,
+            wireReceiptStatus: leadObj.wireReceipt ? leadObj.wireReceipt.status : '',
             status: 'Importé CRM'
           });
+          if (leadKind === 'b2b_option') {
+            ws.b2bOptions.unshift({
+              id: 'OPT-' + String(nextId).slice(-4),
+              agencyName: item.agencyName || leadObj.name,
+              agencyIce: item.agencyIce || '',
+              packName: leadObj.pack,
+              depart: leadObj.depart,
+              seats: leadObj.pax,
+              netAmount: leadObj.budgetEstime,
+              expiresAtTs: nowTs + 86400000,
+              createdAt: nowLbl,
+              status: 'Active'
+            });
+          } else if (leadKind === 'waitlist') {
+            ws.waitlist.unshift({
+              id: 'WL-' + String(nextId).slice(-4),
+              name: leadObj.name,
+              phone: leadObj.phone,
+              packName: leadObj.pack,
+              depart: leadObj.depart,
+              pax: leadObj.pax,
+              createdAt: nowLbl
+            });
+          }
           added++;
         });
         if (added > 0) {
           localStorage.setItem(PUBLIC_SITE_LEADS_KEY, JSON.stringify(queue));
-          if (!silent) showToast(`${added} nouveau(x) lead(s) reçu(s) en direct du Site Web !`, 'success');
-          logAudit(`Sync Site Web : ${added} lead(s) importé(s) dans le pipeline Devis & Leads`);
+          if (!silent) showToast(`${added} nouveau(x) lead(s) Web routé(s) (SLA 15 min actif) !`, 'success');
+          logAudit(`Sync Site Web : ${added} lead(s) importé(s) avec attribution UTM & routage succursale`);
           if (typeof flushCrmStateNow === 'function') flushCrmStateNow();
           if (typeof renderApp === 'function') renderApp();
         }
@@ -18680,9 +19066,8 @@
     }
 
     window.addEventListener('storage', (e) => {
-      if (e.key === PUBLIC_SITE_LEADS_KEY) {
-        ingestPendingSiteLeads(false);
-      }
+      if (e.key === PUBLIC_SITE_LEADS_KEY) ingestPendingSiteLeads(false);
+      if (e.key === PUBLIC_SITE_PIXEL_LOG_KEY) ingestPixelEventsFromStorage(false);
     });
 
         function flushCrmStateNow() {
@@ -25579,89 +25964,375 @@ function doPost(e) {
     }
 
     function renderParamWebsiteTab() {
-      const ws = state.websiteSync || { domain: './site.html', lastSync: '—', publishVisasB2C: true, publishedPacks: {}, incomingLeads: [] };
+      return renderWebsiteAdminBody(true);
+    }
+
+    function renderWebsiteAdminModule() {
+      const ws = ensureWebsiteSyncContentDefaults();
+      const pubCount = (state.packs || []).filter(p => p && p.publishedOnSite !== false && p.status !== 'Brouillon').length;
+      return `
+        ${renderModuleHeader('Site Web & Pixels', '/website', `
+          <a href="./site.html" target="_blank" class="btn-secondary text-xs border-sky-300 text-sky-900 bg-sky-50 font-bold"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ouvrir travelino.site</a>
+          <button type="button" onclick="const n=ingestPendingSiteLeads(true); syncPublicSiteStorage(); saveCrmState(); showToast('Sync terminée ('+ ${pubCount} +' packs'+(n?', +'+n+' lead(s)':'')+')','success'); renderApp()" class="btn-primary text-xs"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Forcer Sync Live</button>
+        `)}
+        ${renderWebsiteAdminBody(false)}
+      `;
+    }
+
+    function addCustomPixelScript() {
+      const mp = ensureMarketingPixelsDefaults();
+      const name = (document.getElementById('pxCustName')?.value || '').trim();
+      const placement = document.getElementById('pxCustPlace')?.value || 'head';
+      const code = (document.getElementById('pxCustCode')?.value || '').trim();
+      if (!name || !code) return showToast('Nom et code du script requis', 'warn');
+      mp.customScripts.push({ id: 'PX-' + Date.now(), name, placement, code, active: true });
+      syncPublicSiteStorage(); saveCrmState();
+      showToast(`Script "${name}" ajouté et synchronisé`, 'success');
+      renderApp();
+    }
+
+    function fireTestPixelEvent() {
+      const mp = ensureMarketingPixelsDefaults();
+      const evt = {
+        eventId: 'evt_test_' + Date.now(),
+        eventName: 'ViewContent',
+        value: 8050,
+        currency: 'MAD',
+        content_name: 'TEST — ISTANBUL RAM',
+        content_category: 'Packs Internationaux',
+        source: 'CRM Test Console',
+        time: getNowFr(),
+        channels: [
+          mp.metaPixelActive && mp.metaPixelId ? 'Meta Pixel' : null,
+          mp.metaCapiActive && mp.metaCapiEndpoint ? 'Meta CAPI' : null,
+          mp.tiktokActive && mp.tiktokPixelId ? 'TikTok' : null,
+          mp.snapActive && mp.snapPixelId ? 'Snapchat' : null,
+          mp.gtmActive && mp.gtmId ? 'GTM' : null,
+          mp.ga4Active && mp.ga4Id ? 'GA4' : null,
+          mp.gadsActive && mp.gadsId ? 'Google Ads' : null
+        ].filter(Boolean)
+      };
+      mp.eventLog.unshift(evt);
+      saveCrmState();
+      showToast(`Événement test envoyé (${evt.eventId}) — ${evt.channels.length} canal(aux) actif(s)`, 'success');
+      renderApp();
+    }
+
+    function addWebsiteReviewRow() {
+      const ws = ensureWebsiteSyncContentDefaults();
+      const nm = (document.getElementById('wsNewRvName')?.value || '').trim();
+      const trip = (document.getElementById('wsNewRvTrip')?.value || '').trim();
+      const br = document.getElementById('wsNewRvBranch')?.value || 'Agence Agadir';
+      const rating = Number(document.getElementById('wsNewRvRating')?.value) || 5;
+      const text = (document.getElementById('wsNewRvText')?.value || '').trim();
+      if (!nm || !text) return showToast('Nom et commentaire requis', 'warn');
+      ws.reviews.unshift({
+        initials: nm.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase() || 'TR',
+        name: nm, branch: br, trip, rating, date: "À l'instant", text
+      });
+      syncPublicSiteStorage(); saveCrmState();
+      showToast(rating === 5 ? 'Avis 5★ publié sur le carrousel du site !' : 'Avis enregistré en CRM (masqué du carrousel public 5★)', 'success');
+      renderApp();
+    }
+
+    function renderWebsiteAdminBody(embedded = false) {
+      const ws = ensureWebsiteSyncContentDefaults();
+      const mp = ensureMarketingPixelsDefaults();
+      const tab = state.websiteAdminTab || 'catalog';
       const allPacks = state.packs || [];
-      const pubCount = allPacks.filter(p => p.publishedOnSite !== false && p.status !== 'Brouillon').length;
+      const pubCount = allPacks.filter(p => p && p.publishedOnSite !== false && p.status !== 'Brouillon').length;
       const incoming = ws.incomingLeads || [];
+      const webLeads = (state.leads || []).filter(l => /site web|b2b web/i.test(String(l.source || '')) || l.webOrigin);
+      const slaAlerts = webLeads.filter(isLeadSlaBreached).length;
+
+      // Attribution ROI rollup by campaign / source
+      const roiMap = {};
+      webLeads.forEach(l => {
+        const key = `${l.utm_source || 'direct'}|${l.utm_campaign || 'organique'}`;
+        if (!roiMap[key]) roiMap[key] = { source: l.utm_source || 'Direct / Organique', campaign: l.utm_campaign || '—', leads: 0, converted: 0, ca: 0 };
+        roiMap[key].leads++;
+        if (l.convertedResId) {
+          roiMap[key].converted++;
+          const r = (state.reservations || []).find(x => x.id === l.convertedResId);
+          if (r) roiMap[key].ca += (Number(r.prixPublic) || 0);
+        }
+      });
+      const roiRows = Object.values(roiMap);
+
+      const tabs = [
+        ['catalog', `Catalogue & Publication WEB (${pubCount})`],
+        ['content', `Stories Reels, Blog & Avis 5★`],
+        ['leads', `Leads Web, Options B2B & SLA (${webLeads.length}${slaAlerts ? ' · ' + slaAlerts + ' retard' : ''})`],
+        ['pixels', `Pixels, Tracking & Attribution ROI`],
+        ['cloud', `Cloud Sync, CMI & Sécurité CNDP`]
+      ];
+
       return `
         <div class="space-y-4">
-          <div class="crm-card p-4 flex flex-wrap items-center justify-between gap-3" style="border-left:4px solid #1CACE0">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">Synchronisation Live Active</span>
-                <h3 class="font-extrabold text-sm text-slate-900">Pilotage Site Web Public (site.html) ↔ CRM Travelino</h3>
-              </div>
-              <p class="text-xs text-slate-500 mt-0.5">${pubCount}/${allPacks.length} packs publiés · ${(state.refVisaCatalog||[]).length} types de visas · Tout lead soumis sur le site arrive automatiquement dans <strong>Devis &amp; Leads</strong>.</p>
+          <div class="crm-card p-3 flex flex-wrap items-center justify-between gap-2" style="border-left:4px solid var(--primary)">
+            <div class="flex flex-wrap gap-1.5">
+              ${tabs.map(([k, lbl]) => `
+                <button type="button" onclick="state.websiteAdminTab='${k}'; renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${tab===k ? 'bg-blue-700 text-white border-blue-700 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${lbl}</button>
+              `).join('')}
             </div>
-            <div class="flex flex-wrap gap-2">
-              <a href="./site.html" target="_blank" class="btn-secondary text-xs border-sky-300 text-sky-900 bg-sky-50 font-bold">Ouvrir le Site Web Live ↗</a>
-              <button type="button" onclick="openSiteContentEditorModal()" class="btn-secondary text-xs">Contenu &amp; Webhook</button>
-              <button type="button" onclick="const n=ingestPendingSiteLeads(true); syncAllReventeToLedgerAndComp(); syncPublicSiteStorage(); saveCrmState(); showToast('Sync terminée ('+pubCount+' packs, '+(state.refVisaCatalog||[]).length+' visas'+(n?', +'+n+' lead(s)':'')+')','success'); renderApp()" class="btn-primary text-xs">Forcer Sync Maintenant</button>
-            </div>
+            <span class="text-[11px] font-mono text-slate-500">Sync : ${escapeHtml(ws.lastSync || '—')}</span>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          ${tab === 'catalog' ? `
             <div class="crm-card p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <h4 class="font-extrabold text-xs text-slate-900">1. CRM → Site Web (Catalogue Packs &amp; Visas B2C)</h4>
-                <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 cursor-pointer">
-                  <input type="checkbox" ${ws.publishVisasB2C!==false?'checked':''} onchange="state.websiteSync.publishVisasB2C=this.checked; syncPublicSiteStorage(); saveCrmState(); showToast('Publication Visas B2C mise à jour','info')" /> Visas B2C (${(state.refVisaCatalog||[]).length})
-                </label>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-sm text-slate-900">Publication CRM → Site Web (Packages &amp; Cut-off J-9)</h3>
+                  <p class="text-xs text-slate-500">Activez chaque package, choisissez son mode d’affichage (<code>hotel-tabs</code> / <code>date-tabs</code>), son image WebP et son Reel 9:16.</p>
+                </div>
+                <div class="flex flex-wrap gap-3 text-xs font-bold">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${ws.reelsEnabled!==false?'checked':''} onchange="state.websiteSync.reelsEnabled=this.checked; syncPublicSiteStorage(); saveCrmState(); renderApp()" /> Reels 9:16 actifs</label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${ws.enforceCutoffJ9!==false?'checked':''} onchange="state.websiteSync.enforceCutoffJ9=this.checked; syncPublicSiteStorage(); saveCrmState(); renderApp()" /> Cut-off aérien J-9</label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${ws.publishVisasB2C!==false?'checked':''} onchange="state.websiteSync.publishVisasB2C=this.checked; syncPublicSiteStorage(); saveCrmState(); renderApp()" /> Visas B2C (${(state.refVisaCatalog||[]).length})</label>
+                </div>
               </div>
-              <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-80 overflow-y-auto">
-                ${allPacks.map(p => {
-                  const isOn = p.publishedOnSite !== false && p.status !== 'Brouillon';
-                  if (!ws.publishedPacks) ws.publishedPacks = {};
-                  if (!ws.publishedPacks[p.name]) ws.publishedPacks[p.name] = { online: isOn, promo: '', seatsLeft: 8 };
-                  const cfg = ws.publishedPacks[p.name];
-                  return `
-                  <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
-                    <div class="min-w-0">
-                      <div class="font-bold text-slate-900 truncate">${escapeHtml(p.name)}</div>
-                      <div class="text-[10px] text-slate-500">${escapeHtml(p.cat)} · <strong>${escapeHtml(p.price||'—')}</strong></div>
+              <div class="table-wrap border border-slate-200 rounded-xl">
+                <table class="crm-table text-xs">
+                  <thead>
+                    <tr>
+                      <th class="text-left">NOM PACKAGE</th>
+                      <th class="text-center">CATÉGORIE</th>
+                      <th class="text-center">MODE AFFICHAGE</th>
+                      <th class="text-center">DISPO / J-9</th>
+                      <th class="text-center">ORDRE SLIDER</th>
+                      <th class="text-center">REEL</th>
+                      <th class="text-center">WEB</th>
+                      <th class="text-center">ACTION</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${allPacks.map((p, idx) => {
+                      const isOn = p.publishedOnSite !== false && p.status !== 'Brouillon';
+                      if (!ws.publishedPacks[p.name]) ws.publishedPacks[p.name] = { online: isOn, promo: '', seatsLeft: 10, displayMode: p.dest==='IST'?'hotel-tabs':(p.dest==='OMR'?'omra-date-tabs':(p.cat==='Packs Nationaux'?'national-zones':'date-tabs')), sliderOrder: idx + 1, reelEnabled: true };
+                      const cfg = ws.publishedPacks[p.name];
+                      const av = computePackPublicAvailability(p, p.departures?.[0]?.depart || '');
+                      return `
+                      <tr>
+                        <td class="text-left"><div class="font-bold text-slate-900">${escapeHtml(p.name)}</div><div class="text-[10px] text-slate-500">${escapeHtml(p.price||'—')} · ${escapeHtml(cfg.promo || 'Standard')}</div></td>
+                        <td class="text-center"><span class="badge bg-blue-50 text-blue-800 text-[10px]">${escapeHtml(p.cat)}</span></td>
+                        <td class="text-center">
+                          <select onchange="state.websiteSync.publishedPacks['${escapeJsAttr(p.name)}'].displayMode=this.value; syncPublicSiteStorage(); saveCrmState();" class="crm-input py-0.5 px-1.5 text-[10.5px] bg-white">
+                            ${[['hotel-tabs','hotel-tabs (Dates/Hôtel)'],['date-tabs','date-tabs (Hôtels/Date)'],['omra-date-tabs','omra-date-tabs'],['national-zones','national-zones']].map(([m, lbl]) => `<option value="${m}" ${cfg.displayMode===m?'selected':''}>${lbl}</option>`).join('')}
+                          </select>
+                        </td>
+                        <td class="text-center"><span class="badge ${av.availStatus==='Complet'?'bg-rose-50 text-rose-700':(av.availStatus==='Dernières places'?'bg-amber-50 text-amber-800':'bg-sky-50 text-sky-800')} text-[10px] font-bold">${av.cutoffJ9 ? 'J-9 Complet' : `${av.availStatus} (${av.seatsLeft} pl.)`}</span></td>
+                        <td class="text-center"><input type="number" min="1" max="99" value="${cfg.sliderOrder || (idx+1)}" onchange="state.websiteSync.publishedPacks['${escapeJsAttr(p.name)}'].sliderOrder=Number(this.value)||99; syncPublicSiteStorage(); saveCrmState();" class="crm-input w-14 py-0.5 text-center font-mono text-[11px]" /></td>
+                        <td class="text-center"><input type="checkbox" ${cfg.reelEnabled!==false?'checked':''} onchange="state.websiteSync.publishedPacks['${escapeJsAttr(p.name)}'].reelEnabled=this.checked; syncPublicSiteStorage(); saveCrmState();" /></td>
+                        <td class="text-center"><input type="checkbox" ${isOn?'checked':''} onchange="togglePackSitePublish(${p.id}); syncPublicSiteStorage();" /></td>
+                        <td class="text-center">
+                          <button type="button" onclick="openNewPackModal('${escapeJsAttr(p.id || p.name)}', true)" class="crm-db-icon-btn crm-db-edit-btn mx-auto" title="Éditer le package"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="crm-card p-4 space-y-2.5">
+              <h4 class="font-extrabold text-xs text-slate-900">Exposition des Services CRM sur la page Services (travelino.site/services.html)</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                ${Object.entries(ws.publishedServices || {}).map(([sk, sv]) => `
+                  <label class="p-2.5 rounded-xl border ${sv.active?'border-blue-200 bg-blue-50/40':'border-slate-200 bg-slate-50 opacity-70'} flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" ${sv.active?'checked':''} onchange="state.websiteSync.publishedServices['${sk}'].active=this.checked; syncPublicSiteStorage(); saveCrmState(); renderApp()" class="mt-0.5" />
+                    <div>
+                      <div class="font-bold text-slate-900">${escapeHtml(sv.label)}</div>
+                      <div class="text-[10px] text-slate-500">${sv.fromPrice > 0 ? 'Dès ' + fmtMad(sv.fromPrice) : 'Sur devis 2h'}</div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                      <select onchange="state.websiteSync.publishedPacks['${escapeJsAttr(p.name)}'].siteImage=this.value; syncPublicSiteStorage(); saveCrmState();" class="crm-input py-0.5 px-1 text-[10px] bg-slate-50" title="Image du pack sur site.html">
-                        <option value="">Img auto</option>
-                        ${[['./assets/site/hero_istanbul.jpg','Istanbul'],['./assets/site/hero_dubai.jpg','Dubaï'],['./assets/site/hero_omra.jpg','Omra'],['./assets/site/hero_tunisie.jpg','Tunisie'],['./assets/site/hero_asie.jpg','Asie'],['./assets/site/hero_egypte.jpg','Égypte'],['./assets/site/hero_merzouga.jpg','Merzouga'],['./assets/site/hero_maroc.jpg','Chefchaouen']].map(([u,l]) => `<option value="${u}" ${cfg.siteImage===u?'selected':''}>${l}</option>`).join('')}
-                      </select>
-                      <input value="${escapeHtml(cfg.promo||'')}" onchange="state.websiteSync.publishedPacks['${escapeJsAttr(p.name)}'].promo=this.value; syncPublicSiteStorage(); saveCrmState();" placeholder="Badge promo" class="crm-input py-0.5 px-1.5 text-[10px] w-24 bg-slate-50" />
-                      <label class="inline-flex items-center gap-1 text-[10px] font-bold cursor-pointer">
-                        <input type="checkbox" ${isOn?'checked':''} onchange="togglePackSitePublish(${p.id}); syncPublicSiteStorage();" />
-                        <span class="${isOn?'text-emerald-700':'text-slate-400'}">${isOn?'Publié':'Masqué'}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${tab === 'content' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+              <div class="crm-card p-4 space-y-3">
+                <h3 class="font-extrabold text-sm text-slate-900">Stories &amp; Reels 9:16 (${(ws.stories||[]).length})</h3>
+                <div class="space-y-2 max-h-80 overflow-y-auto">
+                  ${(ws.stories||[]).map((st, idx) => `
+                    <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-bold text-slate-900 truncate">${escapeHtml(st.title)}</div>
+                        <div class="text-[10px] text-slate-500">${escapeHtml(st.dest)} · ${st.durationSec}s · ${escapeHtml(st.packSlug)}</div>
+                      </div>
+                      <label class="inline-flex items-center gap-1 text-[10.5px] font-bold cursor-pointer shrink-0">
+                        <input type="checkbox" ${st.active!==false?'checked':''} onchange="state.websiteSync.stories[${idx}].active=this.checked; syncPublicSiteStorage(); saveCrmState(); renderApp()" />
+                        <span>${st.active!==false?'Actif':'Masqué'}</span>
                       </label>
                     </div>
-                  </div>`;
-                }).join('')}
+                  `).join('')}
+                </div>
               </div>
-            </div>
-
-            <div class="crm-card p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <h4 class="font-extrabold text-xs text-slate-900">2. Site Web → CRM (Leads entrants en direct)</h4>
-                <span class="badge bg-indigo-50 text-indigo-700 text-[10px] font-bold">${incoming.length} demande(s)</span>
-              </div>
-              <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-80 overflow-y-auto">
-                ${incoming.length ? incoming.map(ld => `
-                  <div class="p-2.5 flex items-center justify-between gap-2 text-xs">
-                    <div class="min-w-0">
-                      <div class="font-bold text-slate-900">${escapeHtml(ld.name)} <span class="font-mono text-[10px] text-slate-500">${escapeHtml(ld.phone)}</span></div>
-                      <div class="text-[10px] text-blue-700 truncate">${escapeHtml(ld.offer)} (${ld.pax} pax)</div>
-                      <div class="text-[10px] text-slate-400">${escapeHtml(ld.sourcePage)} · ${escapeHtml(ld.date)}</div>
+              <div class="crm-card p-4 space-y-3">
+                <h3 class="font-extrabold text-sm text-slate-900">Avis Google — Filtre public strict 5★ uniquement</h3>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="wsNewRvName" placeholder="Nom client *" class="crm-input bg-white" />
+                  <input id="wsNewRvTrip" placeholder="Voyage (ex: Dubaï RAM)" class="crm-input bg-white" />
+                  <select id="wsNewRvBranch" class="crm-input bg-white"><option>Agence Agadir</option><option>Agence Casablanca</option></select>
+                  <select id="wsNewRvRating" class="crm-input bg-white font-bold"><option value="5">5 étoiles (Publié)</option><option value="4">4 étoiles (Interne CRM)</option><option value="3">3 étoiles (Interne CRM)</option></select>
+                  <input id="wsNewRvText" placeholder="Commentaire vérifié *" class="crm-input col-span-2 bg-white" />
+                  <button type="button" onclick="addWebsiteReviewRow()" class="btn-primary col-span-2 text-xs py-1.5">Ajouter l’avis &amp; Synchroniser</button>
+                </div>
+                <div class="space-y-1.5 max-h-52 overflow-y-auto">
+                  ${(ws.reviews||[]).map((rv, i) => `
+                    <div class="p-2 rounded-lg border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+                      <div class="min-w-0">
+                        <span class="font-bold text-slate-900">${escapeHtml(rv.name)}</span>
+                        <span class="badge ${Number(rv.rating??5)===5?'bg-blue-50 text-blue-800':'bg-slate-100 text-slate-500'} text-[9.5px] ml-1">${rv.rating ?? 5}/5 ${Number(rv.rating??5)===5?'Public':'Masqué'}</span>
+                        <div class="text-[10px] text-slate-500 truncate">${escapeHtml(rv.text)}</div>
+                      </div>
+                      <button type="button" onclick="state.websiteSync.reviews.splice(${i},1); syncPublicSiteStorage(); saveCrmState(); renderApp()" class="crm-db-icon-btn crm-db-del-btn shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
-                    ${ld.status === 'Nouveau'
-                      ? `<button onclick="importWebLeadToCrm('${escapeJsAttr(ld.id)}')" class="btn-primary text-[10px] py-1 px-2 whitespace-nowrap">Importer → Devis</button>`
-                      : `<span class="badge bg-emerald-50 text-emerald-700 text-[10px]">Importé CRM</span>`}
-                  </div>
-                `).join('') : '<div class="p-4 text-center text-slate-400 text-xs">Aucune demande reçue. Testez depuis « Ouvrir le Site Web Live ».</div>'}
+                  `).join('')}
+                </div>
               </div>
             </div>
-          </div>
+          ` : ''}
 
-          <div class="crm-card p-3.5 bg-slate-50 text-[11px] font-mono text-slate-700 flex flex-wrap gap-3 justify-between">
-            <span>Clés Live Sync : <strong>${PUBLIC_SITE_SYNC_KEY}</strong> ↔ <strong>${PUBLIC_SITE_LEADS_KEY}</strong></span>
-            <span class="text-slate-500">Dernière synchro : ${escapeHtml(ws.lastSync || '—')}</span>
-          </div>
+          ${tab === 'leads' ? `
+            <div class="crm-card p-4 space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-sm text-slate-900">Leads Site Web, Options B2B 24h &amp; Liste d’attente</h3>
+                  <p class="text-slate-500">Auto-assignation : <strong>${ws.routingMode === 'geo_branch' ? 'Succursale Agadir / Casablanca' : 'Round-Robin'}</strong> · Alerte SLA : <strong>${ws.slaMinutes || 15} min</strong>.</p>
+                </div>
+                <button type="button" onclick="ingestPendingSiteLeads(false)" class="btn-secondary text-xs">Relever file d’attente</button>
+              </div>
+              <div class="table-wrap border border-slate-200 rounded-xl">
+                <table class="crm-table text-xs">
+                  <thead><tr><th class="text-left">CLIENT / AGENCE</th><th class="text-center">TYPE / SOURCE</th><th class="text-center">OFFRE &amp; DÉPART</th><th class="text-center">ASSIGNÉ &amp; SLA</th><th class="text-center">REÇU VIREMENT</th><th class="text-center">ACTION</th></tr></thead>
+                  <tbody>
+                    ${webLeads.length ? webLeads.map(l => `
+                      <tr>
+                        <td class="text-left"><div class="font-bold text-slate-900">${escapeHtml(l.name)}</div><div class="text-[10px] font-mono text-slate-500">${escapeHtml(l.phone)}</div></td>
+                        <td class="text-center"><span class="badge bg-blue-50 text-blue-800 text-[9.5px]">${escapeHtml(l.leadKind || l.serviceType)}</span><div class="text-[9.5px] font-mono text-slate-500 mt-0.5">${escapeHtml(l.utm_source || 'direct')}${l.utm_campaign ? ' / ' + escapeHtml(l.utm_campaign) : ''}</div></td>
+                        <td class="text-center"><div class="font-semibold text-slate-800 max-w-[200px] truncate mx-auto">${escapeHtml(l.pack || '—')}</div><div class="text-[10px] text-slate-500">${escapeHtml(l.depart || '')} · ${l.pax || 1} pax · <strong>${fmtMad(l.budgetEstime || 0)}</strong></div></td>
+                        <td class="text-center"><div class="font-bold text-slate-800">${escapeHtml(l.assignedBranch || '—')} · ${escapeHtml(l.agent || '—')}</div>${isLeadSlaBreached(l) ? `<span class="badge bg-rose-100 text-rose-800 text-[9.5px]">SLA dépassé (&gt;15 min)</span>` : `<span class="badge bg-sky-50 text-sky-800 text-[9.5px]">${escapeHtml(l.stage)}</span>`}</td>
+                        <td class="text-center">${l.wireReceipt ? `<span class="badge ${l.wireReceipt.status==='Validé comptablement'?'bg-blue-100 text-blue-900':'bg-amber-100 text-amber-900'} text-[9.5px]">${escapeHtml(l.wireReceipt.status)}</span>${l.wireReceipt.status!=='Validé comptablement' ? `<button type="button" onclick="validateLeadWireReceiptToPayment(${l.id})" class="block mx-auto mt-1 text-[9.5px] font-bold text-blue-700 hover:underline">Valider Compta</button>` : ''}` : '<span class="text-slate-400">—</span>'}</td>
+                        <td class="text-center whitespace-nowrap">
+                          <a target="_blank" rel="noopener" href="https://wa.me/${String(l.phone||'').replace(/[^0-9]/g,'')}?text=${encodeURIComponent('Salam ' + l.name + ', suite à votre demande sur travelino.site (' + (l.pack||l.serviceType) + '), nous sommes à votre disposition.')}" class="crm-db-icon-btn crm-db-edit-btn inline-flex" title="Relance WhatsApp"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>
+                          ${l.convertedResId ? `<button type="button" onclick="openEditResModal('${escapeJsAttr(l.convertedResId)}', true)" class="badge bg-blue-50 text-blue-800 border border-blue-200 font-mono text-[10px] ml-1">${escapeHtml(l.convertedResId)}</button>` : `<button type="button" onclick="convertLeadToReservation(${l.id})" class="btn-primary text-[10px] py-1 px-2 ml-1">Convertir → CLT</button>`}
+                        </td>
+                      </tr>
+                    `).join('') : `<tr><td colspan="6" class="text-center py-6 text-slate-400">Aucun lead Web enregistré pour le moment.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="font-extrabold text-slate-800 mb-1.5">Options B2B 24h (${(ws.b2bOptions||[]).length})</div>
+                  ${(ws.b2bOptions||[]).slice(0,5).map(o => `<div class="text-[11px] flex justify-between py-1 border-b border-slate-200 last:border-0"><span><strong>${escapeHtml(o.agencyName)}</strong> · ${escapeHtml(o.packName)} (${o.seats} pl.)</span><span class="font-mono text-blue-700">${escapeHtml(o.status)}</span></div>`).join('') || '<div class="text-slate-400 text-[11px]">Aucune option B2B.</div>'}
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="font-extrabold text-slate-800 mb-1.5">Liste d’attente (${(ws.waitlist||[]).length})</div>
+                  ${(ws.waitlist||[]).slice(0,5).map(w => `<div class="text-[11px] flex justify-between py-1 border-b border-slate-200 last:border-0"><span><strong>${escapeHtml(w.name)}</strong> · ${escapeHtml(w.packName)} (${escapeHtml(w.depart)})</span><span class="font-mono text-slate-600">${w.pax} pax</span></div>`).join('') || '<div class="text-slate-400 text-[11px]">Aucune alerte disponibilité.</div>'}
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${tab === 'pixels' ? `
+            <div class="space-y-4 text-xs">
+              <div class="crm-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="font-extrabold text-sm text-slate-900">Centre Multi-Pixels, Meta CAPI &amp; Tracking E-commerce (MAD)</h3>
+                    <p class="text-slate-500">Déclenche automatiquement <code>PageView</code>, <code>ViewContent</code>, <code>InitiateCheckout</code>, <code>Lead</code>, <code>Purchase</code> et <code>Contact</code> avec déduplication <code>event_id</code>.</p>
+                  </div>
+                  <button type="button" onclick="fireTestPixelEvent()" class="btn-primary text-xs"><i data-lucide="activity" class="w-3.5 h-3.5"></i> Envoyer Événement Test</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                    <div class="flex justify-between items-center"><strong class="text-slate-900">Meta Pixel (FB / IG)</strong><input type="checkbox" ${mp.metaPixelActive?'checked':''} onchange="state.marketingPixels.metaPixelActive=this.checked; syncPublicSiteStorage(); saveCrmState();" /></div>
+                    <input value="${escapeHtml(mp.metaPixelId||'')}" onchange="state.marketingPixels.metaPixelId=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="ID Pixel (ex: 123456789012345)" class="crm-input w-full bg-white font-mono text-[11px]" />
+                    <label class="flex items-center justify-between text-[10.5px] font-bold text-slate-600 pt-1"><span>Meta CAPI Serveur (event_id)</span><input type="checkbox" ${mp.metaCapiActive?'checked':''} onchange="state.marketingPixels.metaCapiActive=this.checked; syncPublicSiteStorage(); saveCrmState();" /></label>
+                    <input value="${escapeHtml(mp.metaCapiEndpoint||'')}" onchange="state.marketingPixels.metaCapiEndpoint=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="URL Proxy CAPI (https://...)" class="crm-input w-full bg-white font-mono text-[10.5px]" />
+                    <input value="${escapeHtml(mp.metaCapiTestCode||'')}" onchange="state.marketingPixels.metaCapiTestCode=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="Test Event Code (optionnel)" class="crm-input w-full bg-white font-mono text-[10.5px]" />
+                  </div>
+                  <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                    <div class="flex justify-between items-center"><strong class="text-slate-900">TikTok Pixel</strong><input type="checkbox" ${mp.tiktokActive?'checked':''} onchange="state.marketingPixels.tiktokActive=this.checked; syncPublicSiteStorage(); saveCrmState();" /></div>
+                    <input value="${escapeHtml(mp.tiktokPixelId||'')}" onchange="state.marketingPixels.tiktokPixelId=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="TikTok Pixel ID" class="crm-input w-full bg-white font-mono text-[11px]" />
+                    <div class="flex justify-between items-center pt-2"><strong class="text-slate-900">Snapchat Pixel</strong><input type="checkbox" ${mp.snapActive?'checked':''} onchange="state.marketingPixels.snapActive=this.checked; syncPublicSiteStorage(); saveCrmState();" /></div>
+                    <input value="${escapeHtml(mp.snapPixelId||'')}" onchange="state.marketingPixels.snapPixelId=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="Snap Pixel UUID" class="crm-input w-full bg-white font-mono text-[11px]" />
+                  </div>
+                  <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                    <div class="flex justify-between items-center"><strong class="text-slate-900">Google Tag Manager (GTM)</strong><input type="checkbox" ${mp.gtmActive?'checked':''} onchange="state.marketingPixels.gtmActive=this.checked; syncPublicSiteStorage(); saveCrmState();" /></div>
+                    <input value="${escapeHtml(mp.gtmId||'')}" onchange="state.marketingPixels.gtmId=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="GTM-XXXXXXX" class="crm-input w-full bg-white font-mono text-[11px]" />
+                    <div class="flex justify-between items-center pt-1"><strong class="text-slate-900">GA4 &amp; Google Ads</strong><div class="flex gap-2"><label class="text-[10px]">GA4 <input type="checkbox" ${mp.ga4Active?'checked':''} onchange="state.marketingPixels.ga4Active=this.checked; syncPublicSiteStorage(); saveCrmState();" /></label><label class="text-[10px]">Ads <input type="checkbox" ${mp.gadsActive?'checked':''} onchange="state.marketingPixels.gadsActive=this.checked; syncPublicSiteStorage(); saveCrmState();" /></label></div></div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <input value="${escapeHtml(mp.ga4Id||'')}" onchange="state.marketingPixels.ga4Id=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="G-XXXXXXXX" class="crm-input bg-white font-mono text-[10.5px]" />
+                      <input value="${escapeHtml(mp.gadsId||'')}" onchange="state.marketingPixels.gadsId=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="AW-XXXXXXX" class="crm-input bg-white font-mono text-[10.5px]" />
+                    </div>
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+                  <div class="font-extrabold text-slate-900">Scripts &amp; Pixels Personnalisés (LinkedIn, X, Pinterest, Clarity, Hotjar...)</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input id="pxCustName" placeholder="Nom (ex: Microsoft Clarity)" class="crm-input sm:col-span-3" />
+                    <select id="pxCustPlace" class="crm-input sm:col-span-2"><option value="head">&lt;head&gt;</option><option value="body">&lt;body&gt;</option></select>
+                    <input id="pxCustCode" placeholder="Code &lt;script&gt;...&lt;/script&gt;" class="crm-input sm:col-span-5 font-mono text-[10.5px]" />
+                    <button type="button" onclick="addCustomPixelScript()" class="btn-primary sm:col-span-2 text-xs">Ajouter</button>
+                  </div>
+                  ${(mp.customScripts||[]).map((cs, i) => `
+                    <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200">
+                      <div><strong>${escapeHtml(cs.name)}</strong> <span class="badge bg-slate-200 text-slate-700 font-mono text-[9.5px]">&lt;${escapeHtml(cs.placement)}&gt;</span></div>
+                      <div class="flex items-center gap-2">
+                        <input type="checkbox" ${cs.active?'checked':''} onchange="state.marketingPixels.customScripts[${i}].active=this.checked; syncPublicSiteStorage(); saveCrmState();" />
+                        <button type="button" onclick="state.marketingPixels.customScripts.splice(${i},1); syncPublicSiteStorage(); saveCrmState(); renderApp()" class="crm-db-icon-btn crm-db-del-btn"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="crm-card p-4 space-y-2">
+                  <h4 class="font-extrabold text-xs text-slate-900">Attribution ROI par Source &amp; Campagne UTM</h4>
+                  <div class="table-wrap border border-slate-200 rounded-xl">
+                    <table class="crm-table text-xs">
+                      <thead><tr><th class="text-left">SOURCE</th><th class="text-center">CAMPAGNE</th><th class="text-center">LEADS</th><th class="text-center">CONVERTIS</th><th class="text-center">CA MAD</th></tr></thead>
+                      <tbody>
+                        ${roiRows.length ? roiRows.map(rr => `<tr><td class="text-left font-bold">${escapeHtml(rr.source)}</td><td class="text-center font-mono">${escapeHtml(rr.campaign)}</td><td class="text-center font-bold">${rr.leads}</td><td class="text-center font-bold text-blue-700">${rr.converted}</td><td class="text-center font-mono font-bold">${fmtMad(rr.ca)}</td></tr>`).join('') : `<tr><td colspan="5" class="text-center py-4 text-slate-400">Aucune donnée UTM enregistrée.</td></tr>`}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="crm-card p-4 space-y-2">
+                  <div class="flex justify-between items-center"><h4 class="font-extrabold text-xs text-slate-900">Journal Live Événements (${(mp.eventLog||[]).length})</h4><button type="button" onclick="ingestPixelEventsFromStorage(false)" class="text-[11px] font-bold text-blue-700 hover:underline">Rafraîchir</button></div>
+                  <div class="max-h-56 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                    ${(mp.eventLog||[]).slice(0,20).map(ev => `<div class="p-2 text-[10.5px] flex justify-between gap-2"><div><strong class="text-blue-800">${escapeHtml(ev.eventName)}</strong> · ${escapeHtml(ev.content_name||'—')} <span class="font-mono text-slate-400">(${escapeHtml(ev.eventId)})</span></div><div class="font-mono font-bold shrink-0">${ev.value ? fmtMad(ev.value) : '—'}</div></div>`).join('') || '<div class="p-4 text-center text-slate-400 text-[11px]">Aucun événement déclenché.</div>'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${tab === 'cloud' ? `
+            <div class="crm-card p-4 space-y-3 text-xs">
+              <h3 class="font-extrabold text-sm text-slate-900">Passerelle Cloud Sécurisée, CMI &amp; Séparation Publique / Privée</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div class="font-bold text-slate-800">Adaptateur Backend (Supabase / Webhook)</div>
+                  <input value="${escapeHtml(ws.cloudConfig?.supabaseUrl||'')}" onchange="state.websiteSync.cloudConfig.supabaseUrl=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="Supabase URL (https://xxx.supabase.co)" class="crm-input w-full bg-white font-mono text-[11px]" />
+                  <input value="${escapeHtml(ws.cloudConfig?.supabaseAnonKey||'')}" onchange="state.websiteSync.cloudConfig.supabaseAnonKey=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="Supabase Public Anon Key" class="crm-input w-full bg-white font-mono text-[11px]" />
+                  <input value="${escapeHtml(ws.cloudConfig?.webhookUrl||'')}" onchange="state.websiteSync.cloudConfig.webhookUrl=this.value.trim(); state.websiteSync.webhookUrl=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="URL Webhook Leads (Make / n8n / Cloud Run)" class="crm-input w-full bg-white font-mono text-[11px]" />
+                </div>
+                <div class="p-3 rounded-xl bg-blue-50/50 border border-blue-200 space-y-2">
+                  <div class="font-bold text-blue-950">Passerelle CMI (Acompte en ligne) &amp; Sécurité</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <input value="${escapeHtml(ws.cmiConfig?.merchantId||'CMI-TRAVELINO-MA')}" onchange="state.websiteSync.cmiConfig.merchantId=this.value.trim(); syncPublicSiteStorage(); saveCrmState();" placeholder="Merchant ID CMI" class="crm-input bg-white font-mono text-[11px]" />
+                    <input type="number" min="10" max="100" value="${ws.cmiConfig?.depositPct||30}" onchange="state.websiteSync.cmiConfig.depositPct=Number(this.value)||30; syncPublicSiteStorage(); saveCrmState();" placeholder="% Acompte" class="crm-input bg-white font-mono text-[11px]" />
+                  </div>
+                  <div class="text-[11px] text-blue-900">Isolation stricte active : <strong>0</strong> passeport complet, <strong>0</strong> prix d’achat, <strong>0</strong> marge interne et <strong>0</strong> secret CAPI ne sont exposés dans <code>${PUBLIC_SITE_SYNC_KEY}</code>.</div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -30374,6 +31045,8 @@ function doPost(e) {
 
       const isLeadB2B = l.agence || /b2b/i.test(String(l.source || ''));
       const seatsBooked = ad + e411 + e24;
+      const addonsTotal = Array.isArray(l.selectedAddons) ? l.selectedAddons.reduce((sum, ad) => sum + (Number(ad.price) || 0), 0) : 0;
+      const finalPrice = (Number(l.budgetEstime) > 0 ? Number(l.budgetEstime) : estPrice);
       const newRes = {
         id: newResId,
         client: l.name,
@@ -30383,20 +31056,42 @@ function doPost(e) {
         retour: depRow.retour || '',
         nights: depRow.nights || 7,
         hotel: chosenHotel,
-        room: roomType,
+        room: l.recommendedRoomConfig || roomType,
         rooms: [{ id: roomId, type: roomType, principal: l.name }],
         travelers,
+        fraisSupp: Array.isArray(l.selectedAddons) ? l.selectedAddons.map(ad => ({ type: 'frais', label: ad.label || ad.name || 'Option Web', unitPrice: Number(ad.price) || 0, qty: 1 })) : [],
         source: isLeadB2B ? (l.source && /partenaire/i.test(l.source) ? 'Partenaire B2C' : 'B2B Revendeur') : 'B2C Direct',
         agence: isLeadB2B ? (l.agence || '') : '',
+        branch: l.assignedBranch || 'Agadir',
         agent: l.agent || (typeof pickAvailableCommercial === 'function' ? pickAvailableCommercial() : 'CHOROUK EL BAHIRI'),
-        prixPublic: estPrice,
+        prixPublic: finalPrice || (estPrice + addonsTotal),
         payeNum: 0,
         status: 'Option 24h',
         optionExpiresAt: Date.now() + 86400000,
         facture: '-',
         billet: 'Non assigné',
-        note: `Converti depuis Lead ${l.ref || l.id} (${l.source}). ${l.note || ''}`.trim()
+        utm_source: l.utm_source || '',
+        utm_medium: l.utm_medium || '',
+        utm_campaign: l.utm_campaign || '',
+        fbclid: l.fbclid || '',
+        gclid: l.gclid || '',
+        ttclid: l.ttclid || '',
+        note: `Converti depuis Lead ${l.ref || l.id} (${l.source}${l.utm_campaign ? ' · ' + l.utm_campaign : ''}). ${l.note || ''}`.trim()
       };
+      newRes.cltCode = typeof getResCltFolder === 'function' ? getResCltFolder(newRes) : newResId;
+      if (l.wireReceipt) {
+        const depAmt = Number(l.wireReceipt.amountDeclared) || Math.round((newRes.prixPublic || 0) * 0.3);
+        if (!Array.isArray(state.paiements)) state.paiements = [];
+        state.paiements.unshift({
+          id: Date.now(), date: getTodayFr(), client: newRes.client, res: newResId,
+          detail: `Reçu virement web (${l.wireReceipt.fileName || 'justificatif'}) — En attente de validation comptable`,
+          montant: depAmt, avance: fmtMad(depAmt), method: 'Virement bancaire',
+          bank: 'À VALIDER COMPTABILITÉ', ref: 'WEB-VIR-' + newResId,
+          validated: l.wireReceipt.status === 'Validé comptablement',
+          encaisse: l.wireReceipt.status === 'Validé comptablement',
+          status: l.wireReceipt.status === 'Validé comptablement' ? 'Validé en compte' : 'En attente de validation comptable'
+        });
+      }
       if (typeof recalcDossierTotals === 'function') {
         const calc = recalcDossierTotals(newRes);
         if (!newRes.prixPublic && calc?.f?.prixPublic) newRes.prixPublic = calc.f.prixPublic;
@@ -30733,6 +31428,8 @@ function doPost(e) {
                             ${stage === 'Nouveau' ? `<button onclick="moveLeadStage(${l.id},'Contacté')" class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-bold text-[10px]">→ Contacté</button>` : ''}
                             ${(stage === 'Nouveau' || stage === 'Contacté') ? `<button onclick="moveLeadStage(${l.id},'Devis envoyé')" class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]">→ Devis</button>` : ''}
                             ${(stage !== 'Relance' && stage !== 'Confirmé' && stage !== 'Perdu') ? `<button onclick="moveLeadStage(${l.id},'Relance')" class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold text-[10px]">→ Relance</button>` : ''}
+                            ${isLeadSlaBreached(l) ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold text-[9.5px]">SLA &gt; 15m</span>` : ''}
+                            ${l.utm_campaign ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 font-mono text-[9.5px]">${escapeHtml(l.utm_campaign)}</span>` : ''}
                             ${l.convertedResId
                               ? `<button onclick="openEditResModal('${l.convertedResId}')" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">Dossier ${l.convertedResId}</button>`
                               : (stage !== 'Perdu' ? `<button onclick="convertLeadToReservation(${l.id})" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-[10px]">Convertir → RES</button>` : '')}
@@ -48102,7 +48799,7 @@ function doPost(e) {
     }
 
     function ensurePackExploitationFields(p) {
-      if (!p) return;
+      if (!p) return {};
       p.exploitationType = getPackExploitationType(p);
       if (p.openToB2B === undefined) {
         p.openToB2B = p.sources ? Boolean(p.sources.b2bReseller !== false) : true;
@@ -48146,6 +48843,7 @@ function doPost(e) {
           p.b2b.commAdult = Math.max(0, Number(p.b2bCommValue) || 0);
         }
       }
+      return p;
     }
 
     function setPackExploitationType(type) {
@@ -53545,6 +54243,7 @@ function doPost(e) {
         assistance: renderAssistance,
         chat: renderChat,
         academy: renderAcademy,
+        website: renderWebsiteAdminModule,
         parametres: renderParametres
       };
 

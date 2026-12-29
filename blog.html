@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notre Blog &amp; Guides — Agence Travelino</title>
+  <meta name="description" content="Articles, conseils visa, guides Omra 1448H, Istanbul, Dubaï et Maroc National gérés directement depuis le CRM Agence Travelino." />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/site/site.css" />
+</head>
+<body>
+  <div id="siteChromeTop"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <div class="breadcrumb"><a href="./site.html">Accueil</a><span>/</span><span>Notre Blog</span></div>
+        <h1 class="heading-wrap-safe">Notre Blog &amp; Guides de Voyage</h1>
+        <p>Préparez vos départs grâce aux conseils terrain de nos équipes Agadir &amp; Casablanca.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="filter-chips" id="blogChips" style="margin-bottom:20px"></div>
+        <div class="blog-grid" id="blogGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteChromeBottom"></div>
+
+  <script src="./assets/site/site.js"></script>
+  <script>
+    let _blogTag = 'Tous';
+    function renderBlog() {
+      const posts = siteData.blogPosts || FALLBACK_BLOG;
+      const tags = ['Tous', ...Array.from(new Set(posts.map(p => p.tag).filter(Boolean)))];
+      document.getElementById('blogChips').innerHTML = tags.map(t =>
+        `<button type="button" class="chip ${_blogTag===t?'active':''}" onclick="_blogTag='${esc(t)}'; renderBlog();">${esc(t)}</button>`
+      ).join('');
+      const filtered = posts.map((p, idx) => ({ p, idx })).filter(x => _blogTag === 'Tous' || x.p.tag === _blogTag);
+      document.getElementById('blogGrid').innerHTML = filtered.map(({ p, idx }) => `
+        <article class="blog-card anim-fade-up" onclick="openBlogReader(${idx})">
+          <div class="blue-photo-wrap" style="aspect-ratio:16/10">
+            <img src="${esc(p.img)}" alt="${esc(p.title)}" loading="lazy" width="480" height="300" />
+          </div>
+          <div class="blog-card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px">
+              <span class="badge-blue">${esc(p.tag)}</span>
+              <span class="badge-ice">${p.readMin || 4} min</span>
+            </div>
+            <h3 class="heading-wrap-safe" style="font-size:18px; color:var(--blue-900); line-height:1.25">${esc(p.title)}</h3>
+            <p style="font-size:13px; color:var(--muted); flex:1">${esc(p.summary)}</p>
+            <span style="font-size:12.5px; font-weight:700; color:var(--blue-600)">Lire le guide →</span>
+          </div>
+        </article>`).join('');
+    }
+    window._onSiteDataRefresh = renderBlog;
+    mountSiteChrome('blog');
+    renderBlog();
+  </script>
+</body>
+</html>

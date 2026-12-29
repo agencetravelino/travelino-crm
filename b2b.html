@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace B2B / Partenaires — Agence Travelino</title>
+  <meta name="description" content="Portail Agences Revendeurs B2B Agence Travelino : tarifs Net &amp; Commission, allotement sièges en direct, Option 24h et export fiche programme SANS LOGO (NTR)." />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/site/site.css" />
+</head>
+<body>
+  <div id="siteChromeTop"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <div class="breadcrumb"><a href="./site.html">Accueil</a><span>/</span><span>Espace B2B / Partenaires</span></div>
+        <h1 class="heading-wrap-safe">Espace B2B &amp; Agences Revendeurs</h1>
+        <p>Tarifs Net / Commission en direct, allotement sièges restants, pose d’Option 24h synchronisée au CRM et export de fiches programmes <strong>SANS LOGO (NTR)</strong>.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <!-- Login / Onboarding -->
+        <div id="b2bAuthPanel" class="two-col-grid" style="align-items:start">
+          <div class="surface-box">
+            <span class="badge-navy">CONNEXION PARTENAIRE B2B</span>
+            <h2 class="heading-wrap-safe" style="font-size:21px; color:var(--blue-900); margin:8px 0 12px">Accéder aux tarifs Net &amp; Allotements</h2>
+            <form onsubmit="event.preventDefault(); loginB2b();" style="display:grid; gap:11px">
+              <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+              <div class="field"><label for="b2bLoginId">Email ou Nom de l’agence</label><input id="b2bLoginId" required placeholder="Ex : b2b@monagence.ma ou Nom Agence" /></div>
+              <div class="field"><label for="b2bIce6">6 derniers chiffres de l’ICE</label><input id="b2bIce6" required maxlength="15" placeholder="Ex : 200055" /></div>
+              <button type="submit" class="btn btn-navy btn-lg">Se connecter à l’Espace B2B</button>
+              <div style="font-size:11.5px; color:var(--subtle)">Relié directement à la base <code>state.agences</code> du CRM Travelino. Contact : <a href="mailto:b2b@travelino.ma" style="color:var(--blue-600); font-weight:700">b2b@travelino.ma</a></div>
+            </form>
+          </div>
+
+          <div class="surface-box">
+            <span class="badge-blue">NOUVELLE AGENCE PARTENAIRE</span>
+            <h2 class="heading-wrap-safe" style="font-size:21px; color:var(--blue-900); margin:8px 0 12px">Demander l’ouverture d’un compte B2B</h2>
+            <form onsubmit="event.preventDefault(); const r=pushLeadToCrm({ leadKind:'contact', name:document.getElementById('obAgency').value.trim(), phone:document.getElementById('obPhone').value.trim(), email:document.getElementById('obEmail').value.trim(), city:document.getElementById('obCity').value, serviceType:'Onboarding B2B', sourcePage:'b2b.html', offer:'Demande compte B2B ICE: '+document.getElementById('obIce').value.trim(), note:'Demande partenariat B2B', successMsg:'Demande B2B transmise ! Notre direction vous active sous 24h.' }, this); if(r) this.reset();" style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+              <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+              <div class="field" style="grid-column:1/-1"><label>Nom de l’agence *</label><input id="obAgency" required /></div>
+              <div class="field"><label>Ville</label><input id="obCity" placeholder="Casablanca, Rabat..." /></div>
+              <div class="field"><label>ICE (15 chiffres) *</label><input id="obIce" required /></div>
+              <div class="field"><label>Email pro *</label><input id="obEmail" type="email" required /></div>
+              <div class="field"><label>WhatsApp Direction *</label><input id="obPhone" required placeholder="+212 6..." /></div>
+              <div style="grid-column:1/-1"><button type="submit" class="btn btn-primary btn-lg" style="width:100%">Envoyer ma demande B2B</button></div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Authenticated B2B Dashboard -->
+        <div id="b2bDashboard" style="display:none">
+          <div class="surface-box" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--grad-deep); color:#FFFFFF">
+            <div>
+              <div style="font-size:10.5px; color:var(--blue-300); text-transform:uppercase; font-weight:700">COMPTE PARTENAIRE AUTHENTIFIÉ</div>
+              <h2 class="heading-wrap-safe" id="b2bAgencyTitle" style="color:#FFFFFF; font-size:23px">—</h2>
+              <div style="font-size:12.5px; color:#E6F2FF">Support B2B dédié : b2b@travelino.ma · 0600 90 01 01</div>
+            </div>
+            <button type="button" class="btn btn-glass btn-sm" onclick="logoutB2b()">Déconnexion</button>
+          </div>
+
+          <div class="surface-box" style="padding:0; overflow:hidden">
+            <div class="tariff-table-wrap">
+              <table class="tariff-table">
+                <thead>
+                  <tr>
+                    <th>Programme / Départ</th>
+                    <th>Sièges dispo</th>
+                    <th>Prix Public</th>
+                    <th>Commission B2B</th>
+                    <th>Net à reverser</th>
+                    <th>Actions Partenaire</th>
+                  </tr>
+                </thead>
+                <tbody id="b2bOffersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteChromeBottom"></div>
+
+  <script src="./assets/site/site.js"></script>
+  <script>
+    let _b2bPartner = null;
+
+    function loginB2b() {
+      loadSyncedData();
+      const loginId = document.getElementById('b2bLoginId').value.trim().toLowerCase();
+      const ice6 = document.getElementById('b2bIce6').value.replace(/[^0-9]/g, '').slice(-6);
+      const partners = siteData.b2bPartners || [];
+      const found = partners.find(p => {
+        const idOk = (p.emailLower && p.emailLower === loginId) || String(p.name || '').toLowerCase().includes(loginId);
+        const iceOk = !p.iceLast6 || p.iceLast6 === ice6;
+        return idOk && iceOk;
+      });
+      if (!found) {
+        showSiteToast('Identifiants B2B non reconnus dans le CRM. Vérifiez votre email/nom et les 6 derniers chiffres ICE.');
+        return;
+      }
+      _b2bPartner = found;
+      document.getElementById('b2bAuthPanel').style.display = 'none';
+      document.getElementById('b2bDashboard').style.display = 'block';
+      document.getElementById('b2bAgencyTitle').textContent = `${found.name}${found.city ? ' — ' + found.city : ''}`;
+      renderB2bTable();
+      TravelinoPixelEngine.track('ViewContent', { content_name: 'Espace B2B ' + found.name, content_category: 'B2B Portal' });
+    }
+
+    function logoutB2b() {
+      _b2bPartner = null;
+      document.getElementById('b2bAuthPanel').style.display = 'grid';
+      document.getElementById('b2bDashboard').style.display = 'none';
+    }
+
+    function renderB2bTable() {
+      const offers = getAllPublicOffers();
+      document.getElementById('b2bOffersBody').innerHTML = offers.map((o, idx) => {
+        const pub = Number(o.crmLivePrice || o.priceFrom) || 0;
+        const comm = Number(o.b2bCommValue || o.b2bComm) || 300;
+        const net = Math.max(0, pub - comm);
+        const dep = o.dates?.[0]?.depart || o.zones?.[0]?.depart || 'Voir dates';
+        const seats = o.dates?.[0]?.seatsLeft ?? o.zones?.[0]?.seatsLeft ?? 10;
+        return `
+          <tr>
+            <td>
+              <strong style="color:var(--blue-900)">${esc(o.name)}</strong>
+              <div style="font-size:11.5px; color:var(--subtle)">${esc(o.durationLabel)} · Prochain départ : ${esc(dep)}</div>
+            </td>
+            <td><span class="badge-blue">${seats} pl.</span></td>
+            <td><span class="oswald-num" style="color:var(--muted); font-size:16px">${fmtDH(pub)}</span></td>
+            <td><span class="badge-ice">− ${fmtDH(comm)}</span></td>
+            <td><span class="visa-price-val">${fmtDH(net)}</span></td>
+            <td style="white-space:nowrap">
+              <button type="button" class="btn btn-primary btn-sm" onclick="poseB2bOption(${idx})">Option 24h</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="exportNtrSheet(${idx})">Fiche Sans Logo (NTR)</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function poseB2bOption(idx) {
+      const o = getAllPublicOffers()[idx];
+      if (!o || !_b2bPartner) return;
+      const dep = o.dates?.[0]?.depart || o.zones?.[0]?.depart || '';
+      openSiteModal(`Poser une Option 24h — ${o.name}`, `
+        <form onsubmit="event.preventDefault(); const pax=Number(document.getElementById('opPax').value)||2; const res=pushLeadToCrm({ leadKind:'b2b_option', name:'${esc(_b2bPartner.name)}', phone:'B2B', email:'${esc(_b2bPartner.emailLower || 'b2b@travelino.ma')}', city:'${esc(_b2bPartner.city || 'Maroc')}', agencyName:'${esc(_b2bPartner.name)}', serviceType:'Option 24h B2B', sourcePage:'b2b.html', offer:'${esc(o.name)}', depart:'${esc(dep)}', pax, budgetEstime:pax*Math.max(0, ${(Number(o.crmLivePrice||o.priceFrom)||0)-(Number(o.b2bCommValue||o.b2bComm)||300)}), note:document.getElementById('opNote').value.trim(), successMsg:'Option 24h posée et transmise au CRM (expiration +24h) !' }, this); if(res) closeSiteModal();" style="display:grid; gap:12px">
+          <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+          <div style="padding:11px 14px; border-radius:12px; background:var(--ice-50); border:1px solid var(--ice-line); font-size:13px">
+            Agence : <strong>${esc(_b2bPartner.name)}</strong> · Départ : <strong>${esc(dep)}</strong> · Allotement bloqué <strong>24 heures</strong> après validation.
+          </div>
+          <div class="field"><label>Nombre de places à bloquer</label><input id="opPax" type="number" min="1" max="20" value="2" required /></div>
+          <div class="field"><label>Référence dossier / noms provisoires</label><textarea id="opNote" rows="2" placeholder="Option client..."></textarea></div>
+          <button type="submit" class="btn btn-navy btn-lg">Valider Option 24h</button>
+        </form>`);
+    }
+
+    function exportNtrSheet(idx) {
+      const o = getAllPublicOffers()[idx];
+      if (!o) return;
+      const inc = resolveTemplateVars(o.included || [], o);
+      // STRICT NTR (NEUTRE): ZERO Travelino logo, phone, address, or branding!
+      const w = window.open('', '_blank', 'width=860,height=720');
+      const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${esc(o.name)} — Fiche Neutre</title>
+        <style>body{font-family:Roboto,Arial,sans-serif;color:#0B193D;padding:28px;max-width:780px;margin:auto}h1{font-family:Oswald,Arial,sans-serif;text-transform:uppercase;color:#132C6E;border-bottom:2px solid #0F69B4;padding-bottom:8px}.box{background:#F5FAFF;border:1px solid #D4E7F9;border-radius:10px;padding:14px;margin:14px 0}ul{padding-left:18px;line-height:1.7}.tag{display:inline-block;background:#132C6E;color:#fff;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}@media print{button{display:none}}</style>
+        </head><body>
+        <div class="tag">FICHE PROGRAMME NEUTRE — NTR</div>
+        <h1>${esc(o.name)}</h1>
+        <p>${esc(o.summary)}</p>
+        <div class="box"><strong>Durée :</strong> ${esc(o.durationLabel)} &nbsp;|&nbsp; <strong>Compagnie :</strong> ${esc(o.airline)} &nbsp;|&nbsp; <strong>Bagages :</strong> ${esc(o.baggage)} &nbsp;|&nbsp; <strong>Départ :</strong> ${esc(o.departCity)}</div>
+        <div class="box"><strong>Prestations incluses :</strong><ul>${inc.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div class="box"><strong>Tarif public indicatif :</strong> à partir de ${fmtDH(o.crmLivePrice || o.priceFrom)} / personne</div>
+        <button onclick="window.print()" style="padding:10px 18px;background:#0F69B4;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Imprimer / Export PDF</button>
+        </body></html>`;
+      if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+      else openSiteModal('Fiche Programme Sans Logo (NTR)', html);
+    }
+
+    mountSiteChrome('b2b');
+  </script>
+</body>
+</html>

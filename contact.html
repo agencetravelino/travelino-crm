@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nos Agences &amp; Contact — Agence Travelino</title>
-  <meta name="description" content="Contactez nos agences Travelino à Agadir (Cité Salam) et Casablanca (Bd Anfa). Horaires, WhatsApp direct, formulaire de contact et FAQ." />
+  <title>Contactez-nous — Agence Travelino</title>
+  <meta name="description" content="Contactez Agence Travelino : formulaire relié au CRM, 5 numéros WhatsApp directs, b2b@travelino.ma, Agadir &amp; Casablanca." />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/site/site.css" />
 </head>
 <body>
@@ -16,94 +17,96 @@
   <main>
     <section class="page-banner">
       <div class="container">
-        <div class="breadcrumb"><a href="./site.html">Accueil</a> <span>/</span> <span>Contact &amp; Agences</span></div>
-        <h1>Nos 2 agences physiques à votre écoute</h1>
-        <p>Rencontrez nos conseillers à Agadir ou Casablanca, ou écrivez-nous directement sur WhatsApp.</p>
+        <div class="breadcrumb"><a href="./site.html">Accueil</a><span>/</span><span>Contactez-nous</span></div>
+        <h1 class="heading-wrap-safe">Contactez-nous — Réponse sous 15 min</h1>
+        <p>Votre message est automatiquement transmis et routé vers notre équipe d’Agadir ou de Casablanca dans le CRM Agence Travelino.</p>
       </div>
     </section>
 
     <section class="section">
-      <div class="container">
-        <div class="two-col-grid">
-          <div class="surface-box">
-            <span class="badge-cyan">Siège Social · Agadir</span>
-            <h2 style="color:var(--navy); font-size:20px; margin-top:10px">Agence Travelino — Agadir</h2>
-            <p style="font-size:13.5px; color:var(--muted); margin-top:6px">Rue El Maader, Imm Lkheir, 2ème étage, Bureau 13, Cité Salam, Agadir 80026</p>
-            <div style="font-size:13px; color:var(--muted); margin-top:8px">Lun – Sam : 09h00 – 19h00</div>
-            <div style="font-size:13.5px; font-weight:800; color:var(--navy); margin-top:8px">+212 661 90 54 96 · +212 661 53 76 78 · +212 600 90 01 01</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px">
-              <a href="https://wa.me/212661905496" target="_blank" rel="noopener" class="btn btn-wa btn-sm">WhatsApp Agadir</a>
-              <a href="mailto:contact@travelino.ma" class="btn btn-ghost btn-sm">contact@travelino.ma</a>
+      <div class="container two-col-grid" style="align-items:start">
+        <!-- Contact Form -->
+        <div class="surface-box">
+          <span class="badge-blue">FORMULAIRE DIRECT CRM</span>
+          <h2 class="heading-wrap-safe" style="font-size:22px; color:var(--blue-900); margin:8px 0 14px">Envoyer un message</h2>
+          <form onsubmit="event.preventDefault(); const r=pushLeadToCrm({ leadKind:'contact', name:document.getElementById('ctName').value.trim(), phone:document.getElementById('ctPhone').value.trim(), email:document.getElementById('ctEmail').value.trim(), city:document.getElementById('ctCity').value, serviceType:document.getElementById('ctService').value, sourcePage:'contact.html', offer:document.getElementById('ctService').value, pax:Number(document.getElementById('ctPax').value)||2, note:document.getElementById('ctMsg').value.trim() }, this); if(r) this.reset();" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+            <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+            <div class="field"><label>Nom complet *</label><input id="ctName" required /></div>
+            <div class="field"><label>Téléphone / WhatsApp *</label><input id="ctPhone" required placeholder="+212 6..." /></div>
+            <div class="field"><label>Email</label><input id="ctEmail" type="email" /></div>
+            <div class="field"><label>Agence souhaitée</label>
+              <select id="ctCity">
+                <option value="Agadir">Agadir (Siège)</option>
+                <option value="Casablanca">Casablanca (Anfa)</option>
+                <option value="Autre">Autre ville</option>
+              </select>
             </div>
-          </div>
+            <div class="field"><label>Objet</label>
+              <select id="ctService">
+                <option>Voyage organisé (Istanbul, Dubaï, Tunisie...)</option>
+                <option>Omra 1448H &amp; Combinés</option>
+                <option>Visa B2C Express</option>
+                <option>Billetterie sèche / Groupe</option>
+                <option>Partenariat B2B (Agences)</option>
+                <option>Voyage Sur-Mesure (FIT)</option>
+              </select>
+            </div>
+            <div class="field"><label>Nombre de voyageurs</label><input id="ctPax" type="number" min="1" value="2" /></div>
+            <div class="field" style="grid-column:1/-1"><label>Votre message *</label><textarea id="ctMsg" rows="4" required placeholder="Dates souhaitées, destination, questions..."></textarea></div>
+            <div style="grid-column:1/-1"><button type="submit" class="btn btn-primary btn-lg" style="width:100%">Envoyer au CRM Agence Travelino</button></div>
+          </form>
+        </div>
 
+        <!-- 5 WhatsApp + Emails + 2 Agencies -->
+        <div style="display:flex; flex-direction:column; gap:16px">
           <div class="surface-box">
-            <span class="badge-cyan" style="background:var(--navy)">Succursale · Casablanca</span>
-            <h2 style="color:var(--navy); font-size:20px; margin-top:10px">Agence Travelino — Casablanca</h2>
-            <p style="font-size:13.5px; color:var(--muted); margin-top:6px">96 Boulevard Anfa, Bureau 93, Casablanca</p>
-            <div style="font-size:13px; color:var(--muted); margin-top:8px">Lun – Sam : 09h00 – 19h00</div>
-            <div style="font-size:13.5px; font-weight:800; color:var(--navy); margin-top:8px">+212 661 43 35 85 · +212 661 43 87 98</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px">
-              <a href="https://wa.me/212661433585" target="_blank" rel="noopener" class="btn btn-wa btn-sm">WhatsApp Casablanca</a>
-              <a href="mailto:b2b@travelino.ma" class="btn btn-ghost btn-sm">b2b@travelino.ma</a>
+            <span class="badge-navy">LIGNES DIRECTES WHATSAPP (5)</span>
+            <div style="display:grid; gap:7px; margin-top:12px" id="waCardsList"></div>
+          </div>
+          <div class="surface-box">
+            <h3 class="heading-wrap-safe" style="font-size:18px; color:var(--blue-900); margin-bottom:8px">Emails &amp; Collaboration B2B</h3>
+            <p style="font-size:13.5px; color:var(--muted); line-height:1.8">
+              <strong>Collaboration / B2B :</strong> <a href="mailto:b2b@travelino.ma" style="color:var(--blue-700); font-weight:700">b2b@travelino.ma</a><br/>
+              <strong>Service Client :</strong> <a href="mailto:contact@travelino.ma" style="color:var(--blue-700); font-weight:700">contact@travelino.ma</a><br/>
+              <strong>Fixe Agadir :</strong> <a href="tel:+212528225398" style="color:var(--blue-700); font-weight:700">0528 22 53 98</a>
+            </p>
+            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap">
+              <a href="./b2b.html" class="btn btn-navy btn-sm btn-pill">Accéder à l’Espace B2B</a>
+              <a href="./suivi.html" class="btn btn-ghost btn-sm btn-pill">Suivi de mon dossier</a>
             </div>
           </div>
         </div>
       </div>
-    </section>
 
-    <section class="section">
-      <div class="container">
-        <div class="two-col-grid">
-          <div class="surface-box">
-            <div class="eyebrow">MESSAGE RAPIDE</div>
-            <h2 class="section-title" style="font-size:22px; margin-bottom:14px">Envoyez-nous un message</h2>
-            <form onsubmit="submitContactLead(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
-              <div class="field"><label data-i18n="lbl_name">Nom complet *</label><input id="cntName" required /></div>
-              <div class="field"><label data-i18n="lbl_phone">Téléphone *</label><input id="cntPhone" required placeholder="+212 6..." /></div>
-              <div class="field">
-                <label>Agence souhaitée</label>
-                <select id="cntAgency">
-                  <option value="Agadir">Agadir</option>
-                  <option value="Casablanca">Casablanca</option>
-                  <option value="B2B / Direction">B2B / Direction</option>
-                </select>
-              </div>
-              <div class="field"><label>Objet *</label><input id="cntSubject" required placeholder="Renseignement voyage, visa..." /></div>
-              <div class="field" style="grid-column:1/-1"><label>Message *</label><textarea id="cntMsg" rows="3" required></textarea></div>
-              <div style="grid-column:1/-1"><button type="submit" class="btn btn-primary">Envoyer mon message</button></div>
-            </form>
-          </div>
-
-          <div class="surface-box">
-            <div class="eyebrow">QUESTIONS FRÉQUENTES</div>
-            <h2 class="section-title" style="font-size:22px; margin-bottom:14px">FAQ rapide</h2>
-            <div class="faq-list">
-              <details class="faq-item" open>
-                <summary>Comment réserver et confirmer ma place ?</summary>
-                <p>Sélectionnez votre voyage sur la page Voyages, estimez le prix dans le simulateur puis envoyez votre demande. Un conseiller vous confirme la disponibilité et l’acompte.</p>
-              </details>
-              <details class="faq-item">
-                <summary>Quelle est la durée de validité du passeport requise ?</summary>
-                <p>Pour les voyages internationaux et les visas, votre passeport doit être valide au moins 6 mois après la date de retour.</p>
-              </details>
-              <details class="faq-item">
-                <summary>Puis-je payer en plusieurs tranches ?</summary>
-                <p>Oui, sur la plupart des départs organisés : un acompte à la réservation puis le solde avant la date limite d’émission des billets.</p>
-              </details>
-              <details class="faq-item">
-                <summary>Comment suivre mon dossier après réservation ?</summary>
-                <p>Rendez-vous sur la page Suivi &amp; B2B avec votre référence dossier et les 4 derniers chiffres de votre téléphone.</p>
-              </details>
-            </div>
-          </div>
+      <!-- FAQ -->
+      <div class="container" style="margin-top:34px">
+        <div class="eyebrow">AIDE RAPIDE</div>
+        <h2 class="section-title" style="margin-bottom:12px">FAQ Contact &amp; Réservations</h2>
+        <div class="faq-list">
+          <details class="faq-item" open><summary>Quel est le délai moyen de réponse ?</summary><p>Notre objectif SLA est inférieur à 15 minutes ouvrées sur Agadir et Casablanca (et sur nos 5 lignes WhatsApp).</p></details>
+          <details class="faq-item"><summary>Comment devenir agence partenaire / revendeur B2B ?</summary><p>Rendez-vous sur notre <a href="./b2b.html" style="color:var(--blue-600); text-decoration:underline">Espace B2B</a> ou écrivez à <strong>b2b@travelino.ma</strong> avec votre ICE.</p></details>
         </div>
       </div>
     </section>
   </main>
 
   <div id="siteChromeBottom"></div>
+
   <script src="./assets/site/site.js"></script>
-  <script>mountSiteChrome('contact');</script>
+  <script>
+    mountSiteChrome('contact');
+    document.getElementById('waCardsList').innerHTML = TRAVELINO_PHONES.map(ph => `
+      <a class="wa-link" style="margin-top:0" href="https://wa.me/${ph.raw}" target="_blank" rel="noopener" onclick="TravelinoPixelEngine.track('Contact',{content_name:'Contact WA ${ph.label}'})">
+        <span style="font-size:13.5px">${ph.label}</span>
+        <span class="badge-ice">${ph.branch} · WhatsApp →</span>
+      </a>`).join('');
+    injectSchemaOrgJsonLd([{
+      '@type': 'FAQPage',
+      mainEntity: [
+        { '@type': 'Question', name: 'Quel est le délai moyen de réponse ?', acceptedAnswer: { '@type': 'Answer', text: 'Moins de 15 minutes ouvrées sur Agadir et Casablanca.' } },
+        { '@type': 'Question', name: 'Comment devenir partenaire B2B ?', acceptedAnswer: { '@type': 'Answer', text: 'Écrivez à b2b@travelino.ma ou inscrivez-vous sur l’Espace B2B avec votre ICE.' } }
+      ]
+    }]);
+  </script>
 </body>
 </html>

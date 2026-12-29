@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nos Stories &amp; Reels — Agence Travelino</title>
+  <meta name="description" content="Galerie verticale 9:16 des voyages Agence Travelino : Istanbul, Dubaï, Omra 1448H, Tunisie Sousse et Week-end Merzouga." />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/site/site.css" />
+</head>
+<body>
+  <div id="siteChromeTop"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <div class="breadcrumb"><a href="./site.html">Accueil</a><span>/</span><span>Nos Stories</span></div>
+        <h1 class="heading-wrap-safe">Nos Stories &amp; Reels Terrain (9:16)</h1>
+        <p>Nos groupes filmés sur place à Istanbul, Dubaï, Médine, Makkah, Sousse et Merzouga. Cliquez sur une story pour ouvrir le lecteur plein écran.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="filter-chips" id="storyChips"></div>
+          <span class="badge-blue"><span class="blue-live-dot" style="background:#fff; width:6px; height:6px"></span> Format vertical mobile-ready</span>
+        </div>
+        <div class="stories-grid" id="storiesGallery"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteChromeBottom"></div>
+
+  <script src="./assets/site/site.js"></script>
+  <script>
+    let _storyFilter = 'Tous';
+    function renderStories() {
+      const list = siteData.stories || FALLBACK_STORIES;
+      const dests = ['Tous', ...Array.from(new Set(list.map(s => s.dest).filter(Boolean)))];
+      document.getElementById('storyChips').innerHTML = dests.map(d =>
+        `<button type="button" class="chip ${_storyFilter===d?'active':''}" onclick="_storyFilter='${esc(d)}'; renderStories();">${esc(d)}</button>`
+      ).join('');
+      const filtered = list.map((s, idx) => ({ s, idx })).filter(x => _storyFilter === 'Tous' || x.s.dest === _storyFilter);
+      document.getElementById('storiesGallery').innerHTML = filtered.map(({ s, idx }) => `
+        <article class="story-card anim-fade-up" onclick="openStoryViewer(${idx})">
+          <img src="${esc(s.posterWebp)}" alt="${esc(s.title)}" loading="lazy" width="380" height="590" />
+          <div class="story-overlay">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+              <span class="badge-blue">${esc(s.dest)} · ${s.durationSec}s</span>
+              <span class="badge-white">▶ OUVRIR</span>
+            </div>
+            <div>
+              <h3 class="heading-wrap-safe" style="color:#FFFFFF; font-size:20px">${esc(s.title)}</h3>
+              <p style="font-size:12.5px; color:#E6F2FF; margin-top:4px">${esc(s.highlights || '')}</p>
+            </div>
+          </div>
+        </article>`).join('');
+    }
+    window._onSiteDataRefresh = renderStories;
+    mountSiteChrome('stories');
+    renderStories();
+  </script>
+</body>
+</html>

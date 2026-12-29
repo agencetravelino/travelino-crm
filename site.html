@@ -3,148 +3,142 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agence Travelino — Voyages Organisés, Omra, Circuits Maroc &amp; Visas Express</title>
-  <meta name="description" content="Agence Travelino à Agadir et Casablanca : voyages organisés (Istanbul, Dubaï, Tunisie, Asie, Égypte), Omra 1448H, circuits Maroc, sur-mesure et visas express." />
+  <title>Agence Travelino — Voyages organisés, Omra, Visas &amp; Billetterie au Maroc</title>
+  <meta name="description" content="Agence Travelino (Agadir &amp; Casablanca) : séjours Istanbul, Dubaï, Omra 1448H, Tunisie, Asie, Maroc National, visas express, billetterie et Espace B2B." />
+  <meta property="og:title" content="Agence Travelino — Vos voyages organisés depuis le Maroc" />
+  <meta property="og:description" content="Tarifs transparents, calcul chambre famille officiel, hôtels sélectionnés et suivi dossier en ligne. Agadir &amp; Casablanca." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Agence Travelino — Voyages Organisés, Omra &amp; Visas Express" />
-  <meta property="og:description" content="Tarifs réels synchronisés en direct : Istanbul, Dubaï, Omra 1448H, Tunisie, Asie, circuits Maroc et visas express." />
-  <meta property="og:image" content="./assets/site/hero_istanbul.jpg" />
+  <meta property="og:image" content="./assets/site/places/istanbul2.webp" />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/site/site.css" />
 </head>
 <body>
   <div id="siteChromeTop"></div>
 
   <main>
-    <!-- Hero -->
-    <section class="hero-wrap">
+    <!-- Hero Carousel (8 Official Offers) -->
+    <section class="hero-wrap" onmouseenter="_heroPaused=true" onmouseleave="_heroPaused=false">
       <div class="container">
-        <div class="hero-card">
-          <img id="heroImg" class="hero-bg" src="./assets/site/hero_istanbul.jpg" alt="Destination Travelino" />
+        <div class="hero-card" id="heroCarouselCard">
+          <img id="heroBgImg" class="hero-bg" src="./assets/site/places/istanbul2.webp" alt="Voyage organisé Agence Travelino" width="1280" height="560" />
           <div class="hero-overlay"></div>
+          <button type="button" class="hero-arrow prev" onclick="stepHero(-1)" aria-label="Offre précédente">‹</button>
+          <button type="button" class="hero-arrow next" onclick="stepHero(1)" aria-label="Offre suivante">›</button>
           <div class="hero-content">
-            <div>
-              <div class="hero-eyebrow" id="heroEyebrow">TURQUIE · BEST-SELLER</div>
-              <h1 class="hero-title" id="heroTitle">Voyagez avec une agence transparente, connectée et humaine</h1>
-              <p class="hero-sub" id="heroSub">Séjours organisés, Omra 1448H, circuits Maroc et visas express — chaque service a sa propre page claire.</p>
+            <div class="anim-fade-up">
+              <div class="hero-badges-row" id="heroBadgesRow"></div>
+              <h1 class="hero-title heading-wrap-safe" id="heroTitle">ISTANBUL — ROYAL AIR MAROC</h1>
+              <p class="hero-sub" id="heroSub">8 Jours / 7 Nuits · Départ Casablanca · 56 kg bagages · 3 jours d’excursions incluses</p>
               <div class="hero-actions">
-                <a href="./voyages.html" class="btn btn-primary btn-lg" data-i18n="hero_cta1">Voir les voyages</a>
-                <a href="./visas.html" class="btn btn-ghost btn-lg" data-i18n="hero_cta2">Catalogue Visas</a>
-                <a href="./suivi.html" class="btn btn-ghost btn-lg" data-i18n="nav_track_cta">Suivre mon dossier</a>
+                <a id="heroPrimaryCta" href="./voyages.html?offre=istanbul-ram" class="btn btn-primary btn-lg btn-pill">Voir les hôtels &amp; tarifs</a>
+                <a href="./voyages.html" class="btn btn-glass btn-lg btn-pill">Tous les packs</a>
               </div>
             </div>
-            <div class="hero-price-box">
-              <div class="hero-price-lbl" data-i18n="from">À partir de</div>
-              <div class="hero-price-val" id="heroPriceVal">8 090 DH</div>
-              <div class="hero-price-meta" id="heroPriceMeta">par personne · Départs confirmés</div>
-              <button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px; width:100%" onclick="openPosterLightbox(window._curHeroPoster || './assets/site/real/ist_poster.jpg', document.getElementById('heroTitle').textContent)">Voir l’affiche officielle</button>
+            <div class="hero-price-box anim-fade-up anim-delay-1">
+              <div class="hero-price-lbl">À partir de · Par personne</div>
+              <div class="hero-price-line">
+                <span class="hero-price-val" id="heroPriceVal">8 050 DH</span>
+                <span class="hero-price-old" id="heroPriceOld">9 500 DH</span>
+              </div>
+              <div class="hero-price-meta" id="heroPriceMeta">Vol direct · Hôtels 3★ &amp; 4★ · Départs confirmés</div>
             </div>
           </div>
         </div>
-        <div class="hero-pills" id="heroPills"></div>
+        <div class="hero-pills" id="heroQuickPills"></div>
 
-        <!-- Quick Search → navigates to voyages.html -->
-        <form class="search-bar" onsubmit="goSearch(event)">
-          <div class="field"><label data-i18n="srch_dest">Destination / mot-clé</label><input id="homeQ" type="text" placeholder="Istanbul, Dubaï, Omra, Merzouga..." /></div>
+        <!-- Cascading Quick Search -->
+        <form class="search-bar anim-fade-up anim-delay-2" onsubmit="event.preventDefault(); submitQuickSearch();">
+          <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
           <div class="field">
-            <label data-i18n="srch_cat">Catégorie</label>
-            <select id="homeCat">
-              <option value="ALL">Toutes</option>
-              <option value="Packs Internationaux">International</option>
-              <option value="Packs Omra / Hajj">Omra &amp; Hajj</option>
-              <option value="Packs Nationaux">National Maroc</option>
+            <label for="qsDest">Destination / Programme</label>
+            <select id="qsDest" onchange="cascadeSearchSeasons()">
+              <option value="Tous">Toutes les destinations</option>
+              <option value="Turquie">Turquie (Istanbul)</option>
+              <option value="Dubaï">Dubaï</option>
+              <option value="Omra">Omra &amp; Combinés</option>
+              <option value="Tunisie">Tunisie (Sousse)</option>
+              <option value="National (Maroc)">National (Maroc)</option>
+              <option value="Asie">Asie (Malaisie &amp; Bali)</option>
             </select>
           </div>
-          <div class="field"><label data-i18n="srch_budget">Budget max (DH)</label><input id="homeMax" type="number" min="0" step="500" placeholder="15000" /></div>
-          <button type="submit" class="btn btn-navy" data-i18n="srch_btn">Rechercher</button>
+          <div class="field">
+            <label for="qsSeason">Mois / Saison</label>
+            <select id="qsSeason"><option value="">Toutes les dates</option></select>
+          </div>
+          <div class="field">
+            <label for="qsBudget">Budget max (DH)</label>
+            <input id="qsBudget" type="number" min="500" step="500" placeholder="Ex : 15000" />
+          </div>
+          <button type="submit" class="btn btn-navy btn-lg" style="min-height:42px">Rechercher</button>
         </form>
-
-        <!-- 4 Simple Service Shortcuts -->
-        <div class="shortcut-grid">
-          <a href="./voyages.html?dest=IST" class="shortcut-card">
-            <div class="shortcut-icon">IST</div>
-            <strong>Istanbul (Dates)</strong>
-            <span>Liste des dates × chambres avec switch d’hôtel instantané.</span>
-          </a>
-          <a href="./voyages.html?dest=DXB" class="shortcut-card">
-            <div class="shortcut-icon">DXB</div>
-            <strong>Dubaï &amp; Tunisie (Hôtels)</strong>
-            <span>Liste des hôtels × chambres avec switch de date en 1 clic.</span>
-          </a>
-          <a href="./voyages.html?dest=OMR" class="shortcut-card">
-            <div class="shortcut-icon">OMR</div>
-            <strong>Omra 1448H</strong>
-            <span>Chaque date avec ses packs hôtels (Médine + Mecque) et prix.</span>
-          </a>
-          <a href="./visas.html" class="shortcut-card">
-            <div class="shortcut-icon">VIS</div>
-            <strong>Tableau Visas Express</strong>
-            <span>Comparez les 32 types de visas, délais, pièces et tarifs.</span>
-          </a>
-        </div>
       </div>
     </section>
 
-    <!-- Featured Packs (Top 3 only — clean!) -->
+    <!-- 8 Official Packs Grid -->
     <section class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">SÉLECTION DU MOMENT</div>
-            <h2 class="section-title">Nos voyages phares</h2>
-            <p class="section-sub">Un aperçu rapide — consultez tout le catalogue et filtrez par destination ou budget sur la page Voyages.</p>
+            <div class="eyebrow">CATALOGUE SYNCHRONISÉ CRM</div>
+            <h2 class="section-title">Nos Packs Officiels</h2>
+            <p class="section-sub">Chaque tarif, date de départ et disponibilité est calculé dynamiquement depuis le CRM Agence Travelino.</p>
           </div>
-          <a href="./voyages.html" class="btn btn-ghost" data-i18n="btn_see_all">Voir tout →</a>
+          <a href="./voyages.html" class="btn btn-ghost btn-pill">Explorer tout le catalogue →</a>
         </div>
-        <div class="cards-grid" id="homePacksGrid"></div>
-        <div class="stats-strip" id="statsStrip"></div>
+        <div class="cards-grid-4" id="homePacksGrid"></div>
+
+        <!-- 4-Card Dark-Blue KPI Strip -->
+        <div class="stats-strip anim-fade-up">
+          <div class="stat-card">
+            <div class="stat-num" id="kpiTravelers">2 999+</div>
+            <div class="stat-lbl">Voyageurs accompagnés</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="kpiTrips">208+</div>
+            <div class="stat-lbl">Départs &amp; groupes réalisés</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="kpiRating">4.9 / 5</div>
+            <div class="stat-lbl">Note Google · Avis vérifiés</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="kpiCities">2 VILLES</div>
+            <div class="stat-lbl">Agadir (Siège) &amp; Casablanca</div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Featured Visas (Top 3 only) -->
+    <!-- All CRM Services & Visas B2C Spotlight -->
     <section class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">VISAS EXPRESS</div>
-            <h2 class="section-title">Visas les plus demandés</h2>
+            <div class="eyebrow">ÉCOSYSTÈME COMPLET AGENCE</div>
+            <h2 class="section-title">Tous nos services &amp; Visas B2C</h2>
+            <p class="section-sub">Billetterie sèche IATA, hôtels à la carte, transferts VIP, excursions, assurances, location de voiture et visas express.</p>
           </div>
-          <a href="./visas.html" class="btn btn-ghost" data-i18n="btn_see_all">Voir tout →</a>
+          <a href="./services.html" class="btn btn-primary btn-sm btn-pill">Voir tous les services &amp; visas</a>
         </div>
-        <div class="visa-grid" id="homeVisasGrid"></div>
+        <div class="cards-grid-4" id="homeServicesGrid"></div>
       </div>
     </section>
 
-    <!-- Reviews -->
+    <!-- Stories 9:16 Preview -->
     <section class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">AVIS GOOGLE 5★ VÉRIFIÉS</div>
-            <h2 class="section-title">Ce que disent nos voyageurs</h2>
+            <div class="eyebrow"><span class="blue-live-dot" style="margin-right:6px"></span>IMMERSION 9:16</div>
+            <h2 class="section-title">Nos Stories &amp; Reels Terrain</h2>
+            <p class="section-sub">Découvrez nos groupes, hôtels sélectionnés et excursions filmées sur place.</p>
           </div>
-          <span class="chip" style="cursor:default; color:var(--navy); font-weight:800;">4.9/5 · 242 avis</span>
+          <a href="./stories.html" class="btn btn-ghost btn-pill">Toutes les stories →</a>
         </div>
-        <div class="reviews-grid" id="reviewsGrid"></div>
-      </div>
-    </section>
-
-    <!-- Clean CTA Strip -->
-    <section class="section">
-      <div class="container">
-        <div class="cta-strip">
-          <div>
-            <h3>Besoin d’un voyage sur-mesure ou de suivre votre dossier ?</h3>
-            <p>Nos équipes d’Agadir et Casablanca vous répondent rapidement sur WhatsApp ou via nos formulaires dédiés.</p>
-          </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap">
-            <a href="./sur-mesure.html" class="btn btn-primary">Voyage Sur-Mesure</a>
-            <a href="./suivi.html" class="btn btn-ghost">Suivi &amp; B2B</a>
-            <a href="./contact.html" class="btn btn-wa">Nos Agences</a>
-          </div>
-        </div>
+        <div class="stories-grid" id="homeStoriesGrid"></div>
       </div>
     </section>
   </main>
@@ -153,76 +147,126 @@
 
   <script src="./assets/site/site.js"></script>
   <script>
-    let currentHeroIdx = 0;
-
-    function goSearch(e) {
-      e.preventDefault();
-      const params = new URLSearchParams();
-      const q = document.getElementById('homeQ').value.trim();
-      const cat = document.getElementById('homeCat').value;
-      const max = document.getElementById('homeMax').value.trim();
-      if (q) params.set('q', q);
-      if (cat && cat !== 'ALL') params.set('cat', cat);
-      if (max) params.set('max', max);
-      window.location.href = './voyages.html' + (params.toString() ? '?' + params.toString() : '');
-    }
+    let _heroIdx = 0;
+    let _heroTimer = null;
+    let _heroPaused = false;
+    let _offersCache = [];
 
     function renderHero() {
-      const slides = siteData.heroSlides?.length ? siteData.heroSlides : FALLBACK_DATA.heroSlides;
-      if (currentHeroIdx >= slides.length) currentHeroIdx = 0;
-      const sl = slides[currentHeroIdx];
-      document.getElementById('heroImg').src = pickPackImage({ name: (sl.label || '') + ' ' + (sl.title || '') + ' ' + (sl.eyebrow || '') });
-      window._curHeroPoster = sl.poster || './assets/site/real/ist_poster.jpg';
-      document.getElementById('heroEyebrow').textContent = sl.eyebrow || '';
-      document.getElementById('heroTitle').textContent = sl.title || '';
-      document.getElementById('heroSub').textContent = sl.sub || '';
-      document.getElementById('heroPriceVal').textContent = sl.price || '';
-      document.getElementById('heroPriceMeta').textContent = sl.meta || '';
-      document.getElementById('heroPills').innerHTML = slides.map((x, i) => `<button type="button" class="hero-slide-btn ${i===currentHeroIdx?'active':''}" onclick="currentHeroIdx=${i}; renderHero()">${esc(x.label)}</button>`).join('');
+      const o = _offersCache[_heroIdx];
+      if (!o) return;
+      const price = o.crmLivePrice || o.priceFrom || 0;
+      const bg = document.getElementById('heroBgImg');
+      bg.src = o.img;
+      bg.alt = o.name;
+      document.getElementById('heroTitle').textContent = o.name;
+      document.getElementById('heroSub').textContent = o.summary;
+      document.getElementById('heroPrimaryCta').href = `./voyages.html?offre=${encodeURIComponent(o.slug)}`;
+      document.getElementById('heroPriceVal').textContent = price ? fmtDH(price) : 'DEVIS';
+      const oldEl = document.getElementById('heroPriceOld');
+      oldEl.textContent = o.oldPrice ? fmtDH(o.oldPrice) : '';
+      oldEl.style.display = o.oldPrice ? 'inline' : 'none';
+      document.getElementById('heroPriceMeta').textContent = `${o.durationLabel} · ${o.airline} · Départ ${o.departCity}`;
+      document.getElementById('heroBadgesRow').innerHTML = `
+        <span class="badge-blue">${esc(o.badgeTop || o.cat)}</span>
+        <span class="badge-white">${esc(o.durationLabel)}</span>
+        <span class="badge-navy">${esc(o.airline)}</span>`;
+      document.querySelectorAll('#heroQuickPills .hero-slide-btn').forEach((b, i) => b.classList.toggle('active', i === _heroIdx));
     }
 
-    function renderHomeContent() {
+    function stepHero(dir) {
+      if (!_offersCache.length) return;
+      _heroIdx = (_heroIdx + dir + _offersCache.length) % _offersCache.length;
       renderHero();
-      const allP = siteData.packs || [];
-      const seenDest = new Set();
-      const packs = [];
-      for (const px of allP) {
-        if (!seenDest.has(px.dest)) { seenDest.add(px.dest); packs.push(px); }
-        if (packs.length >= 3) break;
-      }
-      document.getElementById('homePacksGrid').innerHTML = packs.map(renderPackCardHtml).join('');
-      const visas = (siteData.visas || []).slice(0, 3);
-      document.getElementById('homeVisasGrid').innerHTML = visas.map(renderVisaCardHtml).join('');
-      const st = siteData.stats || FALLBACK_DATA.stats;
-      const t = I18N[currentLang];
-      document.getElementById('statsStrip').innerHTML = `
-        <div><div class="stat-num">${esc(st.travelers)}</div><div class="stat-lbl">${t.st1}</div></div>
-        <div><div class="stat-num">${esc(st.trips)}</div><div class="stat-lbl">${t.st2}</div></div>
-        <div><div class="stat-num">${esc(st.rating)}</div><div class="stat-lbl">${t.st3}</div></div>
-        <div><div class="stat-num">${esc(st.cities)}</div><div class="stat-lbl">${t.st4}</div></div>`;
-      const rvs = siteData.reviews?.length ? siteData.reviews : FALLBACK_DATA.reviews;
-      document.getElementById('reviewsGrid').innerHTML = rvs.map(rv => `
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <p style="font-size:12.5px; color:var(--muted); flex:1">« ${esc(rv.text)} »</p>
-          <div style="display:flex; align-items:center; gap:9px"><div class="avatar">${esc(rv.initials || 'TR')}</div><div><strong style="font-size:12.5px">${esc(rv.name)}</strong><div style="font-size:11px; color:var(--subtle)">${esc(rv.branch || '')}${rv.trip ? ' · ' + esc(rv.trip) : ''}</div></div></div>
-        </div>`).join('');
     }
 
-    window._onSiteDataRefresh = renderHomeContent;
+    function selectHero(idx) {
+      _heroIdx = idx;
+      renderHero();
+    }
+
+    function cascadeSearchSeasons() {
+      const fg = document.getElementById('qsDest').value;
+      const sel = document.getElementById('qsSeason');
+      const seasons = new Set();
+      _offersCache
+        .filter(o => fg === 'Tous' || o.filterGroup === fg)
+        .forEach(o => {
+          (o.dates || []).forEach(d => { if (d.season) seasons.add(d.season); });
+          if (o.zones && o.zones.length) seasons.add('Chaque Vendredi');
+        });
+      sel.innerHTML = '<option value="">Toutes les dates</option>' +
+        Array.from(seasons).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    }
+
+    function submitQuickSearch() {
+      const dest = document.getElementById('qsDest').value;
+      const season = document.getElementById('qsSeason').value;
+      const budget = document.getElementById('qsBudget').value;
+      const q = new URLSearchParams();
+      if (dest && dest !== 'Tous') q.set('cat', dest);
+      if (season) q.set('saison', season);
+      if (budget) q.set('budget', budget);
+      window.location.href = './voyages.html' + (q.toString() ? '?' + q.toString() : '');
+    }
+
+    function renderHomeSections() {
+      _offersCache = getAllPublicOffers();
+      // Hero quick pills
+      document.getElementById('heroQuickPills').innerHTML = _offersCache.slice(0, 8).map((o, i) => {
+        const short = o.cat === 'National (Maroc)' ? 'Maroc' : o.cat;
+        return `<button type="button" class="hero-slide-btn ${i===_heroIdx?'active':''}" onclick="selectHero(${i})">${esc(short)}</button>`;
+      }).join('');
+      if (_heroIdx >= _offersCache.length) _heroIdx = 0;
+      renderHero();
+      cascadeSearchSeasons();
+
+      // 8 flagship packs grid
+      document.getElementById('homePacksGrid').innerHTML = _offersCache.slice(0, 8).map(renderOfferCardHtml).join('');
+
+      // KPIs
+      const st = siteData.stats || {};
+      document.getElementById('kpiTravelers').textContent = st.travelers || '2 999+';
+      document.getElementById('kpiTrips').textContent = st.trips || '208+';
+      document.getElementById('kpiRating').textContent = st.rating || '4.9 / 5';
+      document.getElementById('kpiCities').textContent = st.cities || '2 VILLES';
+
+      // Services spotlight
+      const cfg = (siteData.servicesCatalog && siteData.servicesCatalog.config) || FALLBACK_SERVICES.config;
+      const activeSvc = Object.entries(cfg).filter(([, v]) => v && v.active !== false).slice(0, 4);
+      document.getElementById('homeServicesGrid').innerHTML = activeSvc.map(([k, v]) => `
+        <article class="surface-box anim-fade-up" style="display:flex; flex-direction:column; gap:10px">
+          <span class="badge-ice" style="align-self:flex-start">${k === 'visas_b2c' ? 'VISA B2C' : 'SERVICE CRM'}</span>
+          <h3 class="heading-wrap-safe" style="font-size:18px; color:var(--blue-900)">${esc(v.label)}</h3>
+          <p style="font-size:12.5px; color:var(--muted); flex:1">${esc(v.summary)}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid var(--ice-line)">
+            <span class="oswald-num" style="font-size:16px; color:var(--blue-700)">${v.fromPrice ? 'Dès ' + fmtDH(v.fromPrice) : 'Sur devis'}</span>
+            <a href="./services.html#${encodeURIComponent(k)}" class="btn btn-ghost btn-sm btn-pill">Découvrir</a>
+          </div>
+        </article>`).join('');
+
+      // Stories 9:16 preview (3 cards)
+      const sts = (siteData.stories || FALLBACK_STORIES).slice(0, 3);
+      document.getElementById('homeStoriesGrid').innerHTML = sts.map((s, idx) => `
+        <article class="story-card anim-fade-up" onclick="openStoryViewer(${idx})">
+          <img src="${esc(s.posterWebp)}" alt="${esc(s.title)}" loading="lazy" width="360" height="560" />
+          <div class="story-overlay">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+              <span class="badge-blue">${esc(s.dest)} · ${s.durationSec}s</span>
+              <span class="badge-white">▶ REEL</span>
+            </div>
+            <div>
+              <h3 class="heading-wrap-safe" style="color:#FFFFFF; font-size:19px">${esc(s.title)}</h3>
+              <p style="font-size:12px; color:#E6F2FF; margin-top:4px">${esc(s.highlights || '')}</p>
+            </div>
+          </div>
+        </article>`).join('');
+    }
+
     mountSiteChrome('home');
-    renderHomeContent();
-
-    // Forward old single-page deep links smoothly to their dedicated pages
-    const sp = new URLSearchParams(window.location.search);
-    if (sp.get('pack')) window.location.replace('./voyages.html?pack=' + encodeURIComponent(sp.get('pack')));
-    else if (sp.get('visa')) window.location.replace('./visas.html?visa=' + encodeURIComponent(sp.get('visa')));
-
-    setInterval(() => {
-      const slides = siteData.heroSlides?.length ? siteData.heroSlides : FALLBACK_DATA.heroSlides;
-      currentHeroIdx = (currentHeroIdx + 1) % slides.length;
-      renderHero();
-    }, 6500);
+    renderHomeSections();
+    window._onSiteDataRefresh = renderHomeSections;
+    _heroTimer = setInterval(() => { if (!_heroPaused) stepHero(1); }, 6200);
   </script>
 </body>
 </html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Services &amp; Visas B2C — Agence Travelino</title>
+  <meta name="description" content="Tous les services Agence Travelino synchronisés avec le CRM : Visas B2C express, Billetterie IATA, Hôtels à la carte, Excursions, Transferts VIP, Assurance, Location voiture &amp; Voyages sur-mesure." />
+  <link rel="icon" type="image/webp" href="./assets/site/logo-travelino.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/site/site.css" />
+</head>
+<body>
+  <div id="siteChromeTop"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container">
+        <div class="breadcrumb"><a href="./site.html">Accueil</a><span>/</span><span>Services &amp; Visas B2C</span></div>
+        <h1 class="heading-wrap-safe">Tous nos Services &amp; Visas Express B2C</h1>
+        <p>Exposition dynamique de l’ensemble des prestations du CRM Travelino : billetterie sèche, hôtels à la carte, transferts VIP, assurances, excursions, sur-mesure et visas.</p>
+      </div>
+    </section>
+
+    <!-- All CRM Services Grid -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">PRESTATIONS SYNCHRONISÉES CRM</div>
+            <h2 class="section-title">Nos Services Voyage</h2>
+          </div>
+          <a href="./sur-mesure.html" class="btn btn-navy btn-sm btn-pill">Demande Sur-Mesure (FIT)</a>
+        </div>
+        <div class="cards-grid-4" id="servicesGrid"></div>
+      </div>
+    </section>
+
+    <!-- Visas B2C Table (cleanLabel — NO redundant country prefix) -->
+    <section class="section" id="visas_b2c">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">ASSISTANCE CONSULAIRE &amp; E-VISAS</div>
+            <h2 class="section-title">Visas B2C — Tarifs &amp; Délais</h2>
+            <p class="section-sub">Libellés clairs sans préfixe pays redondant, pièces justificatives vérifiées et soumission directe vers le module Visas du CRM.</p>
+          </div>
+          <div class="filter-chips" id="visaCountryChips"></div>
+        </div>
+        <div class="surface-box" style="padding:0; overflow:hidden">
+          <div class="tariff-table-wrap">
+            <table class="tariff-table">
+              <thead>
+                <tr>
+                  <th>Type de Visa</th>
+                  <th>Pays</th>
+                  <th>Centre / Portail</th>
+                  <th>Délai moyen</th>
+                  <th>Tarif B2C</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="visasTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Airlines + Hotels à la carte + Excursions from CRM -->
+    <section class="section">
+      <div class="container two-col-grid">
+        <div class="surface-box" id="billetterie_seche">
+          <span class="badge-blue">BILLETTERIE IATA</span>
+          <h2 class="heading-wrap-safe" style="font-size:22px; color:var(--blue-900); margin:8px 0">Compagnies aériennes partenaires</h2>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:12px">Émission directe GDS avec vérification passeport / billet et gestion des bagages exacts.</p>
+          <div id="airlinesChips" style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px"></div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openServiceLeadModal('Billetterie Sèche')">Demander un devis vol</button>
+        </div>
+
+        <div class="surface-box" id="excursions_activites">
+          <span class="badge-navy">ACTIVITÉS &amp; EXCURSIONS</span>
+          <h2 class="heading-wrap-safe" style="font-size:22px; color:var(--blue-900); margin:8px 0">Excursions les plus demandées</h2>
+          <div id="excursionsList" style="display:grid; gap:8px; margin-bottom:12px"></div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="openServiceLeadModal('Excursion / Activité')">Réserver une excursion</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="hotels_carte">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">CONTRATS DMC</div>
+            <h2 class="section-title">Sélection Hôtels à la Carte</h2>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm btn-pill" onclick="openServiceLeadModal('Hôtel à la Carte')">Demander un tarif hôtel</button>
+        </div>
+        <div class="cards-grid-4" id="hotelsCarteGrid"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <div class="container">
+        <div class="eyebrow">QUESTIONS FRÉQUENTES</div>
+        <h2 class="section-title" style="margin-bottom:14px">FAQ Services &amp; Visas</h2>
+        <div class="faq-list">
+          <details class="faq-item" open><summary>Quelle validité de passeport est exigée pour un visa Émirats ou Omra ?</summary><p>Votre passeport doit être valide au moins 6 mois après la date prévue de retour au Maroc, avec des pages vierges disponibles.</p></details>
+          <details class="faq-item"><summary>Puis-je réserver uniquement un billet d’avion sec ou un transfert privé ?</summary><p>Oui, notre comptoir billetterie émet des billets IATA seuls (RAM, Saudia, Emirates, Turkish, Air Arabia, Nouvelair, Flynas) et organise vos transferts Vito / Sprinter VIP.</p></details>
+          <details class="faq-item"><summary>Les tarifs affichés incluent-ils l’assurance voyage ?</summary><p>L’assurance voyage multirisques peut être ajoutée en 1 clic dans chaque pack ou souscrite séparément selon les exigences consulaires.</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteChromeBottom"></div>
+
+  <script src="./assets/site/site.js"></script>
+  <script>
+    let _visaCountry = 'Tous';
+
+    function openServiceLeadModal(serviceName) {
+      openSiteModal(`Demande — ${serviceName}`, `
+        <form onsubmit="event.preventDefault(); const res=pushLeadToCrm({ leadKind:'service', name:document.getElementById('svName').value.trim(), phone:document.getElementById('svPhone').value.trim(), serviceType:'${esc(serviceName)}', sourcePage:'services.html', offer:'${esc(serviceName)}', depart:document.getElementById('svDate').value, pax:Number(document.getElementById('svPax').value)||2, note:document.getElementById('svNote').value.trim() }, this); if(res) closeSiteModal();" style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+          <input class="hp-field" type="text" name="website_url_hp" tabindex="-1" autocomplete="off" />
+          <div class="field"><label>Nom complet *</label><input id="svName" required /></div>
+          <div class="field"><label>Téléphone / WhatsApp *</label><input id="svPhone" required placeholder="+212 6..." /></div>
+          <div class="field"><label>Date souhaitée</label><input id="svDate" type="date" /></div>
+          <div class="field"><label>Voyageurs</label><input id="svPax" type="number" min="1" value="2" /></div>
+          <div class="field" style="grid-column:1/-1"><label>Détails de la demande</label><textarea id="svNote" rows="3" required placeholder="Destination, horaires, catégorie hôtel ou véhicule..."></textarea></div>
+          <div style="grid-column:1/-1"><button type="submit" class="btn btn-primary btn-lg" style="width:100%">Envoyer ma demande</button></div>
+        </form>`);
+    }
+
+    function renderVisas() {
+      const list = siteData.visas || FALLBACK_VISAS;
+      const countries = ['Tous', ...Array.from(new Set(list.map(v => v.country).filter(Boolean)))];
+      document.getElementById('visaCountryChips').innerHTML = countries.map(c =>
+        `<button type="button" class="chip ${_visaCountry===c?'active':''}" onclick="_visaCountry='${esc(c)}'; renderVisas();">${esc(c)}</button>`
+      ).join('');
+      const rows = list.filter(v => _visaCountry === 'Tous' || v.country === _visaCountry);
+      document.getElementById('visasTableBody').innerHTML = rows.map(v => `
+        <tr>
+          <td>
+            <strong style="color:var(--blue-900); display:block">${esc(v.cleanLabel || v.autoName || v.type)}</strong>
+            ${Array.isArray(v.docs) && v.docs.length ? `<div style="font-size:11px; color:var(--subtle); margin-top:3px">Pièces : ${esc(v.docs.slice(0,3).join(' · '))}</div>` : ''}
+          </td>
+          <td><span class="badge-ice">${esc(v.country)}</span></td>
+          <td style="font-size:12.5px; color:var(--muted)">${esc(v.centre || 'Consulat / Portail')}</td>
+          <td><span class="badge-blue">${esc(v.delay || '48h')}</span></td>
+          <td><span class="visa-price-val">${v.b2c ? fmtDH(v.b2c) : 'DEVIS'}</span></td>
+          <td><button type="button" class="btn btn-primary btn-sm btn-pill" onclick="openVisaLeadModal('${esc(v.id)}')">Demander</button></td>
+        </tr>`).join('');
+    }
+
+    function renderServicesPage() {
+      const sc = siteData.servicesCatalog || FALLBACK_SERVICES;
+      const cfg = sc.config || FALLBACK_SERVICES.config;
+      document.getElementById('servicesGrid').innerHTML = Object.entries(cfg).filter(([,v]) => v && v.active !== false).map(([k, v]) => `
+        <article class="surface-box anim-fade-up" style="display:flex; flex-direction:column; gap:10px">
+          <span class="badge-ice" style="align-self:flex-start">${k === 'visas_b2c' ? 'VISA B2C' : 'SERVICE CRM'}</span>
+          <h3 class="heading-wrap-safe" style="font-size:18px; color:var(--blue-900)">${esc(v.label)}</h3>
+          <p style="font-size:12.5px; color:var(--muted); flex:1">${esc(v.summary)}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid var(--ice-line)">
+            <span class="oswald-num" style="font-size:16px; color:var(--blue-700)">${v.fromPrice ? 'Dès ' + fmtDH(v.fromPrice) : 'Sur devis'}</span>
+            ${k === 'visas_b2c'
+              ? `<a href="#visas_b2c" class="btn btn-primary btn-sm btn-pill">Voir visas</a>`
+              : (k === 'sur_mesure_fit'
+                ? `<a href="./sur-mesure.html" class="btn btn-navy btn-sm btn-pill">Configurer</a>`
+                : `<button type="button" class="btn btn-ghost btn-sm btn-pill" onclick="openServiceLeadModal('${esc(v.label)}')">Devis</button>`)}
+          </div>
+        </article>`).join('');
+
+      document.getElementById('airlinesChips').innerHTML = (sc.airlines || FALLBACK_SERVICES.airlines).map(a =>
+        `<span class="badge-ice">${esc(a.code || '')} · ${esc(a.name)}</span>`
+      ).join('');
+
+      document.getElementById('excursionsList').innerHTML = (sc.excursions || FALLBACK_SERVICES.excursions).map(ex => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; background:var(--ice-50); border:1px solid var(--ice-line)">
+          <div><strong style="font-size:13px; color:var(--blue-900)">${esc(ex.name)}</strong><div style="font-size:11px; color:var(--subtle)">${esc(ex.city)} · ${esc(ex.duration || '')}</div></div>
+          <span class="oswald-num" style="color:var(--blue-700); font-size:15px">${ex.salePrice ? fmtDH(ex.salePrice) : 'Devis'}</span>
+        </div>`).join('');
+
+      document.getElementById('hotelsCarteGrid').innerHTML = (sc.hotelsCarte || FALLBACK_SERVICES.hotelsCarte).map(h => `
+        <article class="surface-box" style="display:flex; flex-direction:column; gap:6px">
+          <div style="display:flex; justify-content:space-between; align-items:center"><span class="badge-navy">${esc(h.city)}</span><span style="color:var(--blue-600); font-weight:700; font-size:12px">${esc(h.stars)}</span></div>
+          <h3 class="heading-wrap-safe" style="font-size:16px; color:var(--blue-900); margin-top:4px">${esc(h.name)}</h3>
+          <div style="font-size:12px; color:var(--muted)">${esc(h.country || '')} · Régime ${esc(h.meal || 'PDJ')}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:8px; border-top:1px solid var(--ice-line)">
+            <span class="oswald-num" style="color:var(--blue-700); font-size:16px">${h.fromPrice ? 'Dès ' + fmtDH(h.fromPrice) : 'Devis'}</span>
+            <button type="button" class="btn btn-ghost btn-sm btn-pill" onclick="openServiceLeadModal('Hôtel ${esc(h.name)}')">Réserver</button>
+          </div>
+        </article>`).join('');
+
+      renderVisas();
+    }
+
+    window._onSiteDataRefresh = renderServicesPage;
+    mountSiteChrome('services');
+    renderServicesPage();
+    injectSchemaOrgJsonLd([{
+      '@type': 'FAQPage',
+      mainEntity: [
+        { '@type': 'Question', name: 'Quelle validité de passeport est exigée ?', acceptedAnswer: { '@type': 'Answer', text: 'Passeport valide au moins 6 mois après la date de retour.' } },
+        { '@type': 'Question', name: 'Proposez-vous de la billetterie sèche ?', acceptedAnswer: { '@type': 'Answer', text: 'Oui, émission directe GDS IATA sur RAM, Saudia, Emirates, Turkish, Air Arabia, Flynas et Nouvelair.' } }
+      ]
+    }]);
+  </script>
+</body>
+</html>
