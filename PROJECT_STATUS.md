@@ -7,15 +7,15 @@
 
 ## 0. Handoff Multi-Comptes Antigravity (État en direct)
 
-- **Statut actuel :** Prêt / Stable & synchronisé sur `main` (déployé sur GitHub Pages)
-- **Branche active :** `main`
-- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + CDP smoke cleanup `5/5 PASS` (`ERRORS 0 []`)
+- **Statut actuel :** Checkpoint intermédiaire en cours (`wip/cleanup-round-2` — Phases 1+2 vérifiées)
+- **Branche active :** `wip/cleanup-round-2`
+- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK)
 - **Commandes rapides Darija :**
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** Nettoyage sûr & déduplication **(`-2.3 MB` total)** sur `index.html` (`4.78 MB -> 3.53 MB`) et `assets/site/` : (1) unification **`webPublished` -> `publishedOnSite`** dans `renderLeads()` (suppression de `togglePackWebPublish` et du vieux tableau catalogue, lien direct vers `Site Web & Pixels`), (2) suppression du tableau Chèques dupliqué dans `Encaissements` (remplacé par un raccourci compact avec compteur d'alertes vers `Portefeuille Chèques & Effets`), (3) garde anti-suppression **`VID-18`** activée (`1[0-8]`), (4) suppression des `1.26 MB` d'audio MP3 morts (`LIVE_TOUR_AUDIOS` + `liveTourBar` + fonctions `liveTour*`, `CRM_CONTEXTUAL_GUIDES` conservé), (5) suppression de 47 lignes mortes dans `openBrandedBLTPreview()`, (6) suppression des **5 images `.jpg` orphelines (`1.02 MB`)** ayant déjà leur `.webp` (`bali`, `dakhla`, `dubai2`, `ifrane`, `omr_rmd_poster`).
-- **Prochaine étape exacte :** Optionnel (lot profond de l'audit) : fusionner les 2 tableaux `P&L par Départ` (`#2`) / `Commissions Commerciaux` (`#3`), rendre dynamiques les colonnes `SAPANCA | BOSPHORE` de `Co-loading` (`#12`), convertir les 24 `.jpg` restants vers `.webp`, ou trier les fonctions orphelines (`#10`). Sinon attendre la prochaine demande utilisateur.
+- **Dernier travail effectué :** الجولة 2 ديال التنظيف — Phases 1+2 livrées sur `wip/cleanup-round-2` : (1) fusion `P&L par Départ` (`#2`, `computePnlDepartRows()` + raccourci en `synthese` + `renderRapportsTabBar()` unifié sur `pnl_depart` et `grand_livre`), (2) fusion `Commissions Commerciaux` (`#3`, tableau enrichi CA/Encaissé/Marge enc./Recouvrement + raccourci en `synthese`), (3) purge des 16 entrées seed invalides de `coloadingPax` (-241 lignes) et colonnes d'excursions + listes Hôtels/Agences dynamiques dans `Co-loading` (`#12`, `getColoadingExcursionCols()`, `isColoadExcActive()`).
+- **Prochaine étape exacte :** Étape 3 de `wip/cleanup-round-2` : basculer les 21 `siteImage` + migration boot `.jpg -> .webp` et `git rm` des 23 `.jpg` redondants (`-10.17 MB`), supprimer les 48 fonctions top-level orphelines (`#10`, `-721` lignes), lancer le smoke test Chrome Headless CDP, merger sur `main` et supprimer `origin/wip/cleanup-round-2`.
 
 ---
 
