@@ -1,21 +1,21 @@
 # PROJECT_STATUS.md — Travelino CRM (Smart Agency Keys)
 
 > Fichier de suivi partagé du dépôt `agencetravelino/travelino-crm` (hébergé sur GitHub Pages : `https://agencetravelino.github.io/travelino-crm/`).
-> **Dernière mise à jour :** 2026-12-29
+> **Dernière mise à jour :** 2027-01-01
 
 ---
 
 ## 0. Handoff Multi-Comptes Antigravity (État en direct)
 
-- **Statut actuel :** Checkpoint intermédiaire en cours (`wip/cleanup-round-2` — Phases 1+2 vérifiées)
-- **Branche active :** `wip/cleanup-round-2`
-- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK)
+- **Statut actuel :** Prêt / Stable & synchronisé sur `main` (déployé sur GitHub Pages)
+- **Branche active :** `main`
+- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + CDP smoke cleanup Round 2 `6/6 PASS` (`jsErrors=0 []`, `404=[]`, `net=[]`)
 - **Commandes rapides Darija :**
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** الجولة 2 ديال التنظيف — Phases 1+2 livrées sur `wip/cleanup-round-2` : (1) fusion `P&L par Départ` (`#2`, `computePnlDepartRows()` + raccourci en `synthese` + `renderRapportsTabBar()` unifié sur `pnl_depart` et `grand_livre`), (2) fusion `Commissions Commerciaux` (`#3`, tableau enrichi CA/Encaissé/Marge enc./Recouvrement + raccourci en `synthese`), (3) purge des 16 entrées seed invalides de `coloadingPax` (-241 lignes) et colonnes d'excursions + listes Hôtels/Agences dynamiques dans `Co-loading` (`#12`, `getColoadingExcursionCols()`, `isColoadExcActive()`).
-- **Prochaine étape exacte :** Étape 3 de `wip/cleanup-round-2` : basculer les 21 `siteImage` + migration boot `.jpg -> .webp` et `git rm` des 23 `.jpg` redondants (`-10.17 MB`), supprimer les 48 fonctions top-level orphelines (`#10`, `-721` lignes), lancer le smoke test Chrome Headless CDP, merger sur `main` et supprimer `origin/wip/cleanup-round-2`.
+- **Dernier travail effectué :** الجولة 2 ديال التنظيف (`-10.2 MB` d'assets `.jpg` supprimés + `-932` lignes nettes dans `index.html`) : (1) fusion `P&L par Départ` (`#2`, `computePnlDepartRows()` + raccourci en `synthese` + `renderRapportsTabBar()` unifié sur `pnl_depart` et `grand_livre`), (2) fusion `Commissions Commerciaux` (`#3`, tableau enrichi CA/Encaissé/Marge enc./Recouvrement + raccourci en `synthese` + régions accessibles `role="region"`), (3) purge des `16` entrées seed invalides de `coloadingPax` (`-241` lignes) et colonnes d'excursions + listes Hôtels/Agences dynamiques dans `Co-loading` (`#12`, `getColoadingExcursionCols()`, `isColoadExcActive()`), (4) unification **100 % WebP** (`21` `siteImage` du seed + normalizer boot idempotent `_webpSiteMigrationMap` / `_toSiteWebp` couvrant `packs` et `websiteSync` + `git rm` des `23` `.jpg` redondants, `logo-travelino.png` conservé en fallback), (5) suppression des **`48` fonctions top-level orphelines** (`#10`, `-721` lignes, `doGet`/`doPost` préservés).
+- **Prochaine étape exacte :** `main` est propre, allégé et vérifié (Rounds 1 + 2 du nettoyage terminés : `-12.5 MB` au total). Attendre la prochaine demande utilisateur.
 
 ---
 
@@ -23,7 +23,7 @@
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Application CRM monopage complète (~57 200 lignes, HTML + Tailwind + Lucide Icons + JavaScript vanilla, **19 modules** dont `Site Web & Pixels`). Persistance via `localStorage` (`sak_crm_full_state_v1`) avec flush immédiat sur les écritures critiques (`flushCrmStateNow()`). |
+| `index.html` | Application CRM monopage complète (~57 400 lignes, HTML + Tailwind + Lucide Icons + JavaScript vanilla, **19 modules** dont `Site Web & Pixels`). Persistance via `localStorage` (`sak_crm_full_state_v1`) avec flush immédiat sur les écritures critiques (`flushCrmStateNow()`). |
 | `site.html` | Accueil du site web public 100 % bleu dégradé (`travelino.site`, zéro vert, `Oswald` + `Roboto` + fallback `Cairo` RTL, FR/AR/EN) : Hero Slider 8 offres, recherche rapide en cascade, grille 8 packs officiels, KPI bleu nuit, vitrine Services/Visas & Stories 9:16, carrousel global Avis 5★. |
 | `voyages.html` | Catalogue filtrable en cascade (filtre unique `Omra` regroupant 3 offres) + workspace détail offre (`hotel-tabs` Istanbul, `date-tabs` Dubaï/Tunisie/Asie, `omra-date-tabs` distances Haram, `national-zones` 4 zones Maroc, Reel 9:16 unique affiché en 1er sur mobile, cartes prix non cliquables + bouton `Réserver` pair/impair, moteur rooming famille officiel, comparateur 2 hôtels, liste d'attente, add-ons, upload reçu virement & CMI-ready). |
 | `services.html` | Exposition dynamique de tous les services CRM (Billetterie IATA, Hôtels à la carte, Excursions, Transferts VIP, Assurances, Location voiture, Sur-Mesure FIT) + table **Visas B2C** avec libellé `cleanLabel` (sans préfixe pays redondant) + `FAQPage` Schema.org. |
@@ -35,7 +35,7 @@
 | `b2b.html` | Portail **Espace B2B / Partenaires** connecté à `state.agences` : tarifs `Public / Commission / Net B2B`, allotement sièges, pose d'`Option 24h` sync CRM et export **Fiche Programme SANS LOGO (`NTR`)**. |
 | `visas.html`, `sur-mesure.html`, `guides.html` | Pages historiques harmonisées au design system 100 % bleu dégradé (`guides.html` redirige vers `blog.html`). |
 | `assets/site/site.css` & `assets/site/site.js` | Design system pur bleu dégradé (zéro vert), animations GPU légères, `TravelinoPixelEngine` (Meta+CAPI `event_id`, TikTok, Snap, GTM, GA4, Ads), `TravelinoCloudAdapter` (local + `BroadcastChannel` + Supabase/Webhook prêts), `computeTravelinoOfficialRooming`, carrousel 5★ global. |
-| `assets/site/` (`logo-travelino.webp` + 28 `*.webp`) | Logo officiel WebP/PNG + visuels optimisés WebP avec lazy-loading (`places/`, `real/`, `hero_*.webp`), originaux `.jpg` conservés pour compatibilité CRM. |
+| `assets/site/` (`logo-travelino.webp` + 28 `*.webp`) | 100 % WebP unifié (`28 *.webp` + `logo-travelino.png` conservé en fallback `onerror`, zéro `.jpg` résiduel). |
 | `sitemap.xml` & `robots.txt` | Indexation SEO des pages publiques et URLs `?offre=`, exclusion de `/index.html`. |
 | `PROJECT_STATUS.md` | Journal partagé d'architecture, fonctionnalités livrées, champs ajoutés au `state`, TODOs et vérifications effectuées. |
 | `CRM_GUIDE_GEMINI.md` | Guide complet autonome (19 modules, flux métier, dernières fonctionnalités, tableau des 18 vidéos Academy + écarts & brief de production Darija + FR) pour prise de relais / génération de vidéos via Gemini. |
@@ -269,6 +269,10 @@
 ---
 
 ## 4. Instructions de vérification effectuées
+
+- **الجولة 2 — Nettoyage Profond `-10.2 MB` & `-932` lignes (2027-01-01)** :
+  - **Vérificateur unifié** : `node scripts/verify.mjs --diff-emoji` → **`[OK] Travelino verify passed in 223ms (scripts=15, zero-vert=OK, secrets=OK, jekyll-md=OK, diff-emoji=OK)`**.
+  - **Test Chrome Headless CDP (interception `Fetch.enable` des CDN externes, `localStorage` testé avec snapshot legacy `.jpg`)** : migration idempotente `.jpg -> .webp` sur `state.packs` + `state.websiteSync` (`publishedPacks`, `heroSlides`, `stories`, `blogPosts`) + `coloadingPax=[]`, `Rapports` (`synthese` = `1` table + `2` cartes-raccourcis, `pnl_depart` = `57` lignes + `role="region"`, `commissions` enrichi + `role="region"`, `grand_livre` = `6` onglets unifiés), `Co-loading` (`53` départs, colonnes dynamiques par pack/destination, toggle `NON -> OUI`, `95` agences & `4` hôtels DB dans la modale), `site.html` (`12/12` images OK), `voyages.html` (`16/16` images OK) → **`SUMMARY: 6/6 PASS | jsErrors=0 [] | 404=[] | net=[]`**.
 
 - **Audit & Nettoyage Sûr `-2.3 MB` (2026-12-30)** :
   - **Vérificateur unifié** : `node scripts/verify.mjs --diff-emoji` → **`[OK] Travelino verify passed in 310ms (scripts=15, zero-vert=OK, secrets=OK, jekyll-md=OK, diff-emoji=OK)`**.
