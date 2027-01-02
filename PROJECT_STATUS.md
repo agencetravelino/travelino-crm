@@ -14,8 +14,8 @@
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** **Installation du kit Design & Media officiel dans `.agents/skills/` + `DESIGN.md` Travelino** : ajout de `gemini-frontend-design` et `nano-banana-parallax` (`google-gemini/demolab`), `enhance-prompt` et `stitch-extract-design-md` (`google-labs-code/stitch-skills`), les 14 skills `remotion-*` (`remotion-dev/skills`), `skills-lock.json`, création de `DESIGN.md` aligné sur `assets/site/site.css` (100 % bleu dégradé `#09163B` → `#1CACE0`, zéro vert, `Oswald` + `Roboto` + `Cairo` RTL, zéro emoji CRM), et installation locale du binaire `gemini-api` `v0.8.0` dans `~/.local/bin/gemini-api`.
-- **Prochaine étape exacte :** `main` est propre, vérifié (`verify.mjs` OK) et synchronisé sur GitHub Pages. Attendre la prochaine demande utilisateur.
+- **Dernier travail effectué :** **Création du Reel 9:16 3D Travelino (Agadir & Casablanca)** dans `video-agences/` (Remotion + MapLibre `OpenFreeMap liberty` 3D gratuit + `@turf/turf` + `@remotion/google-fonts` `Oswald`/`Roboto`/`Cairo` RTL) : 3 plates 3D haute définition (`public/plate-morocco.png`, `public/plate-agadir.png`, `public/plate-casa.png`), composition fluide `TravelinoAgenciesReelFast` (18s, `1080×1920`, `30fps`, 100 % bleu dégradé `#09163B` → `#1CACE0`, zéro vert), export MP4 H.264 `faststart` (`travelino-agences-reel-share.mp4`, `3.7 MB`, publié dans `assets/site/travelino-agences-reel.mp4`), et `.gitignore` (`node_modules/`, `out/`).
+- **Prochaine étape exacte :** `main` est propre, vérifié (`verify.mjs` OK) et synchronisé sur GitHub Pages. Attendre la prochaine demande utilisateur (ex. ajout de voix-off Darija / musique ou intégration sur `agences.html`).
 
 ---
 
