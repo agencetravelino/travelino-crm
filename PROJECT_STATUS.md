@@ -14,8 +14,8 @@
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** **Création du Reel 9:16 3D Travelino (Agadir & Casablanca)** dans `video-agences/` (Remotion + MapLibre `OpenFreeMap liberty` 3D gratuit + `@turf/turf` + `@remotion/google-fonts` `Oswald`/`Roboto`/`Cairo` RTL) : 3 plates 3D haute définition (`public/plate-morocco.png`, `public/plate-agadir.png`, `public/plate-casa.png`), composition fluide `TravelinoAgenciesReelFast` (18s, `1080×1920`, `30fps`, 100 % bleu dégradé `#09163B` → `#1CACE0`, zéro vert), export MP4 H.264 `faststart` (`travelino-agences-reel-share.mp4`, `3.7 MB`, publié dans `assets/site/travelino-agences-reel.mp4`), et `.gitignore` (`node_modules/`, `out/`).
-- **Prochaine étape exacte :** `main` est propre, vérifié (`verify.mjs` OK) et synchronisé sur GitHub Pages. Attendre la prochaine demande utilisateur (ex. ajout de voix-off Darija / musique ou intégration sur `agences.html`).
+- **Dernier travail effectué :** **Préparation des 2 options Drone 3D (Option A `Google Earth Studio` + Option B `Google Photorealistic 3D Tiles`) + Voix-off Darija `Gemini TTS`** dans `video-agences/` : ajout de `earth-studio/GOOGLE_EARTH_STUDIO_GUIDE.md` (keyframes GPS Agadir & Casablanca), `scripts/VOICEOVER_DARIJA.txt`, `scripts/generate-voiceover.sh` (`gemini-api tts` `--language ar-MA`), et composition Remotion 25s `src/TravelinoDroneReel.tsx` (prête pour `agadir-drone.mp4`, `casa-drone.mp4`, `voiceover-darija.wav` + badges repères FR/AR).
+- **Prochaine étape exacte :** Attendre l'ajout sécurisé de `GEMINI_API_KEY` (TTS Darija) et `GOOGLE_MAPS_API_KEY` (Option B 3D Tiles) — et/ou les 2 clips MP4 `Google Earth Studio` (Option A) — puis générer l'audio Darija et exporter le `MP4` final.
 
 ---
 

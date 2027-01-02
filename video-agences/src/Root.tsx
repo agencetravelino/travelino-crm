@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
 import { TravelinoAgenciesReel } from "./TravelinoAgenciesReel";
 import { TravelinoAgenciesReelFast } from "./TravelinoAgenciesReelFast";
+import { TravelinoDroneReel } from "./TravelinoDroneReel";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -20,6 +21,19 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="TravelinoDroneReel"
+        component={TravelinoDroneReel}
+        durationInFrames={750}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          hasAgadirVideo: false,
+          hasCasaVideo: false,
+          hasVoiceover: false,
+        }}
       />
     </>
   );
