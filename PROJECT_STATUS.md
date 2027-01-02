@@ -1,7 +1,7 @@
 # PROJECT_STATUS.md — Travelino CRM (Smart Agency Keys)
 
 > Fichier de suivi partagé du dépôt `agencetravelino/travelino-crm` (hébergé sur GitHub Pages : `https://agencetravelino.github.io/travelino-crm/`).
-> **Dernière mise à jour :** 2027-01-01
+> **Dernière mise à jour :** 2027-01-02
 
 ---
 
@@ -9,13 +9,13 @@
 
 - **Statut actuel :** Prêt / Stable & synchronisé sur `main` (déployé sur GitHub Pages)
 - **Branche active :** `main`
-- **Vérification 1-commande :** `node scripts/verify.mjs --diff-emoji` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK, Zéro-Emoji OK) + CDP smoke Handback v2 `8/8 PASS` (`jsErrors=0 []`)
+- **Vérification 1-commande :** `node scripts/verify.mjs` (`15` scripts JS/JSON-LD OK, Zéro-Vert OK, CNDP/Secrets OK, Jekyll MD OK)
 - **Commandes rapides Darija :**
   - Avant épuisement du solde sur un compte : **`وجد handoff`**
   - À l'ouverture du second compte Antigravity : **`كمّل من handoff`**
 - **Règle Auto-Handoff active :** Handoff automatique sur `main` à la fin de CHAQUE tâche + checkpoints incrémentaux automatiques sur `wip/<sujet>` à chaque sous-étape des tâches lourdes (zéro perte en cas d'épuisement soudain du solde IA).
-- **Dernier travail effectué :** **HANDBACK GEMINI v2 (8 blocs appliqués directement sur `index.html`, zéro emoji, strict CNDP)** : (1) suppression `#birthdayBanner` + garde optional chaining des 3 écouteurs & `refreshDynamicBirthdaysBanner()`, (2) `formatClientDobParts(dob)`, colonne `DATE DE NAISSANCE` + recherche DOB dans `renderClients()`, sélecteurs/pickers CNDP-safe (`Pass`/`CIN`/`Né(e)` + `data-search` global + `filterPackClientPickerList`, masquage `#rpClient`/`#subNewPax`), et boutons Dashboard `Client` & `Pack` en `btn-primary`, (3) `isPackWithoutFlight(packOrName)` (onglet `2. Billets & ADD-ON` désactivé avec tooltip `Non applicable — Pack National sans vol`, `addonSum` exclu et masqué, villes `passage` `0 nuit` filtrées via `filterResHotelParts()`), (4) catalogue `Frais supplémentaires / Réductions` contextuel (`inferFraisItemScope`, `getResFraisContext`, `getFilteredFraisSuppCatalog`, 4 frais `national_ground` fusionnés dans `localStorage`), (5) colonne `DÉTAIL VOL` compacte & cliquable par PNR distinct (`resolveAddonCityName`, `renderCompactResFlightCell`, `openResFlightOrTicketModal`) et en-tête `DÉPART` sur filtre `NATIONAL` (`pickupPoint` / `Sans transport`), (6) documents `BVG`/`PFM`/`FCT`/`DVS` (`resolveDocHeaderMeta` dédupliqué, `.service-sub`/`.service-sub-red` `7.2pt` majuscules, `buildTravelinoCgvPage2Html` + `#travelino-doc-cgv-page2` auto-inclus dans `printTravelinoDoc`/`buildStandaloneDocHtml` et compteur 2 pages), (7) cachet `TRAVELINO_STAMP_B64` masqué à l'impression papier via `.travelino-stamp-screen-only` + `@media print` sur les 9 balises et feuilles d'impression (`head`, `buildStandaloneDocHtml`, IGOC, `printConvocationAeroport`), (8) `getPrimaryTicketSegment(segs)` (`mainSeg` non-ADD-ON pour code IATA/compagnie dans `detectAirlineFromTicketOrPack`, `renderBilletterie`, `buildBrandedBltSheetHtml`) et compteur PNR unifié dans `getTravelerTicketCountInfo`.
-- **Prochaine étape exacte :** `main` est propre, vérifié (`verify.mjs --diff-emoji` + CDP `8/8 PASS`, `jsErrors=0`) et poussé sur GitHub Pages. Attendre la prochaine demande utilisateur.
+- **Dernier travail effectué :** **Installation du kit Design & Media officiel dans `.agents/skills/` + `DESIGN.md` Travelino** : ajout de `gemini-frontend-design` et `nano-banana-parallax` (`google-gemini/demolab`), `enhance-prompt` et `stitch-extract-design-md` (`google-labs-code/stitch-skills`), les 14 skills `remotion-*` (`remotion-dev/skills`), `skills-lock.json`, création de `DESIGN.md` aligné sur `assets/site/site.css` (100 % bleu dégradé `#09163B` → `#1CACE0`, zéro vert, `Oswald` + `Roboto` + `Cairo` RTL, zéro emoji CRM), et installation locale du binaire `gemini-api` `v0.8.0` dans `~/.local/bin/gemini-api`.
+- **Prochaine étape exacte :** `main` est propre, vérifié (`verify.mjs` OK) et synchronisé sur GitHub Pages. Attendre la prochaine demande utilisateur.
 
 ---
 
